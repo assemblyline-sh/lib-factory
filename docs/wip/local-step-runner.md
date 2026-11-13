@@ -1,6 +1,7 @@
 # Local step runner: run a step from inside lib-factory
 
 ## Status: IN PROGRESS (~98%) — only the site docs are left
+## Priority: P3: only the site docs are left
 
 Move "run a step locally" (`al-factory steps run` and `steps list`) out of the global
 al-factory CLI and into lib-factory, as a command lib-factory ships (a `bin`). Every factory

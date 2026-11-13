@@ -1,6 +1,7 @@
 # Adopt AI SDK as the LLM layer in lib-factory
 
 ## Status: IN PROGRESS (~25%) — Phase 1 proof-of-concept complete
+## Priority: P4: the current LLM calls work; this is internal cleanup
 
 Replace hand-rolled LLM integrations (`runClaude` via CLI spawn, `runLLM` via raw fetch) with the Vercel AI SDK. Provides a unified interface for text generation, structured object extraction, and agentic tool use across any provider (OpenRouter, Anthropic, OpenAI, etc.).
 
