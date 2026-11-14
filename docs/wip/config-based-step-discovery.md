@@ -2,6 +2,7 @@
 
 ## Status: IN PROGRESS (~40%)
 ## Priority: P4: the explicit registry works
+## Bet: assembly-line-public
 
 Replace explicit step registry (`steps/index.js`) in factory repos with automatic filesystem-based discovery, using the `slug` field already present in `defineStep()` definitions. Mirrors the parser discovery pattern in the statements app.
 
