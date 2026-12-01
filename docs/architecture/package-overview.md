@@ -16,11 +16,12 @@ generation.
 ## Usage
 
 ```javascript
-import { startFactory } from '@assemblyline/lib-factory';
-import { getHandler } from './steps/index.js';
-
-startFactory({ getHandler, callerUrl: import.meta.url });
+const steps = { ...(await discoverSteps(steps_dir)), [moveFilesStep.slug]: moveFilesStep };
+startFactory({ getHandler: createGetHandler(steps), callerUrl: import.meta.url });
+startBinWatcher();
 ```
+
+The full entry point is in [handler-resolution.md](/docs/architecture/handler-resolution.md).
 
 ## Related Notes
 

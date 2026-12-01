@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Docs: README usage passes `discoverSteps` a path string (a `URL` throws) and registers `moveFilesStep`; its `defineStep` example has the required `description` and a valid slug.
+- Docs: `docs/architecture/` brought in line with the code:
+  - attach-document and attach-report use the `defineStep` shape and the real local paths (`temp/work_records/<id>/`);
+  - template-helpers says helpers exist only under `renderTemplate`, and fixes the blank-line loop with `-%>`;
+  - temp-file-storage has the real path and says nothing calls `clearTemp`;
+  - start-factory, handler-resolution, task-structure and package-overview describe discovery, the start-up order and the task without `item_snapshot`;
+  - handler-resolution notes that `error.retryable` is not read.
+
 ## [0.36.3] - 2026-10-24
 
 ### Reverted

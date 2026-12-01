@@ -1,6 +1,8 @@
 # Template Helpers
 
-Built-in helper functions available in all EJS templates.
+Helper functions available in templates rendered with `renderTemplate()`.
+
+`renderLocal()` (templates next to a step) adds no helpers: its template sees only the data you pass. Pass any helper you need in that data.
 
 ## Available Helpers
 
@@ -10,6 +12,8 @@ Built-in helper functions available in all EJS templates.
 | `formatPercent(ratio)` | Percentage, one decimal | `85.5%` |
 | `formatNumber(n)` | Number with grouping | `1,234` |
 
+Each returns `N/A` for a missing value (`null` or `undefined`; `formatDate` also for any falsy value).
+
 Currency formatting is not built in: pass a formatting function in the template data.
 
 ## Usage in Templates
@@ -18,11 +22,13 @@ Currency formatting is not built in: pass a formatting function in the template 
 # Report for <%= formatDate(date, 'long') %>
 
 | Date | Count |
-|------|-------|
-<% for (const row of data) { %>
+|------|------:|
+<% for (const row of data) { -%>
 | <%= formatDate(row.date, 'short') %> | <%= formatNumber(row.count) %> |
-<% } %>
+<% } -%>
 ```
+
+End every control-flow line (`for`, `if`, `} else {`, closing `}`) with `-%>`. With a plain `%>`, the line leaves an empty line in the output, and an empty line inside a markdown table ends the table.
 
 ## Related Notes
 

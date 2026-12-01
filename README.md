@@ -111,10 +111,16 @@ factory's local `.orchestrator/` files) when it has work and no run in flight.
 
 ```javascript
 import 'dotenv/config';
-import { startFactory, startBinWatcher, createGetHandler, discoverSteps } from '@assemblyline/lib-factory';
+import { startFactory, startBinWatcher, discoverSteps, createGetHandler, moveFilesStep } from '@assemblyline/lib-factory';
+import { dirname, join } from 'path';
+import { fileURLToPath } from 'url';
 
-const definitions = await discoverSteps(new URL('./steps', import.meta.url));
-startFactory({ getHandler: createGetHandler(definitions), callerUrl: import.meta.url });
+// discoverSteps takes a path string. Register the bundled conveyor too, or every
+// station that starts with lib-factory:move_files fails with "Unknown slug".
+const discovered = await discoverSteps(join(dirname(fileURLToPath(import.meta.url)), 'steps'));
+const steps = { ...discovered, [moveFilesStep.slug]: moveFilesStep };
+
+startFactory({ getHandler: createGetHandler(steps), callerUrl: import.meta.url });
 startBinWatcher();
 ```
 
@@ -123,8 +129,9 @@ import { defineStep, attachDocument } from '@assemblyline/lib-factory';
 import { z } from 'zod';
 
 export default defineStep({
-  slug: 'EX1_fetch_data',
+  slug: 'EX1_01_fetch_data',
   name: 'Fetch data',
+  description: 'Fetch the account\'s rows and attach them as a document',
   inputSchema: z.object({ account_id: z.string() }),
   outputSchema: z.object({ row_count: z.number() }),
   async execute(config, { work_record, step }) {

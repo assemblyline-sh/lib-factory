@@ -6,15 +6,16 @@ Documents are written locally before upload to orchestrator.
 
 ```
 temp/
-└── {work_record_id}/
-    ├── 1_Fetch_Invoice.md
-    ├── 2_Balance_Check.md
-    └── report.md
+└── work_records/
+    └── {work_record_id}/
+        ├── Balance_Check.md      ← attachDocument (named by its title)
+        ├── workpieces.json       ← attachWorkpieces
+        └── report.md             ← attachReport
 ```
 
 ## Cleanup
 
-`clearTemp(work_record_id)` removes the directory after processing.
+`clearTemp(work_record_id)` removes a run's directory. Nothing calls it for you: a factory session keeps every run's copies until you clear them (or delete `temp/work_records/` yourself).
 
 ```javascript
 import { clearTemp } from '@assemblyline/lib-factory';
