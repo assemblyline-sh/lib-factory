@@ -116,10 +116,10 @@ In this repo:
 - `src/utils/workpiece-station.js` — `processWorkpiece` + `cleanupOrphanedDoing` (the contract to extend)
 - `src/factory.js` — the polling loop that delivers one task per step
 
-In the fde-handbook:
+In the Assembly Line docs (assemblyline.sh/docs):
 
-- `patterns/structural/workpiece-mode.md` — the contract this WIP would extend; currently mandates single body per station
-- `patterns/structural/workpiece-anatomy.md` — `log.jsonl` + `pointer.json` shape that marker semantics would have to coexist with
+- `guides/process-workpieces` ("One workpiece step per station") and `method/bins`: the contract this WIP would extend; today one step per station calls `processWorkpiece`
+- `method/workpieces`: the `log.jsonl` + `pointer.json` shape that marker semantics would have to coexist with
 
 In customer factories:
 
