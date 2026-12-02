@@ -54,7 +54,10 @@ version to the final one, and make every stage's factory changes in order. Each 
       (`al-orc stations push <id>`; never `pull --all`), and drop `moveFilesStep` from
       `src/index.js`. Until this runs, the orchestrator refuses to save any of their stations
       that still has `lib-factory:move_files`; their session on the old lib keeps running it.
-- [ ] Stage 4: run its script (remove steps).
+- [ ] Stage 4 (decision D4, lib 0.42/0.43): merge any station with more than one step into one,
+      then run `node <lib-factory repo>/scripts/migrate-to-stations.js` (`--dry-run` first),
+      push each station by code, and move to lib 0.43. The orchestrator already refuses
+      `steps` and needs `work_record_id`, so their sessions on the old lib can't run until then.
 - [ ] Stage 5: rewrite per-workpiece stations to `each`, and `report.md` to the fixed variables.
 - [ ] Stage 6: move intake to the lib's.
 - [ ] Stage 7: move definitions to code.
