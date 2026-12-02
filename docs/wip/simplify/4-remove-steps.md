@@ -196,12 +196,16 @@ step outputs through `temp/<slug>.json` goes.
       and `…ex-example-stations-not-in-orchestrator`, alex-mac `…whisper-test-out-of-date`,
       orchestrator `orchestrator-deploy-main-missed-after-ci`.
 
-### Phase 5: Contract ❌
+### Phase 5: Contract ✅
 - [x] lib: done in 0.42.0 (phase 4).
 - [x] al-orc 0.8.0 (`cc4d81c`): `stations pull` no longer keeps `steps`.
-- [ ] orchestrator: drop `steps`, `steps_snapshot`, `step_overrides` and `step_outputs`; drop
-      step chaining, `X-Exclude-Steps` and `step_slug`; drop the step editor and the steps
-      card, timeline and popover.
+- [x] orchestrator `cdad5958`: the API, poll, jobs and models use `config`,
+      `config_snapshot`, `config_overrides` and `output` only, and refuse `steps` and
+      `step_overrides`; `X-Exclude-Steps` and documents' `step_slug` are gone. The UI (by the
+      ux-designer role) shows a station's config and a run's output and config. Deployed; TA0
+      completes. Then `ac2f048b`: migration `2026-12-04-drop-steps.sql` backfills and drops the
+      columns (tested on a scratch database first). Deployed; TA0 completes, and an older run
+      keeps its config and output. `step_queue.step_slug` holds the station code until phase 6.
 - [x] al-orc 0.8.0: `work-records show --steps` is `--output`; `stations list`/`show` show
       config; `factory-sessions show` groups by station (`step_slug` holds the code until
       phase 6). Tagged; not yet published.
