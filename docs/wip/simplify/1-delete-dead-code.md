@@ -103,9 +103,15 @@ tab. Only templating *from* it goes here; storing it goes in stage 4.
       org (factory-tech) has no `al-orc` profile here; its station files, pulled from that org
       in `c3e436c`, hold the only three, which phase 2 moves.
 
-### Phase 2: Migrate the only user ❌
-- [ ] factory-tech: read `TECH_WORKSPACE_DIR` from `process.env` in the 3 steps, remove
-      `{{env…}}` from the station files, `al-orc stations push`, restart, run each station once.
+### Phase 2: Migrate the only user 🔄
+- [x] factory-tech (`add7c1d`): `syncClone` reads `TECH_WORKSPACE_DIR` and throws if unset;
+      TD1, TF1 and TF2 drop `workspace_dir` from their schema and station file. Tests and
+      typecheck pass; `syncClone` checked against the standards clone; session restarted.
+      The old config's extra `workspace_dir` is dropped by zod, so restart-before-push is safe.
+- [ ] `al-orc stations push` the three files. Needs an `al-orc` profile for the tech ops org
+      (`al-orc login`); none is configured on alex-linux-pc.
+- [ ] Run TD1, TF1 and TF2 once (or let their next watch-triggered runs do it) and check
+      each work record.
 
 ### Phase 3: Delete ❌
 - [ ] lib: `template-renderer.js` and the lib `templates/` dir, `initTemplates` call,
