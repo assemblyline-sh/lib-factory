@@ -1,0 +1,48 @@
+# Local Station Runner
+
+`factory stations run <CODE>` runs one station on the developer's machine, outside a factory
+session. It ships with lib-factory (`bin/factory.js`, code in `src/cli/` and
+`src/local-run.js`), so a factory runs its stations with the lib-factory version it pins.
+
+## Why it lives here
+
+The station imports `@assemblyline/lib-factory`. The runner calls `discoverStations` and
+`createStationHandler`, and relies on `isLocalRun`. If the runner used a different copy of
+the library from the stations, the station's attach calls would not see the runner's `local-`
+rule. A global CLI had to reach into the factory's `node_modules` by path to avoid that. A
+`bin` inside the package imports the library by relative path, so it is always the same copy.
+
+## The local task
+
+`runStationLocally()` gives the station a task shaped like the Orchestrator's:
+
+```javascript
+{
+  station: { code, config },
+  work_record: { id: 'local-wr-1792402757306' },
+  org_id: 'local',
+}
+```
+
+`isLocalRun(work_record_id)` is true for `local-` ids. The attach calls in
+`orchestrator.js` still write their file under `temp/work_records/<id>/`, then return
+without calling the Orchestrator. Both halves of the rule are in `src/local-run.js`.
+
+## Config and conveyor
+
+- The config is the `config` of the station's file in `.orchestrator/stations/`, or nothing
+  (`--empty`). Without `--empty`, a missing station file is an error, and so is one from
+  before 0.41 (with `steps`). Each `--set key=value` then replaces one top-level key, its
+  value read as JSON, else as text. `al-orc stations run --set` is spelt the same.
+- The config is passed as is, like a factory session does, and validated by the station's
+  `configSchema`.
+- Before the handler runs, one conveyor pass moves the station's `conveyor.from` bins into
+  its `input/`, as the factory session's conveyor would, without the settle wait.
+- The output is written to `temp/<CODE>.json`.
+- `.env` is loaded from the factory root before the stations are imported.
+- The registry is the factory's `src/stations/`.
+
+## Related Notes
+
+- [task-structure.md](/docs/architecture/task-structure.md)
+- [temp-file-storage.md](/docs/architecture/temp-file-storage.md)

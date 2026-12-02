@@ -1,23 +1,23 @@
 # Package Overview
 
 `@assemblyline/lib-factory` is the runtime for Assembly Line factories. It handles
-orchestrator communication, the step framework, bins and workpieces, and document
+orchestrator communication, station handlers, bins and workpieces, and document
 generation.
 
 ## What It Provides
 
-- **Factory session** - Polls the orchestrator for steps, dispatches to handlers, reports results
+- **Factory session** - Polls the orchestrator for station runs, dispatches to handlers, reports results
 - **Orchestrator integration** - Attaching documents, reports and workpiece outcomes to work records
 - **Template system** - EJS-based markdown document generation
-- **Bins and workpieces** - Station bin paths, the doing-bin contract, the conveyor step
+- **Bins and workpieces** - Station bin paths, the doing-bin contract, the conveyor
 - **Watchers** - Bin watcher and intake watcher
-- **The `factory` command** - Run and list a factory's steps locally ([local-step-runner.md](/docs/architecture/local-step-runner.md))
+- **The `factory` command** - Run and list a factory's stations locally ([local-station-runner.md](/docs/architecture/local-station-runner.md))
 
 ## Usage
 
 ```javascript
-const steps = await discoverSteps(steps_dir);
-startFactory({ getHandler: createGetHandler(steps), callerUrl: import.meta.url });
+const stations = await discoverStations(new URL('./stations', import.meta.url));
+startFactory({ stations, callerUrl: import.meta.url });
 startBinWatcher();
 ```
 

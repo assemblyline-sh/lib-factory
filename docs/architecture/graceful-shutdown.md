@@ -8,10 +8,10 @@ restart).
 1. POST `/api/factory/disconnect`, which frees the location for the next session
 2. Exits. Tasks still running stop with the process
 
-The next session empties every `doing/` bin at boot, so a workpiece whose step was cut
-off is redone from `input/` by the station's next run. The step itself stays `claimed` on
-the orchestrator until its run times out (240 minutes), and the station gets no new runs
-until then.
+The next session empties every `doing/` bin at boot, so a workpiece whose run was cut
+off is redone from `input/` by the station's next run. The run itself stays `running` on
+the orchestrator until it times out (240 minutes), and the station's schedule and watchers
+start no new run of it until then.
 
 ## Why It Matters
 

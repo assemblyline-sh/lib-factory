@@ -20,8 +20,8 @@ await attachReport(
 
 ## Difference from attachDocument
 
-- `attachReport`: one report per work record. In a station with several steps, the last step that calls it sets the report.
-- `attachDocument`: any number of supporting documents per work record, each recorded with its step.
+- `attachReport`: one report per work record. A later call replaces the earlier report.
+- `attachDocument`: any number of supporting documents per work record.
 
 ## Related Notes
 

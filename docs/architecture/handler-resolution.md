@@ -1,63 +1,60 @@
 # Handler Resolution
 
-How a factory session turns the slug of an incoming task into the function that runs it.
-Factory repos don't keep a registry: `discoverSteps()` walks `src/steps/` once at startup, and
-`createGetHandler()` wraps the result in the `getHandler` that `startFactory()` takes.
+How a factory session turns the station code of an incoming task into the function that runs
+it. Factory repos don't keep a registry: `discoverStations()` walks `src/stations/` once at
+startup, and `startFactory()` takes the result.
 
 ```javascript
 import 'dotenv/config';
-import { startFactory, startBinWatcher, discoverSteps, createGetHandler } from '@assemblyline/lib-factory';
-import { dirname, join } from 'path';
-import { fileURLToPath } from 'url';
+import { startFactory, startBinWatcher, discoverStations } from '@assemblyline/lib-factory';
 
-const steps_dir = join(dirname(fileURLToPath(import.meta.url)), 'steps');
-const steps = await discoverSteps(steps_dir);
+const stations = await discoverStations(new URL('./stations', import.meta.url));
 
-startFactory({ getHandler: createGetHandler(steps), callerUrl: import.meta.url });
+startFactory({ stations, callerUrl: import.meta.url });
 startBinWatcher();
 ```
 
 This is factory-template's `src/index.js`; every factory uses the same shape.
 
-## `discoverSteps(steps_dir)`
+## `discoverStations(stations_dir)`
 
-`steps_dir` is an absolute path string (`path.join` is applied to it, so a `URL` throws).
-Every `.js` file under it, in any subfolder, is imported:
+`stations_dir` is a path or a file `URL`. Each folder directly under it is read, in name
+order, and only its `station.js` is imported:
 
-| File | Result |
+| Folder | Result |
 |---|---|
-| `index.js` | Skipped |
-| Import throws | `[Factory] Failed to import <path>` warning; discovery continues |
-| Default export isn't a `defineStep()` result | `[Factory] Skipping <path> — not a step definition` warning |
-| `enabled: false` | `[Factory] Skipping disabled step: <slug>` |
-| Slug already registered | Throws: the session doesn't start |
-| Otherwise | `steps[slug] = definition`, with `_file` set to the path relative to `steps_dir` |
+| No `station.js` | Skipped |
+| Import throws | Throws: the session doesn't start |
+| Default export isn't a `defineStation()` result | Throws `<file>: the default export is not defineStation(...)` |
+| `enabled: false` | `[Factory] Skipping disabled station: <code>` |
+| Folder code (before `__`) isn't the handler's `code` | Throws `<file>: code '<code>' doesn't match its folder '<folder>'` |
+| Code already registered | Throws `Two stations with code '<code>': …` |
+| Otherwise | `stations[code] = definition`, with `_file` set to `<folder>/station.js` |
 
-It ends with `[Factory] Discovered N steps from M files`. Every step a station runs lives in
-the factory's `src/steps/`: the lib bundles none (the conveyor is a station field, not a step).
+It ends with `[Factory] Discovered N stations`. Other files in a station's folder (templates,
+prompts, helpers) are not imported. A handler shared by two stations lives in `src/shared/`,
+and each station's `station.js` wraps it.
 
-## `createGetHandler(steps)`
+## Running a task
 
-Returns `(slug) => handler | null`. For a known slug it returns `createHandler(definition)`:
-the definition's `execute` wrapped with input and output schema validation and the
-`[slug] Config:` log line.
+The polling loop looks up `stations[task.station.code]` for each task and wraps it with
+`createStationHandler(definition)`: the config is validated and defaulted with `configSchema`,
+logged as `[<code>] Config:`, and passed to `execute` (`executeTask` in `src/factory.js`):
 
-The polling loop calls `getHandler(task.step.slug)` for each task (`executeTask` in
-`src/factory.js`):
-
-| `getHandler` returns | The loop |
+| Lookup | The loop |
 |---|---|
-| `null` | Logs `[Factory] wr:<id> No handler for slug: <slug>`, reports the task failed with `Unknown slug: <slug>` and `retryable: false`, so the run fails without retries |
-| A handler | Calls `handler(task)`. A return value is reported to `/api/factory/complete`; a throw is logged as `[Factory] wr:<id> [<slug>] error: <message>` and reported to `/api/factory/failed` with `retryable: true` |
+| No handler for the code | Logs `[Factory] wr:<id> No handler for station: <code>`, reports the run failed with `Unknown station: <code>` and `retryable: false`, so it fails without retries |
+| A handler | Calls `handler(task)`. A return value is reported to `/api/factory/complete`; a throw (an invalid config included) is logged as `[Factory] wr:<id> [<code>] error: <message>` and reported to `/api/factory/failed` with `retryable: true` |
 
-Every thrown error is reported as retryable: the orchestrator retries the step up to 3 times.
-An `error.retryable` property is not read.
+Every thrown error is reported as retryable: the orchestrator queues the run again, up to 3
+times, and `execute` runs again from the start. An `error.retryable` property is not read.
 
 ## Why discovery
 
-A hand-kept registry (`src/steps/index.js` mapping slugs to imports) drifts: a new step whose
-entry was forgotten is dispatched and fails as an unknown slug. With discovery, adding a step
-is adding its file.
+A hand-kept registry (an index mapping codes to imports) drifts: a new station whose entry
+was forgotten is dispatched and fails as unknown. With discovery, adding a station is adding
+its folder. The folder-code check stops a renamed folder or a copied file from running under
+the wrong station.
 
 ## Related Notes
 

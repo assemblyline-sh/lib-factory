@@ -46,6 +46,9 @@ one, so factories use them unchanged.
 ```
 bin/
 └── factory.js                # `factory` command (stations list/run)
+scripts/                      # One-off migrations, run in a factory's root (--dry-run first)
+├── migrate-conveyor.js       # Stage 3: a move_files step 0 becomes conveyor.from
+└── migrate-to-stations.js    # Stage 4: src/steps → src/stations, steps → config
 src/
 ├── index.js                  # Main exports
 ├── cli/                      # The `factory` command: index (args), run-station

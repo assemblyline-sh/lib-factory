@@ -16,7 +16,6 @@ Uses `process.env` directly. No config abstraction. Missing required vars cause 
 |----------|---------|---------|
 | `ORCHESTRATOR_URL` | https://orchestrator.assemblyline.sh | Orchestrator base URL |
 | `POLL_INTERVAL_MS` | 2000 | Polling interval |
-| `NODE_ENV` | - | If 'development', skips temp cleanup |
 
 ## Related Notes
 

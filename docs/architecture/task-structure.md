@@ -1,17 +1,15 @@
 # Task Structure
 
-A task is one step of one run, as `GET /api/factory/poll` returns it:
+A task is one run of one station, as `GET /api/factory/poll` returns it:
 
 ```javascript
 {
-  step_queue_id: 'sq_123',
-  step: {
-    slug: 'IN1_01_check',
-    config: { /* the step's config from the run's steps_snapshot, templates resolved */ },
+  station: {
+    code: 'IN1',
+    config: { /* the station's config with the run's overrides, frozen when the run was queued */ },
   },
   work_record: {
     id: 'wr_456',
-    step_outputs: { 'IN0_01_intake': { ... } },
   },
   org_id: 'org_123',
 }
@@ -21,15 +19,14 @@ A task is one step of one run, as `GET /api/factory/poll` returns it:
 
 | Field | Purpose |
 |-------|---------|
-| `step_queue_id` | The queue row; sent back to `/api/factory/complete` or `/api/factory/failed` |
-| `step.slug` | The step to run; [handler-resolution.md](/docs/architecture/handler-resolution.md) maps it to a handler |
-| `step.config` | The step's config, as the station had it when the run started. Sent as stored: `{{ }}` is not filled in. A step reads env and earlier outputs in its code. |
-| `work_record.id` | The run; used to attach reports, documents and workpiece outcomes |
-| `work_record.step_outputs` | Outputs of the run's earlier steps, keyed by slug |
+| `station.code` | The station to run; [handler-resolution.md](/docs/architecture/handler-resolution.md) maps it to a handler |
+| `station.config` | The run's `config_snapshot`: the station's config with the run's `config_overrides`, frozen when it was queued. Sent as stored: `{{ }}` is not filled in. A station reads env in its code. |
+| `work_record.id` | The run; sent back to `/api/factory/complete` or `/api/factory/failed`, and used to attach reports, documents and workpiece outcomes |
 | `org_id` | The organisation the API key belongs to |
 
-`createHandler` passes `{ work_record, step, step_queue_id, org_id }` to the step's `execute`
-as its `context`.
+`createStationHandler` passes `{ work_record, org_id, station: { code } }` to the station's
+`execute` as its `context`, after the validated config. What `execute` returns is the run's
+`output`.
 
 ## Related Notes
 

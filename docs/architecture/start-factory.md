@@ -7,13 +7,13 @@ the polling loop until the process is stopped or the orchestrator ends the sessi
 import { startFactory } from '@assemblyline/lib-factory';
 
 startFactory({
-  getHandler,                    // Required: (slug) => handler | null, from createGetHandler()
-  callerUrl: import.meta.url     // Required: for template resolution
+  stations,                      // Required: station handlers by code, from discoverStations()
+  callerUrl: import.meta.url     // Required: finds the factory's package.json for the user agent
 });
 ```
 
-Factory repos build `getHandler` with `discoverSteps()` + `createGetHandler()`; see
-[handler-resolution.md](/docs/architecture/handler-resolution.md). Step discovery and
+Factory repos build `stations` with `discoverStations()`; see
+[handler-resolution.md](/docs/architecture/handler-resolution.md). Station discovery and
 `startBinWatcher()` are not part of `startFactory`: the factory's `src/index.js` calls them.
 
 ## Startup Sequence
