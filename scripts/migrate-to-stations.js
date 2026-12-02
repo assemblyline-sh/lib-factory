@@ -14,7 +14,7 @@
  * - A step two stations share (one per line) moves to `src/shared/<step folder>/handler.js`,
  *   exporting `configSchema` and `execute`; each station gets a `station.js` that wraps them.
  * - The station file's `steps` becomes `config` (its one step's config).
- * Then, across `src/` and `tests/`:
+ * Then, across `src/`, `tests/` and `scripts/`:
  * - every relative import of a moved file is rewritten to its new path;
  * - `attachDocument(…, step.slug)` and `attachFile(…, step.slug)` lose the slug;
  * - `createHandler(X)({ step: { slug: X.slug, config }, … })` in tests becomes
@@ -247,7 +247,7 @@ for (const [slug, stations] of by_slug) if (stations.length === 1) code_by_slug.
 
 const any_shared = [...by_slug.values()].some((list) => list.length > 1);
 const back = new Map([...moved].map(([from, to]) => [to, from]));
-const code_files = [...walk(path.join(root, 'src')), ...walk(path.join(root, 'tests')), ...walk(path.join(root, 'test'))]
+const code_files = ['src', 'tests', 'test', 'scripts'].flatMap((d) => walk(path.join(root, d)))
   .filter((f) => f.endsWith('.js') || f.endsWith('.mjs'));
 for (const file of code_files) {
   const old_location = back.get(file) ?? file;
