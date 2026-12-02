@@ -81,10 +81,15 @@ does that.
 - [x] al-orc: remove `stations run --scenario` and the `scenarios/stations/` reader; `--set`
       replaces bare `--key=value`, and strict parsing is back on for `run` (79 pass).
 
-### Phase 3: Factories ❌
-- [ ] factory-chisel, factory-vrudhijain, factory-alex: delete `.orchestrator/scenarios/`; note
-      the dry-run invocation where the scenario used to be.
-- [ ] Bump each factory to the new lib; run one step per factory with `--set`.
+### Phase 3: Factories ✅
+- [x] factory-chisel, factory-vrudhijain, factory-alex: delete `.orchestrator/scenarios/`; note
+      the dry-run invocation where the scenario used to be. Where a doc named a scenario
+      (CLAUDE.md, `docs/lines/BK-DI.md`, `BK-OD.md`) it now gives the `--set` line; the other
+      steps' descriptions already name their `dry_run` key. Finished WIPs that mention
+      scenarios are left as history.
+- [x] Also: the srga and template CLAUDE.md example, factory-alex's TR0 plan
+      (`--set month=2026-10`) and srga's open `recheck` item.
+- Bumping and running one step per factory with `--set` needs the released lib: phase 5.
 
 ### Phase 4: Docs and tools ❌
 - [ ] Site: `quickstart`, `guides/test-a-step`, `guides/factory-repo`, `guides/redo-work`, `ai-agents`.
@@ -95,6 +100,7 @@ does that.
 
 ### Phase 5: Release and checkpoint ❌
 - [ ] Release lib-factory and al-orc; `/bump-dependents`; restart sessions.
+- [ ] Run one step per factory (chisel, vrudhijain) with `--station … --set dry_run=true`.
 - [ ] Decision record; delete this WIP.
 
 ## Related Files
