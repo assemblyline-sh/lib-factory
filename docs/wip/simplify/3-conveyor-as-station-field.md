@@ -1,12 +1,13 @@
 # Simplify 3: The conveyor becomes a station field
 
-## Status: NOT STARTED
-## Priority: P2: removes the second step from 59 stations and makes stage 4 a rename
+## Status: IN PROGRESS (deciding)
+## Priority: P2: removes the conveyor step from 61 stations and makes stage 4 a rename
 ## Bet: assembly-line-public
 
-Replace the `lib-factory:move_files` step with a `from` field on the station. Before a
-station's step runs, the lib moves workpieces from the `from` bins into the station's
-`input`. Dependencies and bin-watch are worked out from `from`. Part of [the spine](spine.md).
+Replace the `lib-factory:move_files` step with a `conveyor` object on the station
+(`"conveyor": { "from": "EM0/output" }`). The lib moves workpieces from the `from` bins into
+the station's `input`, with no work record and no batch size, logging each move on the
+workpiece. When it moves is still open (decision 6). Part of [the spine](spine.md).
 
 ---
 
@@ -38,44 +39,82 @@ Every one of 61 conveyors spells out the same thing as a step:
 - One (`JB1`) takes from 4 bins with `moves: [...]`.
 - Move `batch_size` values range from 1 to 500.
 
-## Proposed Solution
+## What the conveyor step does today
 
-A station's JSON gets `from` (a bin or a list of bins) and an optional `take` (the most moved
-per run, default 100):
+Reviewed 2026-12-02 (`src/steps/move_files.js`, `src/files.js`, the CHANGELOG):
 
-```json
-{ "short_code": "EM1", "line": "EM", "from": "EM0/output", "take": 100,
-  "steps": [ { "slug": "EM1_01_classify_email", "config": { … } } ] }
-```
+| Feature | Config | Used by |
+|---|---|---|
+| Move workpieces from one bin to another | `source_bin`, `target_bin` | all 61 |
+| Cap per run | `batch_size` (default 100) | all; 1 to 500 |
+| Several sources in one step | `moves: [{source_bin, target_bin, batch_size}, …]` | JB1 only (JB0a–d) |
+| Take from a sub-bin | e.g. `EM1/output/transaction` | 11 |
+| Attach the summary as the report, not a document | `report: true` | none |
+| `mode` | only `"directories"`, accepted and ignored | 48 still carry it |
 
-- **When it runs.** When the lib runs a station's first step and the station has `from`, it
-  moves first, then runs the step. The orchestrator includes `from` and `take` in the task it
-  hands out.
-- **Report.** The moved count goes into the step's run log and the work record. There's no
-  separate document.
-- **Dependencies** are worked out from `from` by the orchestrator. The `dependencies` column
-  and field go away.
-- **Bin-watch** watches every `from` bin, so the multi-source station `JB1` can be watched too.
-  It no longer needs a cron.
-- **al-control and control-room** read `from`.
+- It moves only folders holding a `pointer.json`, in name order. Each is one `fs.renameSync`
+  (`src/files.js`); a workpiece id already in the target is merged file by file (`mergeDir`).
+- Every run attaches a "Move Files" document to the work record.
+- Files mode (`mode: "files"`, `pattern`, `recursive`: loose files by glob) was removed in
+  0.34.0, when bins became workpiece folders only.
+- The target is always the station's own `input` and the move is always step 0 (61 of 61). No
+  conveyor reads another line's bin, and no two stations read the same bin.
+- It runs as a step: a run queues step 0, the session claims and completes it, then the
+  orchestrator queues step 1. Two trips through the queue per run. All 61 share the slug
+  `lib-factory:move_files`, and a session doesn't claim a slug it is already running, so moves
+  run one at a time across a session.
 
-## Decisions to settle first
+## Decisions
 
-1. **Names:** `from` and `take`, or `source` and `batch`? Pick words that read well in the
-   station file and the docs.
-2. **Move report:** a line in the step's run log, a field on the work record, or nothing beyond
-   the workpieces the step reports.
-3. **The Stations page graph view** (`StationDependencyGraph`, `StationNode`, `StepsPopover`,
-   with a saved layout) is drawn from `dependencies`, and each node lists its steps. Stage 3
-   changes its edges and stage 4 removes its step lists. Options:
-   - redraw it from `from`;
-   - replace it with a per-line flow on the Lines page, where a line already reads in order;
-   - delete it.
+Settled with Alex, 2026-12-02. The conveyor was put in a step because that was the easiest
+place to build it, not because it needs what a step brings.
 
-   Settle it here, so stage 4 doesn't rebuild a view that's about to go.
-4. **What `take` means.** Two batch sizes exist today: the move and the step's own
-   `batch_size`. Keep both until stage 5 makes the lib own the loop, or unify them now? Keeping
-   both is the smaller change.
+1. **Shape: a `conveyor` object on the station**, named after the method's word, so "is this
+   a conveyor station?" is one key and later options have a home. It holds only what is used
+   today: `from`, one bin or a list (sub-bins allowed). No `target` (always `input`), no
+   `mode` (one exists), no `report`, no per-source settings.
+
+   ```json
+   { "short_code": "JB1", "line": "JB",
+     "conveyor": { "from": ["JB0a/output", "JB0b/output", "JB0c/output", "JB0d/output"] },
+     "steps": [ … ] }
+   ```
+
+2. **No work record, no report, no document for a move.** Each moved workpiece gets one line
+   in its `log.jsonl`: `{ts, station, event: "conveyed", from}` (no work record id).
+3. **No batch size on the conveyor.** It moves everything waiting. The batch belongs to the
+   station: **every station caps its batch, in its config or its code; no station takes all
+   of `input/` in one run.** A station that doesn't is a station-writing mistake, not something
+   the conveyor guards against. The conveyor's small batch hides that mistake today in TF1,
+   TF2, TD1, TD2 (factory-tech: 1, 1, 3, 10), BL1, BL2 (factory-alex-mac) and the template's
+   EX1, which loop over all of `input/`. They get a `batch_size` (default = today's conveyor
+   batch) before this stage; that change is correct on its own.
+4. **Failure is per workpiece, not per batch.** A batch size would not protect a move: a
+   rename on one disk changes a directory entry and copies no bytes, so size doesn't matter.
+   The real risk is one bad workpiece stopping the rest (today `moveWorkpieces` throws on the
+   first failed rename, leaving the ones behind it stuck every run). The conveyor moves each
+   workpiece on its own; one that fails is logged on that workpiece and reported, and the rest
+   go on.
+5. **Bins live under the factory's `temp/`, on one disk.** A bin on another disk (a symlink)
+   would turn a rename into a copy (`EXDEV`). None is set up that way (checked: every factory's
+   `temp/` is on `/`).
+
+### Still open
+
+6. **When a workpiece moves**, discussed separately:
+   - *eager*: the session's bin watcher moves work as soon as it lands in a `from` bin (likely
+     skipping disabled stations); the station triggers on a non-empty `input/`; the
+     orchestrator plays no part in moving;
+   - *at run start*: the lib moves inside the station's first task, when the orchestrator
+     dispatches it; work waits in the upstream `output/` until then.
+
+   This also decides the trigger rule, what the "Stations pull work" page says about timing,
+   and whether the orchestrator needs `conveyor` in the task it hands out.
+7. **The Stations page graph view** (`StationDependencyGraph`, drawn from `dependencies`):
+   redraw from `conveyor.from`, replace with a per-line flow, or delete. All edges are within
+   a line.
+8. **`dependencies`**: worked out from `conveyor.from` (for the lines-page order) and dropped as
+   a stored field, as first proposed; confirm with 6 and 7.
 
 ## Second-order impacts
 
@@ -93,8 +132,17 @@ per run, default 100):
 
 ## Implementation Phases
 
-### Phase 1: Decide ❌
-- [ ] Settle the four decisions above.
+### Phase 1: Decide 🔄
+- [x] Shape, no report, no batch, per-workpiece failure, bins on one disk (decisions 1–5).
+- [ ] When a workpiece moves (6), the graph view (7), `dependencies` (8).
+- [ ] Rewrite phases 2–6 below to match: they still describe the first proposal (`from` and
+      `take` as flat fields, the move inside the first step).
+
+### Phase 1b: Every station caps its batch ❌
+- [ ] TF1, TF2, TD1, TD2 (factory-tech), BL1, BL2 (factory-alex-mac), EX1 (factory-template):
+      `listWorkpieces(...).slice(0, config.batch_size)`, default = today's conveyor batch.
+- [ ] Method `batches` page: state the rule outright (every station caps its batch, in config
+      or code); the template's EX1 shows it.
 
 ### Phase 2: Expand ❌
 - [ ] orchestrator: `from` and `take` columns, validation, returned in `poll`, accepted by the
