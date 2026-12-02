@@ -25,7 +25,6 @@
 /**
  * @typedef {object} StationContext
  * @property {{ id: string }} work_record - The run's work record
- * @property {string} step_queue_id - The task id, for reporting
  * @property {string} org_id - Organization ID
  * @property {{ code: string }} station - The station being run
  */
@@ -73,7 +72,7 @@ export function createStationHandler(definition) {
   const { code, configSchema, execute } = definition;
 
   return async function handler(task) {
-    const { work_record, step_queue_id, org_id } = task;
+    const { work_record, org_id } = task;
     const raw_config = task.station?.config ?? {};
     console.log(`[${code}] Config:`, JSON.stringify(raw_config));
 
@@ -87,6 +86,6 @@ export function createStationHandler(definition) {
       config = result.data;
     }
 
-    return execute(config, { work_record, step_queue_id, org_id, station: { code } });
+    return execute(config, { work_record, org_id, station: { code } });
   };
 }

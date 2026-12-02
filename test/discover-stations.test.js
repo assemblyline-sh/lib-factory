@@ -65,10 +65,10 @@ describe('defineStation and createStationHandler', () => {
       execute: async (config, context) => { seen.push({ config, context }); return { ok: true }; },
     }));
     const output = await handler(/** @type {any} */ ({
-      step_queue_id: 'sq', org_id: 'o', work_record: { id: 'wr' }, station: { code: 'X1', config: {} },
+      org_id: 'o', work_record: { id: 'wr' }, station: { code: 'X1', config: {} },
     }));
     assert.deepEqual(output, { ok: true });
-    assert.deepEqual(seen[0], { config: { n: 3 }, context: { work_record: { id: 'wr' }, step_queue_id: 'sq', org_id: 'o', station: { code: 'X1' } } });
+    assert.deepEqual(seen[0], { config: { n: 3 }, context: { work_record: { id: 'wr' }, org_id: 'o', station: { code: 'X1' } } });
   });
 
   it('ignores a step in the task: the config is the station\'s', async () => {

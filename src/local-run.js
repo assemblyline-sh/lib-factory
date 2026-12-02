@@ -74,7 +74,6 @@ export async function runStationLocally({ code, config = {}, conveyor_from, root
   const now = Date.now();
   /** @type {import('./index.js').Task} */
   const task = {
-    step_queue_id: `${LOCAL_PREFIX}${now}`,
     station: { code, config },
     work_record: { id: `${LOCAL_PREFIX}wr-${now}` },
     org_id: 'local',

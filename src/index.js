@@ -6,10 +6,10 @@
  */
 
 /**
- * A run the orchestrator hands a factory session.
+ * A run the orchestrator hands a factory session. The session reports its outcome by the
+ * work record's id.
  *
  * @typedef {object} Task
- * @property {string} step_queue_id - Task id, for reporting completion
  * @property {{ code: string, config: object }} station - The station to run and its config
  * @property {{ id: string }} work_record - The run's work record
  * @property {string} org_id - Organization ID

@@ -109,11 +109,11 @@ async function pollForTask(running) {
 }
 
 /**
- * Report task completion to orchestrator
- * @param {string} step_queue_id
+ * Report a run's completion to the orchestrator
+ * @param {string} work_record_id
  * @param {object} output
  */
-async function reportComplete(step_queue_id, output) {
+async function reportComplete(work_record_id, output) {
   const url = orchestratorUrl();
 
   const headers = {
@@ -129,25 +129,25 @@ async function reportComplete(step_queue_id, output) {
     const response = await fetch(`${url}/api/factory/complete`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ step_queue_id, output }),
+      body: JSON.stringify({ work_record_id, output }),
     });
 
     if (!response.ok) {
       const error = await response.text();
-      console.error(`[Factory] Complete report failed (task ${step_queue_id}):`, response.status, error);
+      console.error(`[Factory] Complete report failed (wr:${work_record_id}):`, response.status, error);
     }
   } catch (error) {
-    console.error(`[Factory] Complete report error (task ${step_queue_id}):`, error.message);
+    console.error(`[Factory] Complete report error (wr:${work_record_id}):`, error.message);
   }
 }
 
 /**
- * Report task failure to orchestrator
- * @param {string} step_queue_id
+ * Report a run's failure to the orchestrator; a retryable one is queued again
+ * @param {string} work_record_id
  * @param {string} error
  * @param {boolean} retryable
  */
-async function reportFailed(step_queue_id, error, retryable = true) {
+async function reportFailed(work_record_id, error, retryable = true) {
   const url = orchestratorUrl();
 
   const headers = {
@@ -163,15 +163,15 @@ async function reportFailed(step_queue_id, error, retryable = true) {
     const response = await fetch(`${url}/api/factory/failed`, {
       method: 'POST',
       headers,
-      body: JSON.stringify({ step_queue_id, error, retryable }),
+      body: JSON.stringify({ work_record_id, error, retryable }),
     });
 
     if (!response.ok) {
       const err = await response.text();
-      console.error(`[Factory] Failed report failed (task ${step_queue_id}):`, response.status, err);
+      console.error(`[Factory] Failed report failed (wr:${work_record_id}):`, response.status, err);
     }
   } catch (err) {
-    console.error(`[Factory] Failed report error (task ${step_queue_id}):`, err.message);
+    console.error(`[Factory] Failed report error (wr:${work_record_id}):`, err.message);
   }
 }
 
@@ -211,7 +211,7 @@ async function reportDisconnect() {
  * @param {Record<string, any>} stations - Station handlers by code
  */
 async function executeTask(task, stations) {
-  const { step_queue_id, work_record } = task;
+  const { work_record } = task;
 
   console.log(`--- wr:${work_record.id} start`);
 
@@ -222,18 +222,18 @@ async function executeTask(task, stations) {
   if (!handler) {
     console.error(`[Factory] wr:${work_record.id} No handler for station: ${label}`);
     console.log(`--- wr:${work_record.id} failed`);
-    await reportFailed(step_queue_id, `Unknown station: ${label}`, false);
+    await reportFailed(work_record.id, `Unknown station: ${label}`, false);
     return;
   }
 
   try {
     const output = await handler(task);
     console.log(`--- wr:${work_record.id} done`);
-    await reportComplete(step_queue_id, output);
+    await reportComplete(work_record.id, output);
   } catch (error) {
     console.error(`[Factory] wr:${work_record.id} [${label}] error: ${error.message}`);
     console.log(`--- wr:${work_record.id} failed`);
-    await reportFailed(step_queue_id, error.message, true);
+    await reportFailed(work_record.id, error.message, true);
   }
 }
 
@@ -269,7 +269,7 @@ export async function startFactory({ stations, callerUrl }) {
     for (const o of orphans) console.log(`[Factory]   - ${o}`);
   }
 
-  // Runs in progress: step_queue_id → station code. Each poll sends the codes as
+  // Runs in progress: work record id → station code. Each poll sends the codes as
   // exclusions, so stations run side by side but no station runs twice at once: two runs of
   // one station would pick up the same workpieces from its input bin.
   /** @type {Map<string, string>} */
@@ -315,8 +315,8 @@ export async function startFactory({ stations, callerUrl }) {
     // Start the task without waiting for it, and keep polling: other stations run while
     // this one does.
     if (task) {
-      running_tasks.set(task.step_queue_id, task.station?.code ?? 'unknown');
-      executeTask(task, stations).finally(() => running_tasks.delete(task.step_queue_id));
+      running_tasks.set(task.work_record.id, task.station?.code ?? 'unknown');
+      executeTask(task, stations).finally(() => running_tasks.delete(task.work_record.id));
     }
 
     await sleep(poll_interval);

@@ -36,7 +36,7 @@ const until = async (/** @type {() => boolean} */ check, ms = 2000) => {
  */
 function startFakeOrchestrator(runs) {
   const queue = runs.map((r) => ({ ...r, status: 'pending' }));
-  /** @type {Array<{ path: string, exclude_stations: string|null, exclude_steps: string|null, body?: any }>} */
+  /** @type {Array<{ path: string, exclude_stations: string|null, body?: any }>} */
   const requests = [];
   let close_session = false;
 
@@ -46,8 +46,7 @@ function startFakeOrchestrator(runs) {
     req.on('end', () => {
       const body = raw ? JSON.parse(raw) : undefined;
       const exclude_stations = /** @type {string|undefined} */ (req.headers['x-exclude-stations']) ?? null;
-      const exclude_steps = /** @type {string|undefined} */ (req.headers['x-exclude-steps']) ?? null;
-      requests.push({ path: req.url || '', exclude_stations, exclude_steps, body });
+      requests.push({ path: req.url || '', exclude_stations, body });
       const send = (/** @type {any} */ obj) => {
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify(obj));
@@ -61,20 +60,19 @@ function startFakeOrchestrator(runs) {
         next.status = 'claimed';
         return send({
           task: {
-            step_queue_id: next.id,
             station: { code: next.code, config: next.config ?? {} },
-            work_record: { id: `wr_${next.id}` },
+            work_record: { id: next.id },
             org_id: 'org_a',
           },
           session_id: 'sess_1',
         });
       }
       if (req.url === '/api/factory/complete') {
-        queue.find((r) => r.id === body.step_queue_id).status = 'completed';
+        queue.find((r) => r.id === body.work_record_id).status = 'completed';
         return send({ success: true });
       }
       if (req.url === '/api/factory/failed') {
-        queue.find((r) => r.id === body.step_queue_id).status = 'failed';
+        queue.find((r) => r.id === body.work_record_id).status = 'failed';
         return send({ success: true });
       }
       if (req.url === '/api/factory/disconnect') return send({ success: true });
@@ -122,7 +120,7 @@ function gatedStations(codes) {
       execute: async (/** @type {any} */ config, /** @type {any} */ context) => {
         const gate = deferred();
         s.gates.push(gate);
-        s.started.push(context.step_queue_id);
+        s.started.push(context.work_record.id);
         s.configs.push(config);
         s.running++;
         s.max_running = Math.max(s.max_running, s.running);
@@ -173,8 +171,8 @@ function setEnv(url) {
 describe('startFactory — stations run side by side, one run per station', () => {
   it('runs a second station while a long one is still running', async () => {
     fake = await startFakeOrchestrator([
-      { id: 'sq_upload', code: 'AR2' },
-      { id: 'sq_ingest', code: 'AR0' },
+      { id: 'wr_upload', code: 'AR2' },
+      { id: 'wr_ingest', code: 'AR0' },
     ]);
     setEnv(fake.url);
     const { state, stations } = gatedStations(['AR2', 'AR0']);
@@ -185,18 +183,18 @@ describe('startFactory — stations run side by side, one run per station', () =
     assert.equal(state.AR2.running, 1, 'the upload is still running');
 
     state.AR0.gates[0].resolve();
-    await until(() => fake.queue.find((r) => r.id === 'sq_ingest').status === 'completed');
-    assert.equal(fake.queue.find((r) => r.id === 'sq_upload').status, 'claimed');
+    await until(() => fake.queue.find((r) => r.id === 'wr_ingest').status === 'completed');
+    assert.equal(fake.queue.find((r) => r.id === 'wr_upload').status, 'claimed');
 
     state.AR2.gates[0].resolve();
-    await until(() => fake.queue.find((r) => r.id === 'sq_upload').status === 'completed');
+    await until(() => fake.queue.find((r) => r.id === 'wr_upload').status === 'completed');
 
     fake.closeSession();
     await assert.rejects(session, (e) => e instanceof Exit && e.code === 0);
   });
 
   it('runs the handler for the task\'s code with its config, and reports the output', async () => {
-    fake = await startFakeOrchestrator([{ id: 'sq_1', code: 'EM1', config: { batch_size: 3 } }]);
+    fake = await startFakeOrchestrator([{ id: 'wr_1', code: 'EM1', config: { batch_size: 3 } }]);
     setEnv(fake.url);
     const { state, stations } = gatedStations(['EM1']);
     const { startFactory } = await importFactory();
@@ -207,7 +205,7 @@ describe('startFactory — stations run side by side, one run per station', () =
     state.EM1.gates[0].resolve();
     await until(() => fake.queue[0].status === 'completed');
     const complete = fake.requests.find((r) => r.path === '/api/factory/complete');
-    assert.deepEqual(complete.body, { step_queue_id: 'sq_1', output: { ok: true } });
+    assert.deepEqual(complete.body, { work_record_id: 'wr_1', output: { ok: true } });
 
     fake.closeSession();
     await assert.rejects(session, (e) => e instanceof Exit && e.code === 0);
@@ -215,8 +213,8 @@ describe('startFactory — stations run side by side, one run per station', () =
 
   it('never runs a station twice at once, and sends its code on every poll', async () => {
     fake = await startFakeOrchestrator([
-      { id: 'sq_1', code: 'VM3' },
-      { id: 'sq_2', code: 'VM3' },
+      { id: 'wr_1', code: 'VM3' },
+      { id: 'wr_2', code: 'VM3' },
     ]);
     setEnv(fake.url);
     const { state, stations } = gatedStations(['VM3']);
@@ -228,12 +226,12 @@ describe('startFactory — stations run side by side, one run per station', () =
     const polls_before = fake.polls().length;
     await until(() => fake.polls().length >= polls_before + 3);
     assert.equal(vm3.started.length, 1, 'the second run waits');
-    assert.equal(fake.queue.find((r) => r.id === 'sq_2').status, 'pending');
-    assert.ok(fake.polls().slice(polls_before).every((p) => p.exclude_stations === 'VM3' && p.exclude_steps === null));
+    assert.equal(fake.queue.find((r) => r.id === 'wr_2').status, 'pending');
+    assert.ok(fake.polls().slice(polls_before).every((p) => p.exclude_stations === 'VM3'));
 
     vm3.gates[0].resolve();
     await until(() => vm3.started.length === 2);
-    assert.deepEqual(vm3.started, ['sq_1', 'sq_2']);
+    assert.deepEqual(vm3.started, ['wr_1', 'wr_2']);
     vm3.gates[1].resolve();
     await until(() => fake.queue.every((r) => r.status === 'completed'));
     assert.equal(vm3.max_running, 1);
@@ -249,7 +247,7 @@ describe('startFactory — stations run side by side, one run per station', () =
     const session = startFactory({ stations: {} });
 
     await until(() => fake.polls().length >= 2);
-    assert.ok(fake.polls().every((p) => p.exclude_stations === null && p.exclude_steps === null));
+    assert.ok(fake.polls().every((p) => p.exclude_stations === null));
 
     fake.closeSession();
     await assert.rejects(session, (e) => e instanceof Exit && e.code === 0);
@@ -257,8 +255,8 @@ describe('startFactory — stations run side by side, one run per station', () =
 
   it('frees a station for the next run after it fails', async () => {
     fake = await startFakeOrchestrator([
-      { id: 'sq_1', code: 'Y1' },
-      { id: 'sq_2', code: 'Y1' },
+      { id: 'wr_1', code: 'Y1' },
+      { id: 'wr_2', code: 'Y1' },
     ]);
     setEnv(fake.url);
     let calls = 0;
@@ -276,24 +274,24 @@ describe('startFactory — stations run side by side, one run per station', () =
     const { startFactory } = await importFactory();
     const session = startFactory({ stations });
 
-    await until(() => fake.queue.find((r) => r.id === 'sq_2').status === 'completed');
-    assert.equal(fake.queue.find((r) => r.id === 'sq_1').status, 'failed');
+    await until(() => fake.queue.find((r) => r.id === 'wr_2').status === 'completed');
+    assert.equal(fake.queue.find((r) => r.id === 'wr_1').status, 'failed');
     const failed = fake.requests.find((r) => r.path === '/api/factory/failed');
-    assert.deepEqual(failed.body, { step_queue_id: 'sq_1', error: 'yt-dlp failed', retryable: true });
+    assert.deepEqual(failed.body, { work_record_id: 'wr_1', error: 'yt-dlp failed', retryable: true });
 
     fake.closeSession();
     await assert.rejects(session, (e) => e instanceof Exit && e.code === 0);
   });
 
   it('fails a run whose station has no handler, without retry', async () => {
-    fake = await startFakeOrchestrator([{ id: 'sq_1', code: 'ZZ9' }]);
+    fake = await startFakeOrchestrator([{ id: 'wr_1', code: 'ZZ9' }]);
     setEnv(fake.url);
     const { startFactory } = await importFactory();
     const session = startFactory({ stations: {} });
 
     await until(() => fake.queue[0].status === 'failed');
     const failed = fake.requests.find((r) => r.path === '/api/factory/failed');
-    assert.deepEqual(failed.body, { step_queue_id: 'sq_1', error: 'Unknown station: ZZ9', retryable: false });
+    assert.deepEqual(failed.body, { work_record_id: 'wr_1', error: 'Unknown station: ZZ9', retryable: false });
 
     fake.closeSession();
     await assert.rejects(session, (e) => e instanceof Exit && e.code === 0);
@@ -307,7 +305,7 @@ describe('startFactory — stations run side by side, one run per station', () =
 
 describe('startFactory — stopping', () => {
   it('on SIGINT disconnects and exits while a run is in progress', async () => {
-    fake = await startFakeOrchestrator([{ id: 'sq_upload', code: 'AR2' }]);
+    fake = await startFakeOrchestrator([{ id: 'wr_upload', code: 'AR2' }]);
     setEnv(fake.url);
     const { state, stations } = gatedStations(['AR2']);
     const exited = deferred();

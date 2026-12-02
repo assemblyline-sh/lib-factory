@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-03
+
+The work record is the queue entry (simplify stage 4, phase 6). Needs an orchestrator that
+accepts `work_record_id` (from 2026-12-03); the orchestrator accepts 0.42 until every
+factory is on 0.43.
+
+### Changed (breaking)
+- A factory session reports a run's completion and failure by `work_record_id`, not
+  `step_queue_id`.
+- A task is `{ station: { code, config }, work_record: { id }, org_id }`; a station
+  handler's context loses `step_queue_id`. Use `work_record.id`.
+
 ## [0.42.0] - 2026-12-03
 
 Stations only: the step API and the station file format before 0.41 are gone. Run
