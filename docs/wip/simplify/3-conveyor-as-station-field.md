@@ -1,6 +1,6 @@
 # Simplify 3: The conveyor becomes a station field
 
-## Status: IN PROGRESS (phase 3 next)
+## Status: IN PROGRESS (phase 3: vrudhijain and alex-mac left)
 ## Priority: P2: removes the conveyor step from 61 stations and makes stage 4 a rename
 ## Bet: assembly-line-public
 
@@ -207,14 +207,30 @@ Lands before phase 3: once the conveyor moves everything, these stations would t
       control-room's release waits for Alex (its `package.json` has work in progress); its
       Rust test runs in CI only (no Rust toolchain on alex-linux-pc).
 
-### Phase 3: Migrate every factory ❌
-- [ ] A script, per factory: each station's `lib-factory:move_files` step becomes
-      `conveyor.from` (its `source_bin`, or the list from `moves`); drop the step and its
-      `mode` and `batch_size`. Leave `dependencies` (the visualisation WIP decides it).
-- [ ] Per factory, after its phase 1b fix: bump the lib, run the script, `al-orc stations
-      push --all`, `pull` to check `conveyor` survives, restart; then every conveyor line moves
-      work end to end, `log.jsonl` shows `conveyed`, and nothing waits in an old `output/`.
-      Order: template, actual, srga, tech, chisel, vrudhijain, alex, alex-mac (on the Mac).
+### Phase 3: Migrate every factory 🔄
+- [x] `scripts/migrate-conveyor.js` (lib; phase 4 deletes it): a station's
+      `lib-factory:move_files` step 0 becomes `conveyor.from` (its `source_bin`, or the list
+      from `moves`); the step goes, with its `mode` and `batch_size`. `dependencies` stays.
+      Refuses a move that isn't step 0 or doesn't target the station's own `input`. All 61
+      steps passed; no station was left without steps.
+- [x] Per factory: lib 0.39.0, the script, `al-orc stations push <id>` for each changed
+      station, `stations show --json` to check `conveyor` and the steps came back, restart.
+      **Not `stations pull --all`:** a profile's org holds every line of every factory on it
+      (factory-actual and factory-alex share `alex`), so it writes them all into one repo, and
+      a session runs every conveyor whose line is at its location.
+  - [x] template (1, never pushed: no id), actual (2, profile `alex`), srga (6 + the template's
+        EX1, `srga`), tech (4, `tech-ops`), chisel (7, `chisel`), alex (22, `alex`).
+  - [x] Every moved workpiece's `log.jsonl` has `conveyed`. On restart alex moved the backlog
+        of three untriggered stations (AV1 57, SV1 42, SV2 2): their work now waits in their
+        own `input/` instead of upstream `output/`.
+  - [ ] A live hand-off seen end to end (a move, then the watcher starting the station).
+  - [ ] **vrudhijain** (7): its org has no al-orc profile; the keys are only in its `.env`.
+        Waits for Alex to add a profile.
+  - [ ] **alex-mac** (11, on the Mac): the Mac copy has 20 unpushed commits and lacks the
+        0.37/0.38 bumps; reconcile there first, then bump, migrate, push and restart together
+        (pushing first would stop the Mac session's moves).
+- The template's test stands in for the conveyor with renames; phase 4 could export
+  `conveyOnce` for factory tests.
 
 ### Phase 4: Contract ❌
 - [ ] lib: delete `src/steps/move_files.js`, `move_files_report.md`, the `moveFilesStep`
