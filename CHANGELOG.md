@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-12-02
+
+### Added
+- The conveyor as a station field. A station with `"conveyor": { "from": "EM0/output" }`
+  (or a list of bins, sub-bins allowed) has its `input/` filled by the factory session every
+  2 s: every ready workpiece moves, with no batch size and no work record. A workpiece changed
+  in the last 5 s waits; one that fails to move is logged on itself and the rest go on; each
+  move appends a `conveyed` line, with `from`, to the workpiece's `log.jsonl`. Disabled and
+  archived stations are closed. A `watch_enabled` station with a conveyor starts when its
+  `input/` has work. `startBinWatcher()` starts it; nothing to change in a factory.
+
+### Changed
+- A station still on a `lib-factory:move_files` step 0 works as before. A station with both a
+  `conveyor` and that step fails at boot.
+
 ## [0.38.0] - 2026-12-02
 
 ### Removed (breaking)
