@@ -1,0 +1,125 @@
+# Simplify the factory pattern: the spine
+
+## Status: NOT STARTED
+## Priority: P2: clearing tech debt that makes every new station harder to write than it needs to be
+## Bet: assembly-line-public
+
+The factory pattern grew from an era when a station (then a "process") had several shared
+steps, configs lived apart from code, and the orchestrator dispatched every step. Lines have
+now run in production long enough to show which parts earn their keep. This spine lists eight
+separate cleanups, the order to do them in, and the rules that keep everything working
+between them. Each cleanup has its own WIP; this file only sequences and links them.
+
+---
+
+## The rules
+
+1. **One cleanup at a time.** Start the next only when the current one is at its checkpoint.
+2. **Each cleanup is a breaking change carried all the way through.** It ends with every
+   repo on the new form and the old form removed: lib-factory, the orchestrator, al-orc,
+   al-control, control-room, every factory, factory-template, the skills plugin, and every doc.
+   No cleanup leaves two supported ways of doing one thing.
+3. **Inside a cleanup, expand → migrate → contract.** When a change spans repos that deploy
+   separately, first make the receiving side accept both forms, then move every factory,
+   then delete the old form. The "both forms" state only ever exists inside an open cleanup.
+4. **Docs move with the code, at every stage.** We may stop after any stage (say, after #5),
+   and the docs, skills, READMEs, CLAUDE.md files and the site must then describe exactly
+   what runs. A stage isn't done until a grep for the old form comes back empty.
+5. **Checkpoint = working, not merged.** A stage is done when every factory session has
+   restarted on its host on the new lib version, one run of every live line has moved
+   workpieces end to end, control-room and al-control show the right lines, and the
+   orchestrator's production smoke check is green.
+6. **Record the decision.** Each stage ends with a decision record
+   (`engineering-standards/git-workflow/decision-records.md`), and its WIP is deleted.
+
+## The sequence
+
+| # | Cleanup | WIP | Why here |
+|---|---|---|---|
+| 1 | Delete dead code | [1-delete-dead-code.md](1-delete-dead-code.md) | Pure deletions, no behaviour change. Shrinks the surface every later stage has to touch. |
+| 2 | Remove scenarios | [2-remove-scenarios.md](2-remove-scenarios.md) | Small and independent. Removes a config source that stages 4 and 7 would otherwise have to migrate. |
+| 3 | Conveyor becomes a station field | [3-conveyor-as-station-field.md](3-conveyor-as-station-field.md) | Takes `move_files` out of the `steps` array, so after it every station has exactly one real step, and stage 4 becomes a rename, not a merge. |
+| 4 | Remove steps | [4-remove-steps.md](4-remove-steps.md) | Needs 3. A station has one handler and one config. |
+| 5 | The lib runs the workpiece loop | [5-lib-runs-workpiece-loop.md](5-lib-runs-workpiece-loop.md) | After 4, so 57 files are rewritten once, in the station shape. |
+| 6 | The lib owns line-head intake | [6-lib-owns-intake.md](6-lib-owns-intake.md) | After 4 for the same reason (28 files). Independent of 5. |
+| 7 | Station definitions live in code | [7-definitions-in-code.md](7-definitions-in-code.md) | Needs 4: one handler per station makes a station and its file the same thing. |
+| 8 | The factory session schedules its own runs | [8-session-owns-scheduling.md](8-session-owns-scheduling.md) | Needs 4 and 7: the session can only schedule stations it knows, and only without step chaining. Closest to a one-way door, so last. |
+
+```
+1 dead code ─┐
+2 scenarios ─┤   independent, quick
+             ▼
+3 conveyor ──► 4 steps ──┬─► 5 each()        ─┐
+                         ├─► 6 seed()         ├─► (stop here and still be consistent)
+                         └─► 7 definitions in code ──► 8 scheduling
+```
+
+5, 6 and 7 can go in any order after 4. The order above does the ones that shorten station
+code first, because they make 7's move of station files into code smaller.
+
+## What is true if we stop after a stage
+
+| Stop after | A station looks like |
+|---|---|
+| 2 | Today's model, minus dead exports and scenarios. |
+| 3 | Station JSON with `from:`; a `steps` array of one step. |
+| 4 | Station JSON with one `config`; one handler file per station, keyed by station code. |
+| 5 | The handler is `each(wp) → outcome` for workpiece stations, `run(ctx)` for the rest. |
+| 6 | Line-heads call `ctx.seed()`. |
+| 7 | One `station.js` per station holds everything; no `.orchestrator/` folder. |
+| 8 | The orchestrator is the record and the remote control; the session runs cron and watch. |
+
+## Everything each stage must reach
+
+**Repos** (workspace `~/ec2code/assemblyline`):
+- `lib/lib-factory`: runtime and the `factory` CLI.
+- `apps/orchestrator.assemblyline.sh`: API, jobs, UI, `content/docs`. Deploys through CI/CD (`ship`).
+  This is the only orchestrator going forward. orchestrator.finopsbricks.com is deprecated:
+  no stage changes it, and no stage keeps anything working against it.
+- `cli/al-orc`, `cli/al-control`, `apps/control-room`.
+- `apps/assemblyline.sh`: the public docs `content/docs` (method, guides, quickstart, concepts, ai-agents).
+- `skills/`: the public plugin (`migrate-worker-to-factory` references steps, `move_files`,
+  scenarios, `watch_enabled`).
+- The workspace `CLAUDE.md` (vocabulary) and each repo's `CLAUDE.md` and README.
+
+**Factories**, each migrated and restarted on its own host:
+- `factory-template`: the starter, and the docs' examples come from it.
+- `factory-actual`, `factory-alex`, `factory-alex-mac`, `factory-chisel`, `factory-srga`,
+  `factory-tech`, `factory-vrudhijain`.
+- `factory-ather-warranty`: lives on the Ather laptop, not in this workspace; migrate it there.
+
+**Release mechanics, per stage:**
+1. Deploy the orchestrator first when it must accept a new field (the expand step).
+2. Release lib-factory (`/release`, tag, `npm publish`) and run `/bump-dependents`.
+3. For factories on `alex-linux-pc`: commit, `sync.sh <folder>`, `pm2 restart`. For the
+   others, deploy on their own hosts.
+4. Contract: remove the old form from the orchestrator and lib, then release and deploy again.
+
+## Existing WIPs this touches
+
+- `../config-based-step-discovery.md`: stale. Discovery shipped and every factory uses
+  `discoverSteps`. Close it in stage 1.
+- `../multi-step-workpiece.md`: superseded by stage 4, which removes multi-step stations
+  instead of supporting them. Delete it when stage 4 lands.
+- `../local-step-runner.md`: only the site docs were left; stage 2 rewrites the same pages.
+  Finish or fold it into stage 2.
+- `../ai-sdk-adoption.md`: unrelated.
+
+## Parked (seen, not in this round)
+
+- **Copied code across factories.** chisel, vrudhijain and srga each carry copies of the BK
+  and DP steps and utils (23 differing util files between chisel and vrudhijain).
+- **The orchestrator and control-room overlap** on line and station views. Revisit after 7,
+  when both read the same definitions.
+
+## Evidence
+
+Counts from a survey of the 8 factories in the workspace, 2026-12-02: 98 stations and 101
+step files.
+- **Station shapes:** 34 one-step line-heads; 59 stations are `move_files` plus one step;
+  5 have three steps.
+- **Lib usage:** `attachReport` 94 files, `processWorkpiece` 57, `attachFile` 0,
+  `renderTemplate` 0, `{{step.field}}` 0.
+- **Repeated intake:** 28 files use an intake registry.
+
+Each stage WIP cites its own numbers.
