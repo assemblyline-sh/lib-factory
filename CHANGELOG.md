@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-12-03
+
+### Added
+- `defineStation({ code, configSchema, execute })`: a station's handler, in
+  `src/stations/<CODE>__<name>/station.js`, found by `code` (simplify stage 4).
+  `discoverStations(dir)` imports each folder's `station.js` only and refuses a handler whose
+  `code` doesn't match its folder. `startFactory({ stations, callerUrl })` runs them.
+- `factory stations list` and `factory stations run <CODE>`. A local run first moves the
+  station's `conveyor.from` bins into its `input/` (one conveyor pass), then runs it with
+  the config in its station file (`config`, or its one step's) and any `--set` keys. The
+  output goes to `temp/<CODE>.json`.
+
+### Changed
+- A factory session sends the codes of the stations it is running (`X-Exclude-Stations`), so
+  a station never runs twice at once. Needs the orchestrator of 2026-12-03 or later.
+- `attachDocument(work_record_id, title, content)` and `attachFile(work_record_id, title,
+  filepath)`: the step slug is no longer needed.
+
+### Deprecated
+- `defineStep`, `discoverSteps`, `createGetHandler`, `startFactory({ getHandler })`,
+  `factory steps list|run` and `factory stations update-step-metadata`. They still work in
+  0.41 and go in the next minor.
+
 ## [0.40.0] - 2026-12-02
 
 ### Removed (breaking)
