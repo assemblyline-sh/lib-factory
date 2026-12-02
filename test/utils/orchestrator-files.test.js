@@ -7,9 +7,6 @@ import {
   listStationFiles,
   findStation,
   findStationsWithStep,
-  listScenarios,
-  loadScenario,
-  scenariosDir,
 } from '../../src/utils/orchestrator-files.js';
 
 let root;
@@ -74,25 +71,5 @@ describe('findStationsWithStep', () => {
     writeStation('C1__c.json', { short_code: 'C1' });
     assert.deepEqual(findStationsWithStep(root, 'y').map((s) => s.short_code), ['A1', 'B1']);
     assert.deepEqual(findStationsWithStep(root, 'z'), []);
-  });
-});
-
-describe('scenarios', () => {
-  it('keeps one folder per step, with / in the slug as __', () => {
-    assert.equal(scenariosDir(root, 'acme/send'), path.join(root, '.orchestrator', 'scenarios', 'acme__send'));
-  });
-
-  it('lists and loads scenarios', () => {
-    const dir = scenariosDir(root, 'acme/send');
-    fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'b.json'), '{"to":"b"}');
-    fs.writeFileSync(path.join(dir, 'a.json'), '{"to":"a"}');
-    assert.deepEqual(listScenarios(root, 'acme/send'), ['a', 'b']);
-    assert.deepEqual(loadScenario(root, 'acme/send', 'b'), { to: 'b' });
-  });
-
-  it('is empty or null when nothing is saved', () => {
-    assert.deepEqual(listScenarios(root, 'none'), []);
-    assert.equal(loadScenario(root, 'none', 'x'), null);
   });
 });

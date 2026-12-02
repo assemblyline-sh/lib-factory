@@ -23,9 +23,10 @@ Commands:
   factory steps list                       List the steps in src/steps
   factory steps run <slug>                 Run one step locally; output saved to temp/<slug>.json
       --station <CODE>                     use the step's config from .orchestrator/stations
-      -s, --scenario <name>                use .orchestrator/scenarios/<slug>/<name>.json
       -e, --empty                          run with an empty config
-                                           (none of these: choose from a list)
+                                           (neither: choose a station from a list)
+      --set <key=value>                    change one config key for this run; repeatable.
+                                           The value is read as JSON (true, 2, "x"), else text
   factory stations update-step-metadata    Copy step names and descriptions into station files
 
 Options:
@@ -54,7 +55,7 @@ export async function main(argv, root = process.cwd()) {
       allowPositionals: true,
       options: {
         station: { type: 'string' },
-        scenario: { type: 'string', short: 's' },
+        set: { type: 'string', multiple: true },
         empty: { type: 'boolean', short: 'e' },
         help: { type: 'boolean', short: 'h' },
         version: { type: 'boolean', short: 'v' },

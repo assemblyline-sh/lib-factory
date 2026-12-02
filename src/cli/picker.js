@@ -30,7 +30,7 @@ export async function pick(prompt, options) {
     return options[0];
   }
   if (!process.stdin.isTTY) {
-    throw new CliError(`${prompt} needs a terminal. Pass --station, --scenario or --empty.`);
+    throw new CliError(`${prompt} needs a terminal. Pass --station or --empty.`);
   }
 
   return new Promise((resolve) => {

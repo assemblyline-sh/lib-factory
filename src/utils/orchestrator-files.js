@@ -1,14 +1,11 @@
 // @ts-check
 
 /**
- * Readers for a factory repo's `.orchestrator/` folder: the station, line and scenario
- * files that `al-orc lines/stations pull` keep in sync with the orchestrator.
+ * Readers for a factory repo's `.orchestrator/` folder: the station and line files that
+ * `al-orc lines/stations pull` keep in sync with the orchestrator.
  *
  *   .orchestrator/stations/<CODE>__<snake_name>.json   one station, its `line` names its line
  *   .orchestrator/lines/<CODE>.json                    one line, with its `location`
- *   .orchestrator/scenarios/<slug>/<name>.json         a saved config for one step
- *
- * In a scenario folder name, every `/` in the step slug becomes `__`.
  */
 
 import fs from 'node:fs';
@@ -29,15 +26,6 @@ export function stationsDir(root) {
  */
 export function linesDir(root) {
   return path.join(root, '.orchestrator', 'lines');
-}
-
-/**
- * @param {string} root - Factory repo root
- * @param {string} slug - Step slug
- * @returns {string}
- */
-export function scenariosDir(root, slug) {
-  return path.join(root, '.orchestrator', 'scenarios', slug.replace(/\//g, '__'));
 }
 
 /**
@@ -102,35 +90,4 @@ export function findStationsWithStep(root, slug) {
   return listStationFiles(root)
     .map(({ station }) => station)
     .filter((station) => station.steps?.some((/** @type {any} */ s) => s.slug === slug));
-}
-
-/**
- * Names of the saved scenarios for a step (filenames without `.json`), sorted.
- *
- * @param {string} root - Factory repo root
- * @param {string} slug - Step slug
- * @returns {string[]}
- */
-export function listScenarios(root, slug) {
-  const dir = scenariosDir(root, slug);
-  if (!fs.existsSync(dir)) return [];
-  return fs
-    .readdirSync(dir)
-    .filter((f) => f.endsWith('.json'))
-    .map((f) => f.slice(0, -'.json'.length))
-    .sort();
-}
-
-/**
- * A saved scenario config, or null when it doesn't exist.
- *
- * @param {string} root - Factory repo root
- * @param {string} slug - Step slug
- * @param {string} name - Scenario name, without `.json`
- * @returns {object | null}
- */
-export function loadScenario(root, slug, name) {
-  const filepath = path.join(scenariosDir(root, slug), `${name}.json`);
-  if (!fs.existsSync(filepath)) return null;
-  return JSON.parse(fs.readFileSync(filepath, 'utf8'));
 }

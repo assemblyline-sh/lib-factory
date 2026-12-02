@@ -6,7 +6,7 @@
 
 import path from 'node:path';
 import { discoverFactorySteps, runStepLocally } from '../local-run.js';
-import { findStation, findStationsWithStep, listScenarios, loadScenario } from '../utils/orchestrator-files.js';
+import { findStation, findStationsWithStep } from '../utils/orchestrator-files.js';
 import { pick } from './picker.js';
 import { CliError } from './errors.js';
 
@@ -72,22 +72,32 @@ function configFromStation(root, code, slug) {
 }
 
 /**
- * @param {string} root
- * @param {string} slug
- * @param {string} name
- * @returns {{ config: object, source: string }}
+ * Turn `--set key=value` flags into config keys. The value is read as JSON (`true`, `2`,
+ * `"x"`, `[1,2]`) and, when it isn't JSON, kept as text. A later flag for the same key wins.
+ *
+ * @param {string[]} [sets]
+ * @returns {Record<string, unknown>}
  */
-function configFromScenario(root, slug, name) {
-  const config = loadScenario(root, slug, name);
-  if (!config) {
-    const available = listScenarios(root, slug).join(', ') || '(none)';
-    throw new CliError(`Scenario not found: ${name}\nAvailable scenarios: ${available}`);
+export function parseSets(sets = []) {
+  /** @type {Record<string, unknown>} */
+  const overrides = {};
+  for (const arg of sets) {
+    const eq = arg.indexOf('=');
+    if (eq < 1) throw new CliError(`--set needs key=value, got: ${arg}`);
+    const raw = arg.slice(eq + 1);
+    let value;
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      value = raw;
+    }
+    overrides[arg.slice(0, eq)] = value;
   }
-  return { config, source: `scenario: ${name}` };
+  return overrides;
 }
 
 /**
- * Ask which config to run with: each station that runs the step, each saved scenario, or none.
+ * Ask which config to run with: each station that runs the step, or none.
  *
  * @param {string} root
  * @param {string} slug
@@ -101,20 +111,18 @@ async function pickConfig(root, slug) {
       value: station.short_code || station.id,
       type: 'station',
     })),
-    ...listScenarios(root, slug).map((name) => ({ label: `Scenario: ${name}`, value: name, type: 'scenario' })),
     { label: 'No config (empty)', value: 'empty', type: 'empty' },
   ];
   const chosen = await pick(`Select config for ${slug}:`, options);
   if (!chosen) return null;
   if (chosen.type === 'station') return configFromStation(root, chosen.value, slug);
-  if (chosen.type === 'scenario') return configFromScenario(root, slug, chosen.value);
   return { config: {}, source: 'empty' };
 }
 
 /**
  * @param {string} root - Factory repo root
  * @param {string} slug
- * @param {{ station?: string, scenario?: string, empty?: boolean }} flags
+ * @param {{ station?: string, empty?: boolean, set?: string[] }} flags
  */
 export async function runStep(root, slug, flags) {
   const steps = await discoverFactorySteps(root);
@@ -122,25 +130,28 @@ export async function runStep(root, slug, flags) {
     throw new CliError(`Unknown step: ${slug}\nRun "factory steps list" to see available steps`);
   }
 
+  const overrides = parseSets(flags.set);
+
   let chosen;
   if (flags.empty) chosen = { config: {}, source: 'empty (--empty)' };
   else if (flags.station) chosen = configFromStation(root, flags.station, slug);
-  else if (flags.scenario) chosen = configFromScenario(root, slug, flags.scenario);
   else chosen = await pickConfig(root, slug);
 
   if (!chosen) {
     console.log('Cancelled');
     return;
   }
+  const config = { ...chosen.config, ...overrides };
 
   console.log(`Step: ${slug}`);
   console.log(`Config: ${chosen.source}`);
+  for (const [key, value] of Object.entries(overrides)) console.log(`   --set ${key}=${JSON.stringify(value)}`);
   console.log('');
   console.log('-'.repeat(60));
   console.log('Running step...');
   console.log('-'.repeat(60));
 
-  const { output, output_path, task } = await runStepLocally({ slug, config: chosen.config, root, steps });
+  const { output, output_path, task } = await runStepLocally({ slug, config, root, steps });
   const chained = Object.keys(task.work_record.step_outputs);
 
   console.log('');

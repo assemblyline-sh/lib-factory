@@ -72,10 +72,10 @@ describe('factory steps list', () => {
 });
 
 describe('factory steps run', () => {
-  it('runs with a scenario, then with a station config, loading the factory .env', () => {
-    const first = factory(['steps', 'run', 'A1_01_greet', '--scenario', 'world']);
+  it('runs with a station config and --set, then chains, loading the factory .env', () => {
+    const first = factory(['steps', 'run', 'A1_01_greet', '--station', 'A1', '--set', 'name=world']);
     assert.equal(first.code, 0, first.stderr);
-    assert.match(first.stdout, /Config: scenario: world/);
+    assert.match(first.stdout, /Config: station: greet \(A1\)\n   --set name="world"/);
     assert.match(first.stdout, /Output saved: temp\/A1_01_greet\.json/);
     assert.equal(readJson('temp/A1_01_greet.json').greeting, 'Hello, world');
 
@@ -87,7 +87,7 @@ describe('factory steps run', () => {
   });
 
   it('writes attachments under temp/work_records and never reaches the orchestrator', () => {
-    const { code } = factory(['steps', 'run', 'A1_01_greet', '-s', 'acme']);
+    const { code } = factory(['steps', 'run', 'A1_01_greet', '--station', 'A1']);
     assert.equal(code, 0);
     const { work_record_id } = readJson('temp/A1_01_greet.json');
     assert.match(work_record_id, /^local-wr-/);
@@ -95,28 +95,34 @@ describe('factory steps run', () => {
     assert.deepEqual(fs.readdirSync(wr).sort(), ['Greeting.md', 'report.md', 'workpieces.json']);
   });
 
-  it('runs with --empty', () => {
+  it('runs with --empty, and --set adds keys to it', () => {
     const { code, stdout } = factory(['steps', 'run', 'A1_01_greet', '--empty']);
     assert.equal(code, 0);
     assert.match(stdout, /Config: empty/);
     assert.equal(readJson('temp/A1_01_greet.json').greeting, 'Hello, undefined');
+
+    const set = factory(['steps', 'run', 'A1_01_greet', '--empty', '--set', 'name=7', '--set', 'name=acme']);
+    assert.equal(set.code, 0, set.stderr);
+    assert.equal(readJson('temp/A1_01_greet.json').greeting, 'Hello, acme');
   });
 
-  it('exits 1 for an unknown step, station or scenario', () => {
+  it('exits 1 for an unknown step or station, or a --set without =', () => {
     assert.match(factory(['steps', 'run', 'nope', '--empty']).stderr, /Unknown step: nope/);
     const station = factory(['steps', 'run', 'A1_01_greet', '--station', 'Z9']);
     assert.equal(station.code, 1);
     assert.match(station.stderr, /Station not found locally: Z9\nRun "al-orc stations pull Z9" first/);
     const step = factory(['steps', 'run', 'A1_01_greet', '--station', 'B1']);
     assert.match(step.stderr, /Step "A1_01_greet" not found in station "B1"\nAvailable steps: B1_01_shout/);
-    const scenario = factory(['steps', 'run', 'A1_01_greet', '--scenario', 'nope']);
-    assert.match(scenario.stderr, /Scenario not found: nope\nAvailable scenarios: acme, world/);
+    const set = factory(['steps', 'run', 'A1_01_greet', '--station', 'A1', '--set', 'name']);
+    assert.equal(set.code, 1);
+    assert.match(set.stderr, /--set needs key=value, got: name/);
+    assert.match(factory(['steps', 'run', 'A1_01_greet', '--scenario', 'x']).stderr, /Unknown option '--scenario'/);
   });
 
   it('asks for a flag instead of the picker when there is no terminal', () => {
     const { code, stderr } = factory(['steps', 'run', 'A1_01_greet']);
     assert.equal(code, 1);
-    assert.match(stderr, /needs a terminal\. Pass --station, --scenario or --empty\./);
+    assert.match(stderr, /needs a terminal\. Pass --station or --empty\./);
   });
 
   it('exits 1 when the step throws', () => {
@@ -149,5 +155,21 @@ describe('factory stations update-step-metadata', () => {
     const { code, stdout } = factory(['stations', 'update-step-metadata']);
     assert.equal(code, 0);
     assert.match(stdout, /No local stations found\nRun "al-orc stations pull --all" first/);
+  });
+});
+
+describe('parseSets', () => {
+  it('reads each value as JSON, else as text', async () => {
+    const { parseSets } = await import('../src/cli/steps.js');
+    assert.deepEqual(parseSets(['dry_run=true', 'batch_size=2', 'name="7"', 'month=2026-10', 'ids=[1,2]', 'note=a=b']), {
+      dry_run: true,
+      batch_size: 2,
+      name: '7',
+      month: '2026-10',
+      ids: [1, 2],
+      note: 'a=b',
+    });
+    assert.deepEqual(parseSets(), {});
+    assert.throws(() => parseSets(['=x']), /--set needs key=value, got: =x/);
   });
 });

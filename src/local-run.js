@@ -113,7 +113,7 @@ export async function discoverFactorySteps(root) {
  *
  * @param {object} args
  * @param {string} args.slug - Step slug
- * @param {object} [args.config] - Raw step config (from a station, a scenario, or `{}`)
+ * @param {object} [args.config] - Raw step config (a station's, with any `--set` keys, or `{}`)
  * @param {string} [args.root] - Factory repo root; defaults to the current directory
  * @param {Object<string, any>} [args.steps] - Discovered steps; discovered from `<root>/src/steps` when omitted
  * @returns {Promise<LocalRunResult>}
