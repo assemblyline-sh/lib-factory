@@ -1,6 +1,6 @@
 # Simplify 3: The conveyor becomes a station field
 
-## Status: IN PROGRESS (~85%: phases 1–3 done; 4 and 5 written, waiting on the 0.40 publish and the factory bumps)
+## Status: IN PROGRESS (~95%: everything but alex-mac on 0.40 and the local-line gap below)
 ## Priority: P2: removes the conveyor step from 61 stations and makes stage 4 a rename
 ## Bet: assembly-line-public
 
@@ -238,7 +238,7 @@ Lands before phase 3: once the conveyor moves everything, these stations would t
   template (2), actual, alex, chisel, vrudhijain (1 each). Pushed already: srga, alex-mac
   (needed for the Mac sync). factory-tech has no remote.
 
-### Phase 4: Contract 🔄
+### Phase 4: Contract 🔄 (alex-mac)
 - [x] lib 0.40.0 (tagged, pushed; **not yet published**): `src/steps/move_files.js`, its
       report, the `moveFilesStep` export, `moveWorkpieces` and the step-0 reading in
       `watched-stations.js` and `bin-watcher.js` are gone. A watched conveyor station starts on
@@ -246,9 +246,14 @@ Lands before phase 3: once the conveyor moves everything, these stations would t
       naming `conveyor.from`. 110 tests pass.
 - [x] `scripts/migrate-conveyor.js` stays for now: the Ather laptop's factories need it
       (`ae-lp-factories.md`); delete it after they migrate. It isn't in the npm package.
-- [ ] Every factory's `src/index.js`: `moveFilesStep` dropped (done, uncommitted, in all
-      eight) — commit with the bump to 0.40.0, then restart. alex-mac: commit here, push,
-      `sync.sh`, `npm ci` and restart on the Mac.
+- [x] lib 0.40.0 and al-control 0.6.0 published (2026-12-02).
+- [x] Every factory on 0.40.0 with `moveFilesStep` dropped, tests green: template `3304b3f`,
+      actual `8daf8c5`, srga `6c20879`, tech `e11274b`, chisel `5264463`+`8c722bc`,
+      vrudhijain `c50f548`+`803c9ed` (BK-DI5's test read `steps[1]`), alex `30e89ce`.
+      Linux sessions restarted 21:00 IST: each logs `[conveyor] N station(s)`, no boot
+      error, no poll error since.
+- [ ] alex-mac `9837424` pushed; sync, `npm ci` and restart on the Mac wait on a Tailscale
+      SSH re-auth.
 - [x] Orchestrator: `validateSteps` refuses `lib-factory:move_files` on create and update
       (`3eab6c7c`, pushed; deploy running). Note: this also blocks pushes from the Ather
       laptop's factories until they migrate.
@@ -257,6 +262,19 @@ Lands before phase 3: once the conveyor moves everything, these stations would t
       waits for Alex, as in phase 2).
 
 ### Phase 5: Docs and tools 🔄
+- [ ] **Gap this stage opened: a line no longer runs locally without an orchestrator.**
+      `factory steps run` used to run `lib-factory:move_files`; the conveyor now runs only in a
+      factory session. The home page says the reference implementation "runs lines on your
+      machine with no account" (`src/app/(site)/page.jsx:87`), and claim 19 is marked stale.
+      Proposal: `factory steps run --station X` first conveys into X's `input/` from its
+      `conveyor.from` (`conveyOnce` for that one station), logging `conveyed` as the session
+      does. Alex to decide.
+- [x] Workspace grep, 2026-12-02 21:15: left are the deliberate mentions (boot error,
+      orchestrator refusal and docs, migration script, skills map, history), tests that use the
+      slug as a plain string, WIPs, and frozen landing `v2` (not live). Fixed: control-room
+      CLAUDE.md clear rule (`78703bb`), claims 18–19 (`0e1e1b0`), JB1's description (`43ae7fa`,
+      pushed to the orchestrator). Not changed: the orchestrator's Storybook mock
+      `stations/__mocks__/stationsData.js` still shows a move step.
 - [x] Site method and guides (`599656b`): connect-stations rewritten, trigger-stations one
       rule, hold-work, factory-repo, debug-a-run, run-a-factory-session, write-a-step (the
       colon-slug rule kept: lib-factory ships no step now), test-a-step, process-workpieces,

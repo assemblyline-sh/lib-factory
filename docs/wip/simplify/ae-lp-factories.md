@@ -47,7 +47,13 @@ version to the final one, and make every stage's factory changes in order. Each 
       files to code.
 - [ ] Stage 2: delete `.orchestrator/scenarios/` (factory-ather-warranty has them); note a
       `--station … --set key=value` line where a doc named one (decision D2).
-- [ ] Stage 3: run its script (conveyor as a station field).
+- [ ] Stage 3 (decision D3, lib 0.40.0): first give every station that loops over all of
+      `input/` a `batch_size` (`listWorkpieces(...).slice(0, config.batch_size)`, default the
+      old move step's batch). Then run `node <lib-factory repo>/scripts/migrate-conveyor.js`
+      (`--dry-run` first) in each factory, push each changed station by id
+      (`al-orc stations push <id>`; never `pull --all`), and drop `moveFilesStep` from
+      `src/index.js`. Until this runs, the orchestrator refuses to save any of their stations
+      that still has `lib-factory:move_files`; their session on the old lib keeps running it.
 - [ ] Stage 4: run its script (remove steps).
 - [ ] Stage 5: rewrite per-workpiece stations to `each`, and `report.md` to the fixed variables.
 - [ ] Stage 6: move intake to the lib's.
