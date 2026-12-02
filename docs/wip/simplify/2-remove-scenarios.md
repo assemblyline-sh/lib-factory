@@ -75,10 +75,11 @@ does that.
   Every one is at most two top-level keys, so `--set` replaces them all. The `live` and
   `default` ones equal the station's config, so `--station` already does them.
 
-### Phase 2: Lib and al-orc ❌
-- [ ] lib: add `--set`; remove `--scenario`, the scenario picker branch in `src/cli/steps.js`,
-      and the scenario readers in `src/utils/orchestrator-files.js`; tests.
-- [ ] al-orc: remove `stations run --scenario` and the `scenarios/stations/` reader.
+### Phase 2: Lib and al-orc ✅
+- [x] lib: add `--set`; remove `--scenario`, the scenario picker branch in `src/cli/steps.js`,
+      and the scenario readers in `src/utils/orchestrator-files.js`; tests (113 pass).
+- [x] al-orc: remove `stations run --scenario` and the `scenarios/stations/` reader; `--set`
+      replaces bare `--key=value`, and strict parsing is back on for `run` (79 pass).
 
 ### Phase 3: Factories ❌
 - [ ] factory-chisel, factory-vrudhijain, factory-alex: delete `.orchestrator/scenarios/`; note
