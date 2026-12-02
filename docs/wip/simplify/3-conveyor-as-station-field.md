@@ -1,6 +1,6 @@
 # Simplify 3: The conveyor becomes a station field
 
-## Status: IN PROGRESS (phase 3: vrudhijain and alex-mac left)
+## Status: IN PROGRESS (phase 3: live hand-off check left)
 ## Priority: P2: removes the conveyor step from 61 stations and makes stage 4 a rename
 ## Bet: assembly-line-public
 
@@ -224,11 +224,11 @@ Lands before phase 3: once the conveyor moves everything, these stations would t
         of three untriggered stations (AV1 57, SV1 42, SV2 2): their work now waits in their
         own `input/` instead of upstream `output/`.
   - [ ] A live hand-off seen end to end (a move, then the watcher starting the station).
-  - [ ] **vrudhijain** (7): its org has no al-orc profile; the keys are only in its `.env`.
-        Waits for Alex to add a profile.
-  - [ ] **alex-mac** (11, on the Mac): the Mac copy has 20 unpushed commits and lacks the
-        0.37/0.38 bumps; reconcile there first, then bump, migrate, push and restart together
-        (pushing first would stop the Mac session's moves).
+  - [x] **vrudhijain** (7, profile `vrudhijain`, added from its `.env` on alex-linux-pc).
+  - [x] **alex-mac** (11, `alex`; on the Mac): migrated and committed on Linux, pushed,
+        `sync.sh` to the Mac, `npm ci` there, then the stations pushed and the session
+        restarted together. BL1 and BL2 are disabled, so the conveyor runs 9. (Its
+        `transcribeAudio` test fails at HEAD, unrelated: it expects a `filename` field.)
 - The template's test stands in for the conveyor with renames; phase 4 could export
   `conveyOnce` for factory tests.
 
