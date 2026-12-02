@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-12-02
+
+### Removed (breaking)
+- Scenarios: `factory steps run --scenario` (`-s`) and `.orchestrator/scenarios/` are gone,
+  and the picker lists only stations. Run a step with its station's config (`--station`) or
+  none (`--empty`).
+
+### Added
+- `factory steps run --set key=value`, repeatable: changes one top-level config key for that
+  run. The value is read as JSON (`true`, `2`, `"x"`), else kept as text. `al-orc stations
+  run --set` is spelt the same.
+
 ## [0.37.0] - 2026-12-02
 
 ### Removed (breaking)
