@@ -1,6 +1,6 @@
 # Simplify 3: The conveyor becomes a station field
 
-## Status: IN PROGRESS (phase 3: live hand-off check left)
+## Status: IN PROGRESS (~60%: phases 1–2 done, phase 3 done but for a live hand-off check)
 ## Priority: P2: removes the conveyor step from 61 stations and makes stage 4 a rename
 ## Bet: assembly-line-public
 
@@ -205,7 +205,8 @@ Lands before phase 3: once the conveyor moves everything, these stations would t
 - [x] **al-control 0.5.0** (`utils/conveyors.js`: `lines show`, `workpieces clear`) and
       **control-room** (`housekeeping.rs`): read `conveyor.from` as well as step 0.
       control-room's release waits for Alex (its `package.json` has work in progress); its
-      Rust test runs in CI only (no Rust toolchain on alex-linux-pc).
+      Rust test runs in CI only (no Rust toolchain on alex-linux-pc), and passed.
+- [x] Published: lib-factory 0.39.0, al-orc 0.6.0, al-control 0.5.0 (2026-12-02).
 
 ### Phase 3: Migrate every factory 🔄
 - [x] `scripts/migrate-conveyor.js` (lib; phase 4 deletes it): a station's
@@ -224,6 +225,9 @@ Lands before phase 3: once the conveyor moves everything, these stations would t
         of three untriggered stations (AV1 57, SV1 42, SV2 2): their work now waits in their
         own `input/` instead of upstream `output/`.
   - [ ] A live hand-off seen end to end (a move, then the watcher starting the station).
+        Not yet: checked 19:17 on both machines, no line has had new work since the restarts
+        (~19:00 Linux, 19:12 Mac). The `triggered` lines in the logs predate the migration.
+        Next check: a conveyor station's work record created after its factory's restart.
   - [x] **vrudhijain** (7, profile `vrudhijain`, added from its `.env` on alex-linux-pc).
   - [x] **alex-mac** (11, `alex`; on the Mac): migrated and committed on Linux, pushed,
         `sync.sh` to the Mac, `npm ci` there, then the stations pushed and the session
@@ -231,6 +235,9 @@ Lands before phase 3: once the conveyor moves everything, these stations would t
         `transcribeAudio` test fails at HEAD, unrelated: it expects a `filename` field.)
 - The template's test stands in for the conveyor with renames; phase 4 could export
   `conveyOnce` for factory tests.
+- **Not pushed yet** (pushed together when stage 3 is done): lib-factory (4 commits), the
+  template (2), actual, alex, chisel, vrudhijain (1 each). Pushed already: srga, alex-mac
+  (needed for the Mac sync). factory-tech has no remote.
 
 ### Phase 4: Contract ❌
 - [ ] lib: delete `src/steps/move_files.js`, `move_files_report.md`, the `moveFilesStep`
