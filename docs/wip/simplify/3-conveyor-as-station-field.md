@@ -127,13 +127,12 @@ place to build it, not because it needs what a step brings.
    the workpiece under a dot name (`.em-123/`, which `listWorkpieces` skips) and rename it
    into place.
 
-### Still open
+### Out of scope
 
-8. **The Stations page graph view** (`StationDependencyGraph`, drawn from `dependencies`):
-   redraw from `conveyor.from`, replace with a per-line flow, or delete. All edges are within
-   a line.
-9. **`dependencies`**: worked out from `conveyor.from` (for the lines-page order) and dropped as
-   a stored field, as first proposed; confirm with 8.
+The Stations page graph view and the `dependencies` field are about how lines are shown, not
+how work moves. They go to a separate WIP, done later: the orchestrator's
+`docs/wip/line-visualisation.md` (with sub-bins and end bins). This stage leaves
+`dependencies` and the graph as they are; the lines page keeps sorting from `dependencies`.
 
 ## Second-order impacts
 
@@ -154,7 +153,8 @@ place to build it, not because it needs what a step brings.
 ### Phase 1: Decide 🔄
 - [x] Shape, no report, no batch, per-workpiece failure, bins on one disk (decisions 1–5).
 - [x] When a workpiece moves: scan every 2 s, skip disabled stations (6); settle guard (7).
-- [ ] The graph view (8), `dependencies` (9).
+- [x] The graph view and `dependencies`: out of scope, moved to the orchestrator's
+      `docs/wip/line-visualisation.md`.
 - [ ] Rewrite phases 2–6 below to match: they still describe the first proposal (`from` and
       `take` as flat fields, the move inside the first step).
 

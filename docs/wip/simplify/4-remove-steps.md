@@ -31,6 +31,8 @@ the conveyor step, every station except five has exactly one step. The step laye
   - `X-Exclude-Steps`
   - `step_slug` on supporting documents
   - the drag-sortable step editor, `StationStepsCard`, `TimelineSteps`, `StepsPopover`
+    (the Stations page graph lists steps in `StationNode` through it: drop the list and keep
+    the graph working; its rethink is the orchestrator's `docs/wip/line-visualisation.md`)
 - **`outputSchema` is never read.** All 101 step files define it; it only validates a return
   value nothing downstream reads.
 - **The 5 multi-step stations run a fixed sequence anyway:**

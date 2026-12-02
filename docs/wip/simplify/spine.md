@@ -62,7 +62,7 @@ code first, because they make 7's move of station files into code smaller.
 | Stop after | A station looks like |
 |---|---|
 | 2 | Today's model, minus dead exports and scenarios. |
-| 3 | Station JSON with `from:`; a `steps` array of one step. |
+| 3 | Station JSON with `conveyor: { from }`; a `steps` array of one step. |
 | 4 | Station JSON with one `config`; one handler file per station, keyed by station code. |
 | 5 | The handler is `each(wp) → outcome` for workpiece stations, `run(ctx)` for the rest. |
 | 6 | Line-heads call `ctx.seed()`. |
@@ -109,6 +109,8 @@ code first, because they make 7's move of station files into code smaller.
 
 ## Parked (seen, not in this round)
 
+- **How a line is shown** (graph view, `dependencies`, sub-bins and end bins): the
+  orchestrator's `docs/wip/line-visualisation.md`, after stages 4 and 7.
 - **Copied code across factories.** chisel, vrudhijain and srga each carry copies of the BK
   and DP steps and utils (23 differing util files between chisel and vrudhijain).
 - **The orchestrator and control-room overlap** on line and station views. Revisit after 7,
