@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.40.0] - 2026-12-02
+
+### Removed (breaking)
+- The `lib-factory:move_files` step and the `moveFilesStep` export. A station names the bins
+  it takes from in `"conveyor": { "from": … }` (0.39.0), and the session moves the work. A
+  station file that still has the step stops the session at boot, naming the fix. A factory
+  stops registering `moveFilesStep` in its `src/index.js` in the same change as this bump.
+- A `watch_enabled` station no longer starts on work in an upstream bin: it starts when its
+  own `input/` holds a workpiece, which the conveyor fills.
+- `factory steps list` and `factory steps run` no longer include `lib-factory:move_files`.
+
+### Changed
+- `logEvent(wp, station, work_record_id, event, details?)` takes extra fields for the line
+  (0.39.0 added them; now documented).
+
 ## [0.39.0] - 2026-12-02
 
 ### Added
