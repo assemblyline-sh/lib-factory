@@ -214,11 +214,22 @@ step outputs through `temp/<slug>.json` goes.
 - [x] Delete `../multi-step-workpiece.md`.
 
 ### Phase 6: The work record replaces the step queue ❌
-- [ ] orchestrator: `claimed_at`, `retry_count` (and `location` if the claim needs it) on
-      work records; poll claims a queued work record with `FOR UPDATE SKIP LOCKED`; complete,
-      failed, the reaper, cancel, work-queue and factory-sessions read the work record.
-      Deploy and watch every session claim and finish runs.
-- [ ] Drop the step-queue table.
+- [x] orchestrator `477c1e59` (expand): work records gain `location`, `queued_at`,
+      `claimed_at`, `retry_count`, `factory_session` (migration backfills them from each run's
+      latest queue row); `executeStation` queues the work record; the poll claims the oldest
+      queued, unclaimed one (`FOR UPDATE SKIP LOCKED`; checked on a scratch Postgres); complete
+      and failed take `work_record_id`, and a retry clears `claimed_at` and keeps its place;
+      the reaper, cancel and factory-session detail read work records; `/api/v1/work-queue` is
+      gone; events are `run.queued`/`run.claimed`/`run.retrying` (old ones migrated); the job is
+      `completeRun`. The UI reads the new events (ux-designer role). Until every factory is on
+      0.43 a task carries `step_queue_id` (= the work record id) and complete/failed resolve it.
+      Deployed; TA0 on 0.42 runs queued → claimed → completed; no failures since.
+- [x] lib 0.43.0 (`c892c7b`, tagged): reports by `work_record_id`; no `step_queue_id` on a task
+      or a handler's context. al-orc 0.9.0 (`09f8d0a`, tagged): `factory-sessions show --runs`,
+      by station.
+- [ ] Publish lib 0.43.0 (Alex); move every factory to it, restart, run each line-head.
+- [ ] Contract: drop the `step_queue_id` alias and `findRun`'s fallback, the StepQueue model;
+      migration `2026-12-04-drop-step-queue.sql` (re-runs the event migration, drops the table).
 
 ### Phase 7: Docs and tools ❌
 - [ ] Site:
