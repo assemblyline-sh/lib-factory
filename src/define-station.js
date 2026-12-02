@@ -74,7 +74,7 @@ export function createStationHandler(definition) {
 
   return async function handler(task) {
     const { work_record, step_queue_id, org_id } = task;
-    const raw_config = task.station?.config ?? task.step?.config ?? {};
+    const raw_config = task.station?.config ?? {};
     console.log(`[${code}] Config:`, JSON.stringify(raw_config));
 
     let config = raw_config;

@@ -1,7 +1,7 @@
 /**
  * @assemblyline/lib-factory
  *
- * The runtime for Assembly Line factories: the factory session loop, steps, bins
+ * The runtime for Assembly Line factories: the factory session loop, stations, bins
  * and workpieces, watchers, and the orchestrator client.
  */
 
@@ -10,10 +10,8 @@
  *
  * @typedef {object} Task
  * @property {string} step_queue_id - Task id, for reporting completion
- * @property {{ code: string, config: object }} [station] - The station to run and its config
- * @property {{ slug: string, config: object }} [step] - The same run by step slug, for a
- *   factory still on `defineStep` (until lib-factory simplify stage 4 contracts it)
- * @property {{ id: string, step_outputs?: Object<string, object> }} work_record - The run's work record
+ * @property {{ code: string, config: object }} station - The station to run and its config
+ * @property {{ id: string }} work_record - The run's work record
  * @property {string} org_id - Organization ID
  */
 
@@ -23,12 +21,6 @@ export { startFactory } from './factory.js';
 // Station handlers: src/stations/<CODE>__<name>/station.js
 export { defineStation, createStationHandler } from './define-station.js';
 export { discoverStations } from './discover-stations.js';
-
-// Step definition (until lib-factory simplify stage 4 contracts it)
-export { defineStep, createHandler } from './define-step.js';
-
-// Step discovery
-export { discoverSteps, createGetHandler } from './discover-steps.js';
 
 // Orchestrator integration
 export {
@@ -47,11 +39,11 @@ export { bin, workRecordFile } from './factoryPaths.js';
 // File utilities
 export { listWorkpieces } from './files.js';
 
-// Workpiece-mode step helpers (5-bin doing-bin contract)
+// Workpiece helpers (5-bin doing-bin contract)
 export { processWorkpiece } from './utils/workpiece-station.js';
 export { logEvent } from './utils/workpiece-log.js';
 
-// General step-authoring helpers
+// General station-authoring helpers
 export { pooled } from './utils/pooled.js';
 export { stripFrontmatter, countWords } from './utils/markdown.js';
 

@@ -80,14 +80,16 @@ export function findStation(root, identifier) {
 }
 
 /**
- * Stations that run a given step.
+ * Refuse a station file from before lib-factory 0.41: one with `steps` in place of `config`.
  *
- * @param {string} root - Factory repo root
- * @param {string} slug - Step slug
- * @returns {any[]}
+ * @param {any} station
+ * @param {string} file - For the message
  */
-export function findStationsWithStep(root, slug) {
-  return listStationFiles(root)
-    .map(({ station }) => station)
-    .filter((station) => station.steps?.some((/** @type {any} */ s) => s.slug === slug));
+export function assertStationFormat(station, file) {
+  if (station.steps !== undefined) {
+    throw new Error(
+      `${file}: has "steps", the station file format before lib-factory 0.41. Run ` +
+        "lib-factory's scripts/migrate-to-stations.js in this factory, then push its stations.",
+    );
+  }
 }

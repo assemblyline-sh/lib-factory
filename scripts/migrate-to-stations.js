@@ -16,7 +16,7 @@
  * - The station file's `steps` becomes `config` (its one step's config).
  * Then, across `src/`, `tests/` and `scripts/`:
  * - every relative import of a moved file is rewritten to its new path;
- * - `attachDocument(…, step.slug)` and `attachFile(…, step.slug)` lose the slug;
+ * - `attachDocument(…, step.slug)` and `attachFile(…, step.slug)` lose the slug (or a literal one);
  * - `createHandler(X)({ step: { slug: X.slug, config }, … })` in tests becomes
  *   `createStationHandler(X)({ station: { code: X.code, config }, … })`;
  * - `src/index.js` discovers stations instead of steps; the `step` npm script becomes `station`.
@@ -287,6 +287,7 @@ for (const file of code_files) {
   code = code.replace(/\b(\w+)\.steps\[0\]\.config\b/g, '$1.config');
 
   code = code.replace(/(attach(?:Document|File)\([^;]*?),\s*step\.slug\s*\)/g, '$1)');
+  code = code.replace(/(attach(?:Document|File)\([^;]*?),\s*(['"`])[A-Za-z0-9-]+_\d{2}_[a-z0-9_]+\2\s*\)/g, '$1)');
   code = code.replace(/\bcreateHandler\((\w+)\)\(\{\s*step:\s*\{\s*slug:\s*\1\.slug,\s*config\s*\},\s*work_record:\s*\{\s*id:\s*([^,}]+),\s*step_outputs:\s*\{\}\s*\}\s*\}\)/g,
     'createStationHandler($1)({ station: { code: $1.code, config }, work_record: { id: $2 } })');
   if (/\bstep\.slug\b/.test(code)) todo.push(`${rel(file)}: still uses step.slug; drop it`);

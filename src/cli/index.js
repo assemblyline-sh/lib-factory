@@ -11,8 +11,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import dotenv from 'dotenv';
-import { listSteps, runStep } from './steps.js';
-import { updateStepMetadata } from './stations.js';
 import { listStations, runStation } from './run-station.js';
 import { CliError } from './errors.js';
 
@@ -28,15 +26,6 @@ Commands:
       -e, --empty                          run with an empty config
       --set <key=value>                    change one config key for this run; repeatable.
                                            The value is read as JSON (true, 2, "x"), else text
-
-  factory steps list                       List the steps in src/steps
-  factory steps run <slug>                 Run one step locally; output saved to temp/<slug>.json
-      --station <CODE>                     use the step's config from .orchestrator/stations
-      -e, --empty                          run with an empty config
-                                           (neither: choose a station from a list)
-      --set <key=value>                    change one config key for this run; repeatable.
-                                           The value is read as JSON (true, 2, "x"), else text
-  factory stations update-step-metadata    Copy step names and descriptions into station files
 
 Options:
   -h, --help       Show this help
@@ -63,7 +52,6 @@ export async function main(argv, root = process.cwd()) {
       args: argv,
       allowPositionals: true,
       options: {
-        station: { type: 'string' },
         set: { type: 'string', multiple: true },
         empty: { type: 'boolean', short: 'e' },
         help: { type: 'boolean', short: 'h' },
@@ -88,7 +76,7 @@ export async function main(argv, root = process.cwd()) {
   }
 
   try {
-    if (!fs.existsSync(path.join(root, 'src', 'steps')) && !fs.existsSync(path.join(root, 'src', 'stations'))) {
+    if (!fs.existsSync(path.join(root, 'src', 'stations'))) {
       throw new CliError(`No src/stations/ in ${root}. Run this from a factory repo's root.`);
     }
     // Station code reads the factory's .env, as `npm run start` does.
@@ -100,14 +88,6 @@ export async function main(argv, root = process.cwd()) {
       const code = rest[0];
       if (!code) throw new CliError('Missing station code: factory stations run <CODE>');
       await runStation(root, code, values);
-    } else if (resource === 'steps' && action === 'list') {
-      await listSteps(root);
-    } else if (resource === 'steps' && action === 'run') {
-      const slug = rest[0];
-      if (!slug) throw new CliError('Missing step slug: factory steps run <slug>');
-      await runStep(root, slug, values);
-    } else if (resource === 'stations' && action === 'update-step-metadata') {
-      await updateStepMetadata(root);
     } else {
       throw new CliError(`Unknown command: ${positionals.join(' ')}\nRun "factory --help" for usage`);
     }

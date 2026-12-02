@@ -6,8 +6,7 @@
 
 import path from 'node:path';
 import { discoverFactoryStations, runStationLocally } from '../local-run.js';
-import { findStation } from '../utils/orchestrator-files.js';
-import { parseSets } from './steps.js';
+import { findStation, assertStationFormat } from '../utils/orchestrator-files.js';
 import { CliError } from './errors.js';
 
 /**
@@ -53,7 +52,8 @@ export async function runStation(root, code, flags) {
     if (!found) {
       throw new CliError(`No station file for ${code} in .orchestrator/stations/\nRun "al-orc stations pull ${code}", or pass --empty`);
     }
-    base = found.station.config ?? found.station.steps?.[0]?.config ?? {};
+    assertStationFormat(found.station, found.filepath);
+    base = found.station.config ?? {};
     source = `station file: ${path.basename(found.filepath)}`;
   }
   const config = { ...base, ...overrides };
@@ -81,4 +81,29 @@ export async function runStation(root, code, flags) {
   console.log('');
   console.log(`Output saved: ${path.relative(root, output_path)}`);
   console.log('Station completed successfully');
+}
+
+/**
+ * Turn `--set key=value` flags into config keys. The value is read as JSON (`true`, `2`,
+ * `"x"`, `[1,2]`) and, when it isn't JSON, kept as text. A later flag for the same key wins.
+ *
+ * @param {string[]} [sets]
+ * @returns {Record<string, unknown>}
+ */
+export function parseSets(sets = []) {
+  /** @type {Record<string, unknown>} */
+  const overrides = {};
+  for (const arg of sets) {
+    const eq = arg.indexOf('=');
+    if (eq < 1) throw new CliError(`--set needs key=value, got: ${arg}`);
+    const raw = arg.slice(eq + 1);
+    let value;
+    try {
+      value = JSON.parse(raw);
+    } catch {
+      value = raw;
+    }
+    overrides[arg.slice(0, eq)] = value;
+  }
+  return overrides;
 }

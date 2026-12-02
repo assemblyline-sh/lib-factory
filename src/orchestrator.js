@@ -20,7 +20,7 @@ function workRecordDir(work_record_id) {
 
 /**
  * Write content to local temp folder.
- * Written in all environments (needed by CLI-based LLM steps). The factory removes old
+ * Written in all environments (needed by CLI-based LLM stations). The factory removes old
  * work record folders; the lib doesn't.
  */
 function writeToLocalTemp(work_record_id, filename, content) {
@@ -40,10 +40,8 @@ function writeToLocalTemp(work_record_id, filename, content) {
  * @param {string} work_record_id
  * @param {string} title
  * @param {string} content
- * @param {string} [step_slug] - Not needed: the title says what the document is. Accepted
- *   until lib-factory simplify stage 4 removes it.
  */
-export async function attachDocument(work_record_id, title, content, step_slug) {
+export async function attachDocument(work_record_id, title, content) {
   // Write to local temp (just use title as filename)
   const safe_title =title.replace(/[^a-zA-Z0-9-_]/g, '_');
   writeToLocalTemp(work_record_id, `${safe_title}.md`, content);
@@ -63,7 +61,6 @@ export async function attachDocument(work_record_id, title, content, step_slug) 
         work_record_id,
         title,
         content,
-        step_slug,
       }),
     });
 
@@ -86,9 +83,8 @@ export async function attachDocument(work_record_id, title, content, step_slug) 
  * @param {string} work_record_id
  * @param {string} title - Display title
  * @param {string} filepath - Path to the file on disk
- * @param {string} [step_slug] - Not needed; accepted until lib-factory simplify stage 4 removes it.
  */
-export async function attachFile(work_record_id, title, filepath, step_slug) {
+export async function attachFile(work_record_id, title, filepath) {
   // Copy to local temp (always, for dev inspection)
   try {
     const dir = workRecordDir(work_record_id);
@@ -131,7 +127,6 @@ export async function attachFile(work_record_id, title, filepath, step_slug) {
       body: JSON.stringify({
         work_record_id,
         title,
-        step_slug,
         filename,
         mime_type,
         content_base64,
@@ -243,7 +238,7 @@ export async function attachReport(work_record_id, content) {
  *
  * The map is `workpiece_id → "done" | "failed"`. The orchestrator stores
  * it on the WR and derives `done_count` / `failed_count` from the values.
- * Each step builds the map from its own knowledge (e.g. the `seeded`
+ * Each station builds the map from its own knowledge (e.g. the `seeded`
  * array for a line-head, the `results` array for a body station) and
  * calls this once before `attachReport`.
  *
@@ -254,7 +249,7 @@ export async function attachReport(work_record_id, content) {
  * @returns {Promise<boolean>} true on success, false on any error (logged)
  */
 export async function attachWorkpieces(work_record_id, workpieces) {
-  // Write to local temp for inspection during dev / `factory steps run`.
+  // Write to local temp for inspection during dev / `factory stations run`.
   writeToLocalTemp(work_record_id, 'workpieces.json', JSON.stringify(workpieces, null, 2));
 
   if (isLocalRun(work_record_id)) return true;

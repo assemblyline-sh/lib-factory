@@ -6,7 +6,7 @@ import path from 'node:path';
  * Append one event to `{wp}/log.jsonl`.
  *
  * Best-effort: a failed write logs to stderr and is swallowed so
- * instrumentation can never break the step's actual work.
+ * instrumentation can never break the station's actual work.
  *
  * @param {string} wp - Workpiece directory; must already exist.
  * @param {string} station - Station short code, e.g. `VM0`, `VM2`.

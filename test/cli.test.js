@@ -42,25 +42,35 @@ describe('factory --version / --help', () => {
   });
 
   it('prints usage with --help, and exits 1 with no command', () => {
-    assert.match(factory(['--help']).stdout, /factory steps run <slug>/);
+    const { stdout } = factory(['--help']);
+    assert.match(stdout, /factory stations run <CODE>/);
+    assert.doesNotMatch(stdout, /steps/);
     assert.equal(factory([]).code, 1);
   });
 
-  it('rejects an unknown command or option', () => {
+  it('rejects an unknown command or option, and the steps commands', () => {
     assert.equal(factory(['lines', 'status']).code, 1);
-    const { code, stderr } = factory(['steps', 'list', '--bogus']);
+    assert.match(factory(['steps', 'list']).stderr, /Unknown command: steps list/);
+    const { code, stderr } = factory(['stations', 'list', '--bogus']);
     assert.equal(code, 1);
     assert.match(stderr, /Unknown option '--bogus'/);
+  });
+
+  it('refuses outside a factory repo', () => {
+    const { code, stderr } = factory(['stations', 'list'], path.join(root, 'src'));
+    assert.equal(code, 1);
+    assert.match(stderr, /No src\/stations\//);
   });
 });
 
 describe('factory stations list', () => {
-  it("lists the factory's stations, not its helpers", () => {
+  it("lists the factory's stations, not their helpers", () => {
     const { code, stdout } = factory(['stations', 'list']);
     assert.equal(code, 0);
+    assert.match(stdout, /A1\s+A1__greet\/station\.js/);
     assert.match(stdout, /C1\s+C1__count\/station\.js/);
     assert.doesNotMatch(stdout, /describe/);
-    assert.match(stdout, /Total: 1 stations/);
+    assert.match(stdout, /Total: 3 stations/);
   });
 });
 
@@ -103,115 +113,61 @@ describe('factory stations run', () => {
     assert.match(factory(['stations', 'run', 'ZZ9']).stderr, /Unknown station: ZZ9/);
     assert.match(factory(['stations', 'run']).stderr, /Missing station code/);
   });
-});
-
-describe('factory steps list', () => {
-  it("lists the factory's steps", () => {
-    const { code, stdout } = factory(['steps', 'list']);
-    assert.equal(code, 0);
-    assert.match(stdout, /A1_01_greet\s+A1__greet\s+A1_01_greet\.js/);
-    assert.match(stdout, /B1_01_shout/);
-    assert.doesNotMatch(stdout, /move_files/);
-    assert.match(stdout, /Total: 2 steps/);
-  });
-
-  it('refuses outside a factory repo', () => {
-    const { code, stderr } = factory(['steps', 'list'], path.join(root, 'src'));
-    assert.equal(code, 1);
-    assert.match(stderr, /No src\/stations\//);
-  });
-});
-
-describe('factory steps run', () => {
-  it('runs with a station config and --set, then chains, loading the factory .env', () => {
-    const first = factory(['steps', 'run', 'A1_01_greet', '--station', 'A1', '--set', 'name=world']);
-    assert.equal(first.code, 0, first.stderr);
-    assert.match(first.stdout, /Config: station: greet \(A1\)\n   --set name="world"/);
-    assert.match(first.stdout, /Output saved: temp\/A1_01_greet\.json/);
-    assert.equal(readJson('temp/A1_01_greet.json').greeting, 'Hello, world');
-
-    const second = factory(['steps', 'run', 'B1_01_shout', '--station', 'B1']);
-    assert.equal(second.code, 0, second.stderr);
-    assert.match(second.stdout, /Config: station: shout \(B1\)/);
-    assert.match(second.stdout, /Step outputs it could read: A1_01_greet/);
-    assert.equal(readJson('temp/B1_01_shout.json').shouted, 'HELLO, WORLD!');
-  });
-
   it('writes attachments under temp/work_records and never reaches the orchestrator', () => {
-    const { code } = factory(['steps', 'run', 'A1_01_greet', '--station', 'A1']);
-    assert.equal(code, 0);
-    const { work_record_id } = readJson('temp/A1_01_greet.json');
+    const { code, stderr } = factory(['stations', 'run', 'A1']);
+    assert.equal(code, 0, stderr);
+    const { work_record_id, greeting } = readJson('temp/A1.json');
+    assert.equal(greeting, 'Hello, station');
     assert.match(work_record_id, /^local-wr-/);
     const wr = path.join(root, 'temp', 'work_records', work_record_id);
     assert.deepEqual(fs.readdirSync(wr).sort(), ['Greeting.md', 'report.md', 'workpieces.json']);
   });
 
   it('runs with --empty, and --set adds keys to it', () => {
-    const { code, stdout } = factory(['steps', 'run', 'A1_01_greet', '--empty']);
+    const { code, stdout } = factory(['stations', 'run', 'A1', '--empty']);
     assert.equal(code, 0);
     assert.match(stdout, /Config: empty/);
-    assert.equal(readJson('temp/A1_01_greet.json').greeting, 'Hello, undefined');
+    assert.equal(readJson('temp/A1.json').greeting, 'Hello, undefined');
 
-    const set = factory(['steps', 'run', 'A1_01_greet', '--empty', '--set', 'name=7', '--set', 'name=acme']);
+    const set = factory(['stations', 'run', 'A1', '--empty', '--set', 'name=7', '--set', 'name=acme']);
     assert.equal(set.code, 0, set.stderr);
-    assert.equal(readJson('temp/A1_01_greet.json').greeting, 'Hello, acme');
+    assert.equal(readJson('temp/A1.json').greeting, 'Hello, acme');
   });
 
-  it('exits 1 for an unknown step or station, or a --set without =', () => {
-    assert.match(factory(['steps', 'run', 'nope', '--empty']).stderr, /Unknown step: nope/);
-    const station = factory(['steps', 'run', 'A1_01_greet', '--station', 'Z9']);
-    assert.equal(station.code, 1);
-    assert.match(station.stderr, /Station not found locally: Z9\nRun "al-orc stations pull Z9" first/);
-    const step = factory(['steps', 'run', 'A1_01_greet', '--station', 'B1']);
-    assert.match(step.stderr, /Step "A1_01_greet" not found in station "B1"\nAvailable steps: B1_01_shout/);
-    const set = factory(['steps', 'run', 'A1_01_greet', '--station', 'A1', '--set', 'name']);
-    assert.equal(set.code, 1);
-    assert.match(set.stderr, /--set needs key=value, got: name/);
-    assert.match(factory(['steps', 'run', 'A1_01_greet', '--scenario', 'x']).stderr, /Unknown option '--scenario'/);
-  });
-
-  it('asks for a flag instead of the picker when there is no terminal', () => {
-    const { code, stderr } = factory(['steps', 'run', 'A1_01_greet']);
+  it('exits 1 for a --set without =', () => {
+    const { code, stderr } = factory(['stations', 'run', 'A1', '--set', 'name']);
     assert.equal(code, 1);
-    assert.match(stderr, /needs a terminal\. Pass --station or --empty\./);
+    assert.match(stderr, /--set needs key=value, got: name/);
   });
 
-  it('exits 1 when the step throws', () => {
+  it('exits 1 when the station throws, and saves no output', () => {
+    fs.mkdirSync(path.join(root, 'src', 'stations', 'Z1__fail'));
     fs.writeFileSync(
-      path.join(root, 'src', 'steps', 'A1__greet', 'A1_02_fail.js'),
-      "import { defineStep } from '@assemblyline/lib-factory';\n" +
-        "export default defineStep({ slug: 'A1_02_fail', name: 'Fail', description: 'Always throws.', execute: async () => { throw new Error('boom'); } });\n",
+      path.join(root, 'src', 'stations', 'Z1__fail', 'station.js'),
+      "import { defineStation } from '@assemblyline/lib-factory';\n" +
+        "export default defineStation({ code: 'Z1', execute: async () => { throw new Error('boom'); } });\n",
     );
-    const { code, stderr } = factory(['steps', 'run', 'A1_02_fail', '--empty']);
+    const { code, stderr } = factory(['stations', 'run', 'Z1', '--empty']);
     assert.equal(code, 1);
     assert.match(stderr, /boom/);
-    assert.equal(fs.existsSync(path.join(root, 'temp', 'A1_02_fail.json')), false);
-  });
-});
-
-describe('factory stations update-step-metadata', () => {
-  it("copies each step's name and description into station files that run it", () => {
-    const { code, stdout } = factory(['stations', 'update-step-metadata']);
-    assert.equal(code, 0);
-    assert.match(stdout, /Updated: greet \(A1\)/);
-    assert.match(stdout, /Updated 1 of 3 stations/);
-    const step = readJson('.orchestrator/stations/A1__greet.json').steps[0];
-    assert.equal(step.name, 'Greet');
-    assert.equal(step.description, 'Greets config.name and attaches a document, a report and a workpiece outcome.');
-    assert.deepEqual(step.config, { name: 'station' });
+    assert.equal(fs.existsSync(path.join(root, 'temp', 'Z1.json')), false);
   });
 
-  it('says to pull when there are no station files', () => {
-    fs.rmSync(path.join(root, '.orchestrator', 'stations'), { recursive: true });
-    const { code, stdout } = factory(['stations', 'update-step-metadata']);
-    assert.equal(code, 0);
-    assert.match(stdout, /No local stations found\nRun "al-orc stations pull --all" first/);
+  it('refuses a station file from before 0.41, with steps in place of config', () => {
+    const file = path.join(root, '.orchestrator', 'stations', 'A1__greet.json');
+    const station = JSON.parse(fs.readFileSync(file, 'utf8'));
+    delete station.config;
+    station.steps = [{ slug: 'A1_01_greet', config: { name: 'station' } }];
+    fs.writeFileSync(file, JSON.stringify(station));
+    const { code, stderr } = factory(['stations', 'run', 'A1']);
+    assert.equal(code, 1);
+    assert.match(stderr, /has "steps", the station file format before lib-factory 0\.41\. Run lib-factory's scripts\/migrate-to-stations\.js/);
   });
 });
 
 describe('parseSets', () => {
   it('reads each value as JSON, else as text', async () => {
-    const { parseSets } = await import('../src/cli/steps.js');
+    const { parseSets } = await import('../src/cli/run-station.js');
     assert.deepEqual(parseSets(['dry_run=true', 'batch_size=2', 'name="7"', 'month=2026-10', 'ids=[1,2]', 'note=a=b']), {
       dry_run: true,
       batch_size: 2,

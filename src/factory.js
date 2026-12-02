@@ -31,8 +31,8 @@ export function getSessionId() {
 
 /**
  * Poll the orchestrator for a task
- * @param {{ codes: string[], slugs: string[] }} running - The stations this session is running
- *   now, by code and by step slug; the orchestrator does not hand out another run of them
+ * @param {string[]} running - Codes of the stations this session is running now; the
+ *   orchestrator does not hand out another run of them
  * @returns {Promise<object|null>}
  */
 async function pollForTask(running) {
@@ -50,11 +50,8 @@ async function pollForTask(running) {
   if (session_id) {
     headers['X-Factory-Session'] = session_id;
   }
-  if (running.codes.length > 0) {
-    headers['X-Exclude-Stations'] = running.codes.join(',');
-  }
-  if (running.slugs.length > 0) {
-    headers['X-Exclude-Steps'] = running.slugs.join(',');
+  if (running.length > 0) {
+    headers['X-Exclude-Stations'] = running.join(',');
   }
 
   try {
@@ -209,35 +206,18 @@ async function reportDisconnect() {
 }
 
 /**
- * The handler for a task: the station's, by code, or (for a factory still on `defineStep`)
- * the step's, by slug.
+ * Execute a task with its station's handler, found by code.
  * @param {any} task
- * @param {{ stations?: Record<string, any>, getHandler?: function }} handlers
- * @returns {{ handler: function | null, label: string }}
+ * @param {Record<string, any>} stations - Station handlers by code
  */
-function resolveHandler(task, { stations, getHandler }) {
-  const code = task.station?.code;
-  if (stations && code && stations[code]) {
-    return { handler: createStationHandler(stations[code]), label: code };
-  }
-  const slug = task.step?.slug;
-  if (getHandler && slug) {
-    return { handler: getHandler(slug), label: slug };
-  }
-  return { handler: null, label: code || slug || 'unknown' };
-}
-
-/**
- * Execute a task
- * @param {any} task
- * @param {{ stations?: Record<string, any>, getHandler?: function }} handlers
- */
-async function executeTask(task, handlers) {
+async function executeTask(task, stations) {
   const { step_queue_id, work_record } = task;
 
   console.log(`--- wr:${work_record.id} start`);
 
-  const { handler, label } = resolveHandler(task, handlers);
+  const label = task.station?.code ?? 'unknown';
+  const definition = stations[label];
+  const handler = definition ? createStationHandler(definition) : null;
 
   if (!handler) {
     console.error(`[Factory] wr:${work_record.id} No handler for station: ${label}`);
@@ -260,13 +240,11 @@ async function executeTask(task, handlers) {
 /**
  * Start a factory session: the polling loop that runs this factory's stations
  * @param {object} options
- * @param {Record<string, any>} [options.stations] - Station handlers by code, from `discoverStations()`
- * @param {function} [options.getHandler] - Step handler by slug (`createGetHandler()`), for a
- *   factory still on `defineStep`
+ * @param {Record<string, any>} options.stations - Station handlers by code, from `discoverStations()`
  * @param {string} options.callerUrl - import.meta.url from the factory's entry point (for the user-agent)
  */
-export async function startFactory({ stations, getHandler, callerUrl }) {
-  if (!stations && !getHandler) throw new Error('startFactory: pass stations (from discoverStations)');
+export async function startFactory({ stations, callerUrl }) {
+  if (!stations) throw new Error('startFactory: pass stations (from discoverStations)');
   validateEnv();
 
   // Build user agent string once at startup
@@ -291,19 +269,12 @@ export async function startFactory({ stations, getHandler, callerUrl }) {
     for (const o of orphans) console.log(`[Factory]   - ${o}`);
   }
 
-  // Runs in progress, by step_queue_id. Each poll sends their station codes (and step
-  // slugs, for a run handed out before the orchestrator sent codes) as exclusions, so
-  // stations run side by side but no station runs twice at once: two runs of one station
-  // would pick up the same workpieces from its input bin.
-  /** @type {Map<string, { code?: string, slug?: string }>} */
+  // Runs in progress: step_queue_id → station code. Each poll sends the codes as
+  // exclusions, so stations run side by side but no station runs twice at once: two runs of
+  // one station would pick up the same workpieces from its input bin.
+  /** @type {Map<string, string>} */
   const running_tasks = new Map();
-  const running = () => {
-    const all = [...running_tasks.values()];
-    return {
-      codes: all.map((r) => r.code).filter((v) => typeof v === 'string'),
-      slugs: all.map((r) => r.slug).filter((v) => typeof v === 'string'),
-    };
-  };
+  const running = () => [...new Set(running_tasks.values())];
 
   // Handle graceful shutdown. Announce departure so the orchestrator can free
   // this location immediately rather than waiting out the 5-minute expiry —
@@ -344,8 +315,8 @@ export async function startFactory({ stations, getHandler, callerUrl }) {
     // Start the task without waiting for it, and keep polling: other stations run while
     // this one does.
     if (task) {
-      running_tasks.set(task.step_queue_id, { code: task.station?.code ?? undefined, slug: task.step?.slug });
-      executeTask(task, { stations, getHandler }).finally(() => running_tasks.delete(task.step_queue_id));
+      running_tasks.set(task.step_queue_id, task.station?.code ?? 'unknown');
+      executeTask(task, stations).finally(() => running_tasks.delete(task.step_queue_id));
     }
 
     await sleep(poll_interval);

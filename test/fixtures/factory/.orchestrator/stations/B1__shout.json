@@ -3,12 +3,7 @@
   "short_code": "B1",
   "line": "A",
   "name": "shout",
-  "steps": [
-    {
-      "slug": "B1_01_shout",
-      "name": "Shout",
-      "description": "Upper-cases config.text and appends FIXTURE_SUFFIX from the env.",
-      "config": { "text": "hello, world" }
-    }
-  ]
+  "config": {
+    "text": "hello, world"
+  }
 }

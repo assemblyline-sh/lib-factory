@@ -12,12 +12,13 @@ Guidance for Claude Code when working with this package.
 
 `@assemblyline/lib-factory` is the runtime every factory repo depends on. It provides:
 
-- **Factory session** — `startFactory()` polls the orchestrator for steps, runs them, reports
-  results, and holds one session per org and location
-- **Step framework** — `defineStep()` with Zod schema validation and auto-discovery
+- **Factory session** — `startFactory()` polls the orchestrator for station runs, runs them,
+  reports results, and holds one session per org and location
+- **Stations** — `defineStation()` with Zod config validation; `discoverStations()` finds
+  `src/stations/<CODE>__<name>/station.js` by code
 - **Orchestrator integration** — attaching documents, files, reports and workpiece outcomes
   to work records
-- **Template rendering** — `renderLocal`: an EJS template next to the step
+- **Template rendering** — `renderLocal`: an EJS template next to the station
 - **Bins and workpieces** — station bin paths, the 5-bin doing-bin contract, workpiece
   movement, `log.jsonl`
 - **Conveyor** — moves workpieces into a station's `input/` from the bins its
@@ -28,12 +29,12 @@ Guidance for Claude Code when working with this package.
 
 Part of **Assembly Line** (GitHub org `assemblyline-sh`; in the workspace, paths are relative to `../..`):
 
-- **`apps/orchestrator.assemblyline.sh`** — dispatches steps to factory sessions and keeps
+- **`apps/orchestrator.assemblyline.sh`** — dispatches station runs to factory sessions and keeps
   work records.
 - **`factories/*`** — factory repos that consume this package; `factory-template` is the
   starter.
 - **`cli/al-control`** — the control room CLI: bins, workpieces and processes of any factory,
-  on any host. Running steps is this package's `factory` command (`bin/factory.js`);
+  on any host. Running stations locally is this package's `factory` command (`bin/factory.js`);
   `cli/al-factory`, which did both, is deprecated.
 - **`cli/al-orc`** — the orchestrator's CLI: lines, stations, runs, work records.
 
@@ -44,16 +45,16 @@ one, so factories use them unchanged.
 
 ```
 bin/
-└── factory.js                # `factory` command (steps list/run, stations update-step-metadata)
+└── factory.js                # `factory` command (stations list/run)
 src/
 ├── index.js                  # Main exports
-├── cli/                      # The `factory` command: index (args), steps, stations, picker
+├── cli/                      # The `factory` command: index (args), run-station
 ├── factory.js                # startFactory — factory session loop
 ├── validate-env.js           # Fail-fast env validation
 ├── orchestrator.js           # attachDocument, attachFile, attachReport, attachWorkpieces
-├── define-step.js            # defineStep, createHandler
-├── discover-steps.js         # discoverSteps, createGetHandler
-├── local-run.js              # runStepLocally, isLocalRun — `local-` ids skip the orchestrator
+├── define-station.js         # defineStation, createStationHandler
+├── discover-stations.js      # discoverStations — by code, from src/stations/
+├── local-run.js              # runStationLocally, isLocalRun — `local-` ids skip the orchestrator
 ├── renderLocal.js            # Co-located EJS template rendering
 ├── factoryPaths.js           # bin(), workRecordDir(), workRecordFile()
 ├── files.js                  # moveWorkpiece(), listWorkpieces(), isWorkpieceDir()
@@ -75,10 +76,10 @@ Factory repos consume this package:
 
 ```javascript
 import 'dotenv/config';
-import { startFactory, startBinWatcher, discoverSteps, createGetHandler } from '@assemblyline/lib-factory';
+import { startFactory, startBinWatcher, discoverStations } from '@assemblyline/lib-factory';
 
-const steps = await discoverSteps(new URL('./steps', import.meta.url));
-startFactory({ getHandler: createGetHandler(steps), callerUrl: import.meta.url });
+const stations = await discoverStations(new URL('./stations', import.meta.url));
+startFactory({ stations, callerUrl: import.meta.url });
 startBinWatcher();
 ```
 

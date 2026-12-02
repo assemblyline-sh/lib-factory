@@ -21,13 +21,13 @@ const writeStation = (folder, body) => {
 describe('discoverStations', () => {
   it('finds station.js in each folder, keyed by code, and skips helpers', async () => {
     const stations = await discoverStations(path.join(root, 'src', 'stations'));
-    assert.deepEqual(Object.keys(stations), ['C1']);
+    assert.deepEqual(Object.keys(stations), ['A1', 'B1', 'C1']);
     assert.equal(stations.C1._file, path.join('C1__count', 'station.js'));
   });
 
   it('accepts a file URL', async () => {
     const url = new URL(`file://${path.join(root, 'src', 'stations')}/`);
-    assert.deepEqual(Object.keys(await discoverStations(url)), ['C1']);
+    assert.deepEqual(Object.keys(await discoverStations(url)), ['A1', 'B1', 'C1']);
   });
 
   it('is empty when there is no stations folder', async () => {
@@ -46,7 +46,7 @@ describe('discoverStations', () => {
 
   it('skips a disabled station', async () => {
     writeStation('D1__off', "import { defineStation } from '@assemblyline/lib-factory';\nexport default defineStation({ code: 'D1', enabled: false, execute: async () => ({}) });\n");
-    assert.deepEqual(Object.keys(await discoverStations(path.join(root, 'src', 'stations'))), ['C1']);
+    assert.deepEqual(Object.keys(await discoverStations(path.join(root, 'src', 'stations'))), ['A1', 'B1', 'C1']);
   });
 });
 
@@ -71,9 +71,9 @@ describe('defineStation and createStationHandler', () => {
     assert.deepEqual(seen[0], { config: { n: 3 }, context: { work_record: { id: 'wr' }, step_queue_id: 'sq', org_id: 'o', station: { code: 'X1' } } });
   });
 
-  it('reads the config from the step for a task from an older orchestrator', async () => {
+  it('ignores a step in the task: the config is the station\'s', async () => {
     const handler = createStationHandler(defineStation({ code: 'X1', execute: async (config) => config }));
-    assert.deepEqual(await handler(/** @type {any} */ ({ work_record: { id: 'wr' }, step: { slug: 's', config: { a: 1 } } })), { a: 1 });
+    assert.deepEqual(await handler(/** @type {any} */ ({ work_record: { id: 'wr' }, step: { slug: 's', config: { a: 1 } } })), {});
   });
 
   it('throws on a config the schema refuses', async () => {

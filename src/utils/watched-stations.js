@@ -18,7 +18,7 @@
  */
 
 import path from 'node:path';
-import { readJsonDir, linesDir, stationsDir } from './orchestrator-files.js';
+import { readJsonDir, linesDir, stationsDir, assertStationFormat } from './orchestrator-files.js';
 
 /**
  * @typedef {object} WatchedStation
@@ -83,6 +83,7 @@ async function readLocationStations() {
       throw new Error(`watched-stations: station "${config.short_code}" (${file}) has no line`);
     }
     if (!local_line_codes.has(config.line)) continue;
+    assertStationFormat(config, file);
     result.push({ file, config });
   }
   return result;
@@ -101,33 +102,6 @@ function conveyorFrom(config) {
 }
 
 /**
- * A station file's config: `config`, or its one step's config in a file from before
- * lib-factory 0.41 (`steps[0].config`).
- *
- * @param {any} station
- * @returns {Record<string, any>}
- */
-function stationConfig(station) {
-  return station.config ?? station.steps?.[0]?.config ?? {};
-}
-
-/**
- * Throw when a station still has a `lib-factory:move_files` step: the step is gone (stage 3
- * of the simplification), and the station names its source bins in `conveyor.from` instead.
- *
- * @param {string} file
- * @param {any} config
- */
-function assertNoMoveStep(file, config) {
-  if ((config.steps ?? []).some((/** @type {any} */ s) => s.slug === 'lib-factory:move_files')) {
-    throw new Error(
-      `watched-stations: station "${config.short_code}" (${file}) has a lib-factory:move_files step, which lib-factory 0.40 removed — ` +
-        'name its source bins in "conveyor": { "from": … } instead, drop the step, and push the station',
-    );
-  }
-}
-
-/**
  * Stations at this location whose conveyor the session runs: enabled, not archived, with a
  * `conveyor`. A disabled station is closed, so nothing moves into it.
  *
@@ -137,7 +111,6 @@ export async function resolveConveyorStations() {
   const stations = await readLocationStations();
   const result = [];
   for (const { file, config } of stations) {
-    assertNoMoveStep(file, config);
     const from = conveyorFrom(config);
     if (from.length === 0) continue;
     if (config.is_enabled === false || config.archived_at) continue;
@@ -155,7 +128,6 @@ export async function resolveWatchedStations() {
 
   for (const { file, config } of stations) {
     if (config.watch_enabled !== true) continue;
-    assertNoMoveStep(file, config);
 
     if (!config.id) {
       throw new Error(`watched-stations: station "${config.short_code}" (${file}) has no id — push it live first`);
@@ -167,7 +139,7 @@ export async function resolveWatchedStations() {
     }
 
     // A line-head watching its inbox belongs to the intake watcher.
-    if (stationConfig(config).watch_path) continue;
+    if (config.config?.watch_path) continue;
     throw new Error(
       `watched-stations: station "${config.short_code}" (${file}) has watch_enabled but neither a conveyor nor a config watch_path to watch`,
     );
@@ -180,7 +152,7 @@ export async function resolveWatchedStations() {
  * Line-heads to intake-watch: `watch_enabled` stations with no `conveyor` whose config
  * carries a `watch_path` — the inbox folder or file
  * the line-head drains. A relative `watch_path` resolves against the factory
- * root, the same way steps resolve their own paths.
+ * root, the same way stations resolve their own paths.
  *
  * Stations without a `watch_path` are left to resolveWatchedStations(), which
  * also raises the boot error for a `watch_enabled` station with neither.
@@ -195,7 +167,7 @@ export async function resolveIntakeWatchedStations() {
     if (config.watch_enabled !== true) continue;
 
     if (config.conveyor) continue;
-    const watch_path = stationConfig(config).watch_path;
+    const watch_path = config.config?.watch_path;
     if (!watch_path) continue;
 
     if (!config.id) {

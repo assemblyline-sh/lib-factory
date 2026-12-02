@@ -65,7 +65,7 @@ describe('resolveWatchedStations', () => {
       line: 'CAR',
       watch_enabled: true,
       conveyor: { from: 'CAR0/output' },
-      steps: [{ slug: 'CAR1_01_capture_listing', config: {} }],
+      config: {},
     });
 
     const watched = await resolveWatchedStations();
@@ -82,13 +82,13 @@ describe('resolveWatchedStations', () => {
       line: 'AV',
       watch_enabled: false,
       conveyor: { from: 'AV0/output' },
-      steps: [],
+      config: {},
     });
     writeStationFile('M0__discover_urls.json', {
       id: 'm0id',
       short_code: 'M0',
       line: 'M',
-      steps: [{ slug: 'M0_01_discover_urls', config: {} }],
+      config: {},
     });
 
     const watched = await resolveWatchedStations();
@@ -103,7 +103,7 @@ describe('resolveWatchedStations', () => {
       line: 'VM',
       watch_enabled: true,
       conveyor: { from: 'VM0/output' },
-      steps: [],
+      config: {},
     });
 
     const watched = await resolveWatchedStations();
@@ -117,7 +117,7 @@ describe('resolveWatchedStations', () => {
       line: 'CAR',
       watch_enabled: true,
       conveyor: { from: 'CAR0/output' },
-      steps: [],
+      config: {},
     });
 
     await assert.rejects(() => resolveWatchedStations(), /has no id — push it live first/);
@@ -131,7 +131,7 @@ describe('resolveWatchedStations', () => {
       line: 'CAR',
       watch_enabled: true,
       conveyor: { from: 'CAR0/output' },
-      steps: [],
+      config: {},
     });
 
     await assert.rejects(() => resolveWatchedStations(), /lines pull --all/);
@@ -143,7 +143,7 @@ describe('resolveWatchedStations', () => {
       short_code: 'CAR1',
       watch_enabled: true,
       conveyor: { from: 'CAR0/output' },
-      steps: [],
+      config: {},
     });
 
     await assert.rejects(() => resolveWatchedStations(), /has no line/);
@@ -156,7 +156,7 @@ describe('resolveWatchedStations', () => {
       line: 'ZZ',
       watch_enabled: true,
       conveyor: { from: 'ZZ0/output' },
-      steps: [],
+      config: {},
     });
 
     assert.deepEqual(await resolveWatchedStations(), []);
@@ -168,7 +168,7 @@ describe('resolveWatchedStations', () => {
       short_code: 'CAR1',
       line: 'CAR',
       watch_enabled: true,
-      steps: [{ slug: 'CAR1_01_capture_listing', config: {} }],
+      config: {},
     });
 
     await assert.rejects(
@@ -221,7 +221,7 @@ describe('resolveIntakeWatchedStations', () => {
     ]);
   });
 
-  it('reads watch_path from steps[0].config in a station file from before 0.41', async () => {
+  it('refuses a station file from before 0.41, with steps in place of config', async () => {
     writeStationFile('CAR0__discover_urls.json', {
       id: 'car0id',
       short_code: 'CAR0',
@@ -230,9 +230,7 @@ describe('resolveIntakeWatchedStations', () => {
       steps: [{ slug: 'CAR0_01_discover_urls', config: { watch_path: '/home/acme/intake/inbox.txt' } }],
     });
 
-    assert.deepEqual(await resolveIntakeWatchedStations(), [
-      { station: 'CAR0', station_id: 'car0id', watch_path: '/home/acme/intake/inbox.txt' },
-    ]);
+    await assert.rejects(resolveIntakeWatchedStations(), /has "steps", the station file format before lib-factory 0\.41/);
   });
 
   it('resolves a relative watch_path against the factory root', async () => {
@@ -241,7 +239,7 @@ describe('resolveIntakeWatchedStations', () => {
       short_code: 'M0',
       line: 'M',
       watch_enabled: true,
-      steps: [{ slug: 'M0_01_discover_urls', config: { watch_path: 'temp/inbox' } }],
+      config: { watch_path: 'temp/inbox' },
     });
 
     const [watched] = await resolveIntakeWatchedStations();
@@ -256,21 +254,21 @@ describe('resolveIntakeWatchedStations', () => {
       line: 'CAR',
       watch_enabled: true,
       conveyor: { from: 'CAR0/output' },
-      steps: [],
+      config: {},
     });
     writeStationFile('M0__discover_urls.json', {
       id: 'm0id',
       short_code: 'M0',
       line: 'M',
       schedule_enabled: true,
-      steps: [{ slug: 'M0_01_discover_urls', config: { watch_path: '/inbox.txt' } }],
+      config: { watch_path: '/inbox.txt' },
     });
     writeStationFile('VM0__discover.json', {
       id: 'vm0id',
       short_code: 'VM0',
       line: 'VM',
       watch_enabled: true,
-      steps: [{ slug: 'VM0_01_discover', config: { watch_path: '/memos' } }],
+      config: { watch_path: '/memos' },
     });
 
     assert.deepEqual(await resolveIntakeWatchedStations(), []);
@@ -281,7 +279,7 @@ describe('resolveIntakeWatchedStations', () => {
       short_code: 'CAR0',
       line: 'CAR',
       watch_enabled: true,
-      steps: [{ slug: 'CAR0_01_discover_urls', config: { watch_path: '/inbox.txt' } }],
+      config: { watch_path: '/inbox.txt' },
     });
 
     await assert.rejects(() => resolveIntakeWatchedStations(), /has no id — push it live first/);
@@ -313,7 +311,7 @@ describe('findUntriggeredStations', () => {
       is_enabled: true,
       schedule_enabled: false,
       conveyor: { from: 'BK-SR0/output' },
-      steps: [],
+      config: {},
     });
 
     const unwatched = await findUntriggeredStations();
@@ -328,7 +326,7 @@ describe('findUntriggeredStations', () => {
       line: 'M',
       schedule_enabled: true,
       conveyor: { from: 'M0/output' },
-      steps: [],
+      config: {},
     });
 
     assert.deepEqual(await findUntriggeredStations(), []);
@@ -342,7 +340,7 @@ describe('findUntriggeredStations', () => {
       schedule_enabled: false,
       watch_enabled: true,
       conveyor: { from: 'CAR0/output' },
-      steps: [],
+      config: {},
     });
 
     assert.deepEqual(await findUntriggeredStations(), []);
@@ -354,7 +352,7 @@ describe('findUntriggeredStations', () => {
       short_code: 'CAR0',
       line: 'CAR',
       schedule_enabled: false,
-      steps: [{ slug: 'CAR0_01_discover_urls', config: {} }],
+      config: {},
     });
     writeStationFile('CAR1__capture_listing.json', {
       id: 'car1id',
@@ -362,7 +360,7 @@ describe('findUntriggeredStations', () => {
       line: 'CAR',
       watch_enabled: true,
       conveyor: { from: 'CAR0/output' },
-      steps: [],
+      config: {},
     });
 
     assert.deepEqual(await findUntriggeredStations(), ['CAR0']);
@@ -373,7 +371,7 @@ describe('findUntriggeredStations', () => {
       id: 'm0id',
       short_code: 'M0',
       line: 'M',
-      steps: [{ slug: 'M0_01_discover_urls', config: {} }],
+      config: {},
     });
     writeStationFile('M1__capture_audio.json', {
       id: 'm1id',
@@ -381,7 +379,7 @@ describe('findUntriggeredStations', () => {
       line: 'M',
       schedule_enabled: true,
       conveyor: { from: ['M0/output'] },
-      steps: [],
+      config: {},
     });
 
     assert.deepEqual(await findUntriggeredStations(), ['M0']);
@@ -393,7 +391,7 @@ describe('findUntriggeredStations', () => {
       short_code: 'AV0',
       line: 'AV',
       schedule_enabled: false,
-      steps: [{ slug: 'AV0_01_verify', config: {} }],
+      config: {},
     });
 
     assert.deepEqual(await findUntriggeredStations(), []);
@@ -405,7 +403,7 @@ describe('findUntriggeredStations', () => {
       short_code: 'CAR0',
       line: 'CAR',
       schedule_enabled: true,
-      steps: [{ slug: 'CAR0_01_discover_urls', config: {} }],
+      config: {},
     });
 
     assert.deepEqual(await findUntriggeredStations(), []);
@@ -419,7 +417,7 @@ describe('findUntriggeredStations', () => {
       is_enabled: false,
       schedule_enabled: false,
       conveyor: { from: 'AV0/output' },
-      steps: [],
+      config: {},
     });
     writeStationFile('SV1__fetch_and_check.json', {
       id: 'sv1id',
@@ -428,7 +426,7 @@ describe('findUntriggeredStations', () => {
       archived_at: '2026-01-01T00:00:00.000Z',
       schedule_enabled: false,
       conveyor: { from: 'SV0/output' },
-      steps: [],
+      config: {},
     });
 
     assert.deepEqual(await findUntriggeredStations(), []);
@@ -441,7 +439,7 @@ describe('findUntriggeredStations', () => {
       line: 'VM',
       schedule_enabled: false,
       conveyor: { from: 'VM0/output' },
-      steps: [],
+      config: {},
     });
 
     assert.deepEqual(await findUntriggeredStations(), []);
@@ -467,21 +465,21 @@ describe('stations with a conveyor', () => {
 
   it('resolveConveyorStations lists each enabled station here with its from bins', async () => {
     writeStationFile('CAR1__capture_listing.json', {
-      id: 'car1', short_code: 'CAR1', line: 'CAR', conveyor: { from: 'CAR0/output' }, steps: [{ slug: 'CAR1_01' }],
+      id: 'car1', short_code: 'CAR1', line: 'CAR', conveyor: { from: 'CAR0/output' }, config: {},
     });
     writeStationFile('M1__capture_audio.json', {
-      id: 'm1', short_code: 'M1', line: 'M', conveyor: { from: ['M0/output', 'M0/output/late'] }, steps: [{ slug: 'M1_01' }],
+      id: 'm1', short_code: 'M1', line: 'M', conveyor: { from: ['M0/output', 'M0/output/late'] }, config: {},
     });
     writeStationFile('AV1__verify.json', {
-      id: 'av1', short_code: 'AV1', line: 'AV', is_enabled: false, conveyor: { from: 'AV0/output' }, steps: [],
+      id: 'av1', short_code: 'AV1', line: 'AV', is_enabled: false, conveyor: { from: 'AV0/output' }, config: {},
     });
     writeStationFile('BK-SR1__check.json', {
-      id: 'sr1', short_code: 'BK-SR1', line: 'BK-SR', archived_at: '2026-11-01', conveyor: { from: 'BK-SR0/output' }, steps: [],
+      id: 'sr1', short_code: 'BK-SR1', line: 'BK-SR', archived_at: '2026-11-01', conveyor: { from: 'BK-SR0/output' }, config: {},
     });
     writeStationFile('VM2__extract.json', {
-      id: 'vm2', short_code: 'VM2', line: 'VM', conveyor: { from: 'VM0/output' }, steps: [],
+      id: 'vm2', short_code: 'VM2', line: 'VM', conveyor: { from: 'VM0/output' }, config: {},
     });
-    writeStationFile('CAR0__discover.json', { id: 'car0', short_code: 'CAR0', line: 'CAR', steps: [{ slug: 'CAR0_01' }] });
+    writeStationFile('CAR0__discover.json', { id: 'car0', short_code: 'CAR0', line: 'CAR', config: {} });
 
     const stations = await resolveConveyorStations();
 
@@ -493,7 +491,7 @@ describe('stations with a conveyor', () => {
 
   it('a watch_enabled conveyor station is watched on its own input, with no source', async () => {
     writeStationFile('CAR1__capture_listing.json', {
-      id: 'car1', short_code: 'CAR1', line: 'CAR', watch_enabled: true, conveyor: { from: 'CAR0/output' }, steps: [{ slug: 'CAR1_01' }],
+      id: 'car1', short_code: 'CAR1', line: 'CAR', watch_enabled: true, conveyor: { from: 'CAR0/output' }, config: {},
     });
 
     assert.deepEqual(await resolveWatchedStations(), [
@@ -502,20 +500,20 @@ describe('stations with a conveyor', () => {
     assert.deepEqual(await resolveIntakeWatchedStations(), []);
   });
 
-  it('refuses a station that still has a move_files step, naming the fix', async () => {
+  it('refuses a station file with steps, as one with a move_files step was', async () => {
     writeStationFile('CAR1__capture_listing.json', {
       id: 'car1', short_code: 'CAR1', line: 'CAR', watch_enabled: true,
       steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'CAR0/output', target_bin: 'CAR1/input' } }],
     });
 
-    await assert.rejects(resolveConveyorStations(), /lib-factory:move_files step, which lib-factory 0.40 removed.*conveyor/);
-    await assert.rejects(resolveWatchedStations(), /lib-factory:move_files step, which lib-factory 0.40 removed/);
+    await assert.rejects(resolveConveyorStations(), /CAR1__capture_listing\.json: has "steps"/);
+    await assert.rejects(resolveWatchedStations(), /CAR1__capture_listing\.json: has "steps"/);
   });
 
   it('findUntriggeredStations flags an untriggered conveyor station and the line-head it pulls from', async () => {
-    writeStationFile('CAR0__discover.json', { id: 'car0', short_code: 'CAR0', line: 'CAR', steps: [{ slug: 'CAR0_01' }] });
+    writeStationFile('CAR0__discover.json', { id: 'car0', short_code: 'CAR0', line: 'CAR', config: {} });
     writeStationFile('CAR1__capture_listing.json', {
-      id: 'car1', short_code: 'CAR1', line: 'CAR', conveyor: { from: 'CAR0/output' }, steps: [{ slug: 'CAR1_01' }],
+      id: 'car1', short_code: 'CAR1', line: 'CAR', conveyor: { from: 'CAR0/output' }, config: {},
     });
 
     assert.deepEqual((await findUntriggeredStations()).sort(), ['CAR0', 'CAR1']);

@@ -6,7 +6,7 @@ import path from 'node:path';
 import {
   listStationFiles,
   findStation,
-  findStationsWithStep,
+  assertStationFormat,
 } from '../../src/utils/orchestrator-files.js';
 
 let root;
@@ -44,8 +44,8 @@ describe('listStationFiles', () => {
 
 describe('findStation', () => {
   beforeEach(() => {
-    writeStation('A1__greet.json', { id: 'st-a1', short_code: 'A1', steps: [{ slug: 'x' }] });
-    writeStation('st-b1__legacy.json', { id: 'st-b1', short_code: 'B1', steps: [{ slug: 'y' }] });
+    writeStation('A1__greet.json', { id: 'st-a1', short_code: 'A1', config: {} });
+    writeStation('st-b1__legacy.json', { id: 'st-b1', short_code: 'B1', config: {} });
   });
 
   it('finds by filename prefix', () => {
@@ -64,12 +64,12 @@ describe('findStation', () => {
   });
 });
 
-describe('findStationsWithStep', () => {
-  it('returns the stations that run the step', () => {
-    writeStation('A1__a.json', { short_code: 'A1', steps: [{ slug: 'x' }, { slug: 'y' }] });
-    writeStation('B1__b.json', { short_code: 'B1', steps: [{ slug: 'y' }] });
-    writeStation('C1__c.json', { short_code: 'C1' });
-    assert.deepEqual(findStationsWithStep(root, 'y').map((s) => s.short_code), ['A1', 'B1']);
-    assert.deepEqual(findStationsWithStep(root, 'z'), []);
+describe('assertStationFormat', () => {
+  it('accepts a station with config, and refuses one with steps', () => {
+    assert.doesNotThrow(() => assertStationFormat({ short_code: 'A1', config: {} }, 'A1__a.json'));
+    assert.throws(
+      () => assertStationFormat({ short_code: 'A1', steps: [] }, 'A1__a.json'),
+      /A1__a\.json: has "steps", the station file format before lib-factory 0\.41/,
+    );
   });
 });

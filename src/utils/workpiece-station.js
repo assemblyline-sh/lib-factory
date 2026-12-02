@@ -12,7 +12,7 @@ const STATIONS_DIR = path.join(process.cwd(), 'temp', 'stations');
  */
 
 /**
- * Run a per-workpiece step under the 5-bin doing-bin contract.
+ * Run one workpiece under the 5-bin doing-bin contract.
  *
  *   1. Copy input/{workpiece_id}/ → doing/{workpiece_id}/ (full content,
  *      replacing any stranded doing/ copy left by a crash mid-run — a fresh
@@ -71,7 +71,7 @@ export async function processWorkpiece({ station, workpiece_id, work_record_id, 
 /**
  * Sweep every station's `doing/` bin and remove stranded workpieces.
  *
- * A workpiece in `doing/` means the factory session crashed mid-step. The original
+ * A workpiece in `doing/` means the factory session crashed mid-run. The original
  * input is still in `input/` (untouched until the success or failure
  * promotion renames), so the safe recovery is simply to discard the
  * partial doing copy — the next run reprocesses from input.
@@ -136,7 +136,7 @@ const ERROR_TXT_BODY_MAX = 500;
 
 /**
  * Capture an Error in a structured form: standard Error fields plus any own
- * enumerable properties step code attached (e.g. `status`, `headers`, `body`,
+ * enumerable properties station code attached (e.g. `status`, `headers`, `body`,
  * `cause`). Used to produce both `error.json` and `error.txt`.
  *
  * @param {Error} err

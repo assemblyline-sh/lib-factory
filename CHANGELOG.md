@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-03
+
+Stations only: the step API and the station file format before 0.41 are gone. Run
+`scripts/migrate-to-stations.js` in a factory (from this repo) before moving it to 0.42.
+
+### Removed (breaking)
+- `defineStep`, `createHandler`, `discoverSteps`, `createGetHandler`; `startFactory`'s
+  `getHandler`. A session finds a run's handler by its station code only.
+- `factory steps list|run` and `factory stations update-step-metadata`.
+- The `step_slug` argument of `attachDocument` and `attachFile`.
+- A task's `step` (the orchestrator still sends it until it contracts; it is ignored), and the
+  `X-Exclude-Steps` poll header.
+
+### Changed (breaking)
+- A station file with `steps` in place of `config` is refused at startup and by
+  `factory stations run`, with a message naming the migration script. `watch_path` and a
+  local run's config are read from `config` only.
+
 ## [0.41.2] - 2026-12-03
 
 ### Fixed
