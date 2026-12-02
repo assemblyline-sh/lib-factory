@@ -20,13 +20,12 @@ Factory repos build `getHandler` with `discoverSteps()` + `createGetHandler()`; 
 
 1. `validateEnv()`: exits with code 1, naming each missing variable, if `ORCHESTRATOR_API_KEY`,
    `ORCHESTRATOR_API_SECRET` or `FACTORY_LOCATION` is unset
-2. `initTemplates(callerUrl)`: sets up the template directories
-3. `buildUserAgent({ callerUrl })`: builds the `X-Factory-User-Agent` string once
-4. Prints the start banner (orchestrator URL, location, poll interval, user agent)
-5. `cleanupOrphanedDoing()`: empties every station's `doing/` bin, left by a crashed run, and
+2. `buildUserAgent({ callerUrl })`: builds the `X-Factory-User-Agent` string once
+3. Prints the start banner (orchestrator URL, location, poll interval, user agent)
+4. `cleanupOrphanedDoing()`: empties every station's `doing/` bin, left by a crashed run, and
    logs each workpiece it discarded. The originals are still in `input/`.
-6. Registers `SIGTERM` / `SIGINT` handlers: [graceful-shutdown.md](/docs/architecture/graceful-shutdown.md)
-7. Enters the [polling loop](/docs/architecture/polling-loop.md)
+5. Registers `SIGTERM` / `SIGINT` handlers: [graceful-shutdown.md](/docs/architecture/graceful-shutdown.md)
+6. Enters the [polling loop](/docs/architecture/polling-loop.md)
 
 ## Session
 
@@ -45,4 +44,3 @@ the process:
 - [handler-resolution.md](/docs/architecture/handler-resolution.md)
 - [environment-variables.md](/docs/architecture/environment-variables.md)
 - [graceful-shutdown.md](/docs/architecture/graceful-shutdown.md)
-- [two-layer-templates.md](/docs/architecture/two-layer-templates.md)

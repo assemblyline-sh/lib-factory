@@ -13,8 +13,6 @@ import { getSessionId } from './factory.js';
 import { isLocalRun } from './local-run.js';
 import { orchestratorUrl } from './utils/orchestrator-url.js';
 
-const is_dev = process.env.NODE_ENV === 'development';
-
 /** Resolve the temp directory for a work record. */
 function workRecordDir(work_record_id) {
   return path.join('temp', 'work_records', work_record_id);

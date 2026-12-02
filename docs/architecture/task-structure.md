@@ -23,7 +23,7 @@ A task is one step of one run, as `GET /api/factory/poll` returns it:
 |-------|---------|
 | `step_queue_id` | The queue row; sent back to `/api/factory/complete` or `/api/factory/failed` |
 | `step.slug` | The step to run; [handler-resolution.md](/docs/architecture/handler-resolution.md) maps it to a handler |
-| `step.config` | The step's config, as the station had it when the run started. The orchestrator fills `{{slug.field}}` templates it can resolve; `createHandler` resolves the rest. |
+| `step.config` | The step's config, as the station had it when the run started. Sent as stored: `{{ }}` is not filled in. A step reads env and earlier outputs in its code. |
 | `work_record.id` | The run; used to attach reports, documents and workpiece outcomes |
 | `work_record.step_outputs` | Outputs of the run's earlier steps, keyed by slug |
 | `org_id` | The organisation the API key belongs to |

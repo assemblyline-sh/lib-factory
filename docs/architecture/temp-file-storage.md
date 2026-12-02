@@ -15,15 +15,8 @@ temp/
 
 ## Cleanup
 
-`clearTemp(work_record_id)` removes a run's directory. Nothing calls it for you: a factory session keeps every run's copies until you clear them (or delete `temp/work_records/` yourself).
-
-```javascript
-import { clearTemp } from '@assemblyline/lib-factory';
-
-await clearTemp(work_record_id);
-```
-
-**Development mode** (`NODE_ENV=development`): Cleanup is skipped for debugging.
+The lib never deletes these folders. The factory removes old work record folders and
+completed workpieces with its own job (for example factory-alex's `temp-pruner.js`).
 
 ## Why Local Storage
 

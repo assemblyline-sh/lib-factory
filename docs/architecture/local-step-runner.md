@@ -6,10 +6,9 @@ session. It ships with lib-factory (`bin/factory.js`, code in `src/cli/` and
 
 ## Why it lives here
 
-The step imports `@assemblyline/lib-factory`. The runner calls `discoverSteps`,
-`createHandler` and `initTemplates`, and relies on `isLocalRun`. If the runner used a
-different copy of the library from the steps, `initTemplates` would set up one copy while
-the step read the other. A global CLI had to reach into the factory's `node_modules` by
+The step imports `@assemblyline/lib-factory`. The runner calls `discoverSteps` and
+`createHandler`, and relies on `isLocalRun`. If the runner used a different copy of the
+library from the steps, the step's attach calls would not see the runner's `local-` rule. A global CLI had to reach into the factory's `node_modules` by
 path to avoid that. A `bin` inside the package imports the library by relative path, so
 it is always the same copy.
 
@@ -34,7 +33,7 @@ without calling the Orchestrator. Both halves of the rule are in `src/local-run.
 
 - The config comes from a station file (`--station`), a scenario
   (`.orchestrator/scenarios/<slug>/<name>.json`), nothing (`--empty`), or a picker.
-- The handler resolves `{{env.X}}` and `{{slug.field}}` once, like a factory session does.
+- The config is passed as is, like a factory session does.
 - `step_outputs` are every `temp/*.json` (except `*.config.json`); the output is written to
   `temp/<slug>.json`. Running steps in order chains them.
 - `.env` is loaded from the factory root before the steps are imported.
@@ -44,4 +43,3 @@ without calling the Orchestrator. Both halves of the rule are in `src/local-run.
 
 - [task-structure.md](/docs/architecture/task-structure.md)
 - [temp-file-storage.md](/docs/architecture/temp-file-storage.md)
-- [two-layer-templates.md](/docs/architecture/two-layer-templates.md)

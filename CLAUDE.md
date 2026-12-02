@@ -14,11 +14,10 @@ Guidance for Claude Code when working with this package.
 
 - **Factory session** — `startFactory()` polls the orchestrator for steps, runs them, reports
   results, and holds one session per org and location
-- **Step framework** — `defineStep()` with Zod schema validation, auto-discovery, config
-  resolution
+- **Step framework** — `defineStep()` with Zod schema validation and auto-discovery
 - **Orchestrator integration** — attaching documents, files, reports and workpiece outcomes
   to work records
-- **Template rendering** — two-layer EJS templates (the factory overrides lib defaults)
+- **Template rendering** — `renderLocal`: an EJS template next to the step
 - **Bins and workpieces** — station bin paths, the 5-bin doing-bin contract, workpiece
   movement, `log.jsonl`
 - **Watchers** — bin watcher (conveyors) and intake watcher (line-heads)
@@ -50,8 +49,8 @@ src/
 ├── cli/                      # The `factory` command: index (args), steps, stations, picker
 ├── factory.js                # startFactory — factory session loop
 ├── validate-env.js           # Fail-fast env validation
-├── orchestrator.js           # attachDocument, attachFile, attachReport, attachWorkpieces, clearTemp
-├── define-step.js            # defineStep, createHandler, getStepHandler
+├── orchestrator.js           # attachDocument, attachFile, attachReport, attachWorkpieces
+├── define-step.js            # defineStep, createHandler
 ├── discover-steps.js         # discoverSteps, createGetHandler
 ├── local-run.js              # runStepLocally, isLocalRun — `local-` ids skip the orchestrator
 ├── renderLocal.js            # Co-located EJS template rendering
@@ -62,8 +61,6 @@ src/
 ├── steps/
 │   └── move_files.js         # lib-factory:move_files shared step
 └── utils/
-    ├── config-resolver.js    # {{env.VAR}} and {{step_slug.field}} resolution
-    ├── template-renderer.js  # Two-layer EJS rendering
     ├── orchestrator-files.js # Readers for .orchestrator/ stations, lines, scenarios
     ├── watched-stations.js   # Stations this session's location watches
     ├── bin-watch-trigger.js  # In-flight check + station run trigger
