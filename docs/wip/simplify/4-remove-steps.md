@@ -143,26 +143,30 @@ step outputs through `temp/<slug>.json` goes.
       read asks for `2000-01-01` on. chisel's BK-LS0 (`from_date` default `2000-01-01`) fails
       the same way. Once fixed, run BK-OD0 once to check the merged build and publish parts.
 
-### Phase 3: Expand ❌
-- [ ] orchestrator: accept and store `config` alongside `steps`; run a station with `config`
-      as one task; the work-record page shows `output`; documents without `step_slug`.
-      Migrate old work records. Deploy.
-- [ ] lib: `defineStation`, discovery from `src/stations/`, handler lookup by code (with the
-      folder check); keep `defineStep` working. `factory stations list|run`, conveying first.
-      Release.
-- [ ] al-orc: push and pull `config`.
+### Phase 3: Expand ✅
+- [x] orchestrator (`eada4fc3`, deployed 2026-12-02): `stations.config`, and work records'
+      `config_snapshot`, `config_overrides` and `output`, migrated from the step columns and
+      written beside them. A station runs as one task; the poll sends `station: {code, config}`
+      and takes `X-Exclude-Stations`. Documents and files without `step_slug`. The
+      work-record page still reads `step_outputs` (written too); it moves in phase 5.
+- [x] lib 0.41.0, 0.41.1: `defineStation`, `createStationHandler`, `discoverStations`
+      (folder code must equal `code`), lookup by code then slug, `factory stations list|run`
+      (conveys first). `defineStep` still works.
+- [x] al-orc 0.7.0: pull writes `config` (a file that has `steps` keeps them); run sends
+      `config_overrides`.
+- [ ] Alex publishes lib-factory 0.41.1 and al-orc 0.7.0 to npm.
 
-### Phase 4: Migrate every factory ❌
-- [ ] A codemod per factory:
-  - [ ] `git mv src/steps/<S>__<name>/<S>_01_<name>.js src/stations/<S>__<name>/station.js`
-        (and the folder's other files).
-  - [ ] `defineStep` becomes `defineStation`; `slug` becomes `code`; drop name, description
-        and `outputSchema`; `inputSchema` becomes `configSchema`.
-  - [ ] Station JSON `steps[0].config` becomes `config`.
-  - [ ] `attachDocument` drops its slug argument.
-  - [ ] Fix test imports.
-- [ ] Run it per factory, then push, restart and run each line once: template, actual, alex,
-      alex-mac, chisel, srga, tech, vrudhijain.
+### Phase 4: Migrate every factory 🚧
+- [x] `scripts/migrate-to-stations.js`: moves each station's step to
+      `src/stations/<S>__<name>/station.js` as `defineStation`; a step two stations share
+      (srga's DP and MI, one per line) to `src/shared/<step folder>/handler.js` with a small
+      `station.js` per station; station JSON `steps` to `config`; imports, test paths,
+      `createHandler` calls, `step.slug` in tests, `attachDocument(…, step.slug)`, `src/index.js`
+      and the `step` npm script. Tried on copies of all eight factories: tests pass (alex-mac's
+      one failure, in a whisper test, fails before the migration too).
+- [ ] By hand: factory-alex SV1 and AV1 pass `step.slug` through helpers to `attachDocument`.
+- [ ] Run it per factory on lib 0.41.1, then push, restart and run each line once: template,
+      actual, alex, alex-mac, chisel, srga, tech, vrudhijain.
 
 ### Phase 5: Contract ❌
 - [ ] lib: delete `defineStep`, `discoverSteps`, `createGetHandler`, slug lookup,
