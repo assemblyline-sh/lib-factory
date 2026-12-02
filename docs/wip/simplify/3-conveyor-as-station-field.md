@@ -1,6 +1,6 @@
 # Simplify 3: The conveyor becomes a station field
 
-## Status: IN PROGRESS (deciding)
+## Status: IN PROGRESS (decided; phase 1b next)
 ## Priority: P2: removes the conveyor step from 61 stations and makes stage 4 a rename
 ## Bet: assembly-line-public
 
@@ -136,71 +136,118 @@ how work moves. They go to a separate WIP, done later: the orchestrator's
 
 ## Second-order impacts
 
-- **Expand before contract.** The orchestrator must store and hand out `from` before any
-  factory drops its move step. And until every factory is migrated, the lib must still accept
-  the `move_files` step.
-- **Station push.** `al-orc stations push` must send `from` and `take`; stations pushed by an
-  older al-orc would lose them.
-- **Dependency graph and lines-page order** now come from `from`. Stations that had empty or
-  stale `dependencies` will show different, correct, edges.
-- **Clearing bins.** al-control's clear guard ("another line still reads this bin") and
-  control-room housekeeping switch to `from`. A bug here could clear a bin another line reads,
-  so test it with the sub-bin and multi-source cases.
-- **Old work records** keep their "Move Files" documents; no backfill.
+- **Expand before contract.** Every reader of the source bin understands `conveyor.from`
+  before any factory drops its move step, and the lib keeps running `move_files` until every
+  factory is migrated.
+- **The orchestrator stores `conveyor` though it never reads it.** Its station API keeps only
+  the fields it knows (`allowed` and `PUBLIC_FIELDS` in `api/v1/stations`), so without a
+  column, `al-orc stations push` would drop `conveyor` and the next `pull` would write the
+  station file back without it. Until stage 7 moves definitions into code.
+- **Clearing bins.** al-control's clear guard ("another station still reads this bin") and
+  control-room's housekeeping (`src-tauri/src/housekeeping.rs`) read the source bin from step
+  0. If they missed `conveyor.from`, they could clear a bin a station reads. They learn it in
+  phase 2, before any factory migrates, and are tested with a sub-bin and a multi-source
+  station.
+- **Work waits one bin later.** Waiting work sits in the next station's `input/`, not the
+  previous `output/`. `al-control lines status` shows it there; anyone used to reading
+  `output/` as "not yet taken" will see it move.
+- **Moving and triggering run at different paces.** Moving is local and runs every 2 s.
+  Starting a run asks the orchestrator whether one is in flight (up to two requests per
+  station with work waiting, `hasInFlightRun`), so it stays on the 10 s watcher rather than
+  asking five times as often. Shorten it later if the wait shows.
+- **The Move Files documents** on old work records stay; no backfill. New conveyor runs
+  produce no work record at all.
+- **The Ather laptop's factories** keep `move_files` on their pinned lib until
+  `ae-lp-factories.md` runs.
 
 ## Implementation Phases
 
-### Phase 1: Decide 🔄
+### Phase 1: Decide ✅
 - [x] Shape, no report, no batch, per-workpiece failure, bins on one disk (decisions 1–5).
 - [x] When a workpiece moves: scan every 2 s, skip disabled stations (6); settle guard (7).
 - [x] The graph view and `dependencies`: out of scope, moved to the orchestrator's
       `docs/wip/line-visualisation.md`.
-- [ ] Rewrite phases 2–6 below to match: they still describe the first proposal (`from` and
-      `take` as flat fields, the move inside the first step).
 
 ### Phase 1b: Every station caps its batch ❌
+Lands before phase 3: once the conveyor moves everything, these stations would take all of
+`input/` in one run.
 - [ ] TF1, TF2, TD1, TD2 (factory-tech), BL1, BL2 (factory-alex-mac), EX1 (factory-template):
-      `listWorkpieces(...).slice(0, config.batch_size)`, default = today's conveyor batch.
+      `listWorkpieces(...).slice(0, config.batch_size)`, default = today's conveyor batch
+      (1, 1, 3, 10, 10, 10, 10). Tests; restart; run each once.
 - [ ] Method `batches` page: state the rule outright (every station caps its batch, in config
-      or code); the template's EX1 shows it.
+      or code; none takes all of `input/`).
 
-### Phase 2: Expand ❌
-- [ ] orchestrator: `from` and `take` columns, validation, returned in `poll`, accepted by the
-      station API; dependency graph and lines order from `from`. Deploy.
-- [ ] al-orc: push and pull `from` and `take`.
-- [ ] lib: run the move before the first step when the task carries `from`; bin-watch reads
-      `from` (all sources). Keep the `move_files` step working. Release.
+### Phase 2: Expand (nothing changes for a station with a move step) ❌
+- [ ] **Orchestrator:** a `conveyor` JSONB column (`npm run db:migrate`), accepted by station
+      create and update, returned in `PUBLIC_FIELDS`; shape checked as
+      `{ from: string | string[] }`, each bin `<CODE>/output[/<sub>]`. Stored only. Deploy.
+- [ ] **al-orc:** push and pull carry `conveyor`; a pushed then pulled station keeps it.
+      Release if the code changes.
+- [ ] **lib, the conveyor** (`src/conveyor.js`, started by `startBinWatcher()`): every 2 s, for
+      each enabled station at this session's location with a `conveyor`, move every
+      workpiece from each `from` bin into its `input/`:
+  - one `rename` per workpiece, merging into an existing folder of the same id as today;
+  - skip one whose folder or any file in it changed in the last 5 s (settle guard);
+  - a workpiece that fails, or has vanished (`ENOENT`), is logged and skipped; the rest move;
+  - append `{ts, station, event: "conveyed", from}` to its `log.jsonl`.
+- [ ] **lib, triggering:** a `watch_enabled` conveyor station starts when its `input/` holds
+      a workpiece and nothing is in flight (the 10 s watcher). A station with a `move_files`
+      step 0 and no `conveyor` keeps today's behaviour. A station with both is a boot error.
+- [ ] **lib:** tests for a sub-bin, multi-source (JB1), a disabled station, the settle guard, a
+      failed and a vanished workpiece, a merge, and a cron station with a conveyor. Release
+      (minor: additive).
+- [ ] **al-control** (`utils/conveyors.js`, `lines show`, `workpieces clear`) and
+      **control-room** (`housekeeping.rs`): read `conveyor.from`, and step 0 while any
+      factory still has it. Release both.
 
 ### Phase 3: Migrate every factory ❌
-- [ ] A script turns each station's `move_files` step into `from`/`take`, drops the step,
-      `mode` and `dependencies`. Run it per factory, push, restart, run each line once:
-      template, actual, alex, alex-mac, chisel, srga, tech, vrudhijain.
+- [ ] A script, per factory: each station's `lib-factory:move_files` step becomes
+      `conveyor.from` (its `source_bin`, or the list from `moves`); drop the step and its
+      `mode` and `batch_size`. Leave `dependencies` (the visualisation WIP decides it).
+- [ ] Per factory, after its phase 1b fix: bump the lib, run the script, `al-orc stations
+      push --all`, `pull` to check `conveyor` survives, restart; then every conveyor line moves
+      work end to end, `log.jsonl` shows `conveyed`, and nothing waits in an old `output/`.
+      Order: template, actual, srga, tech, chisel, vrudhijain, alex, alex-mac (on the Mac).
 
 ### Phase 4: Contract ❌
-- [ ] lib: delete `src/steps/move_files.js`, its report, the `moveFilesStep` export, the
-      step-0 parsing in `watched-stations.js`.
-- [ ] Every factory's `src/index.js`: stop registering `moveFilesStep`.
-- [ ] orchestrator: drop `dependencies`; reject `lib-factory:move_files` in a steps array.
-- [ ] al-control `conveyors.js`, control-room housekeeping: read only `from`.
+- [ ] lib: delete `src/steps/move_files.js`, `move_files_report.md`, the `moveFilesStep`
+      export and the step-0 reading in `watched-stations.js` and `bin-watcher.js`. Release
+      (breaking).
+- [ ] Every factory's `src/index.js`: stop registering `moveFilesStep`, in the same commit as
+      the bump.
+- [ ] Orchestrator: reject `lib-factory:move_files` in a station's `steps`, so a stale station
+      file fails on push instead of failing at run time.
+- [ ] al-control and control-room: read only `conveyor.from`. Release both.
 
 ### Phase 5: Docs and tools ❌
-- [ ] Site: rewrite `guides/connect-stations`; `trigger-stations`, `hold-work`, `factory-repo`,
-      `debug-a-run`, `run-a-factory-session`, `write-a-step` (the colon-slug rule); method
-      `pull-dont-push` and `bins` where they mention the step.
-- [ ] Orchestrator docs: `objects/station`, `api/endpoints/stations/create`, `factory/poll`.
-- [ ] lib README, CLAUDE.md, `docs/architecture/` (`handler-resolution`, `polling-loop`, `local-step-runner`).
-- [ ] factory-template CLAUDE.md; control-room README.
+- [ ] Site method: `pull-dont-push` ("pulls as work arrives"; one writer per bin and the route
+      in the consumer still hold), `bins` (bins live under the factory's `temp/`, on one disk),
+      `batches` (phase 1b).
+- [ ] Site guides: rewrite `connect-stations`; `trigger-stations` (one rule: `input/` has work),
+      `hold-work`, `factory-repo`, `debug-a-run`, `run-a-factory-session`, `write-a-step` (the
+      colon-slug rule).
+- [ ] Orchestrator docs: `objects/station`, `api/endpoints/stations/create` and `update`.
+- [ ] lib README, CLAUDE.md, `docs/architecture/` (`handler-resolution`, `polling-loop`,
+      `local-step-runner`, the bin watcher).
+- [ ] factory-template CLAUDE.md and its EX1 station; control-room and al-control READMEs.
 - [ ] skills: `migrate-worker-to-factory` (name map, troubleshooting, `scan-worker.sh`).
-- [ ] Grep `move_files`, `source_bin`, `target_bin`, `dependencies`: no hits outside history.
+- [ ] Grep `move_files`, `moveFilesStep`, `source_bin`, `target_bin`: no hits outside history.
 
 ### Phase 6: Release and checkpoint ❌
-- [ ] Every session restarted; every conveyor line moves work end to end; watch triggers fire,
-      including JB1; housekeeping dry run lists the expected skips.
+- [ ] Every session restarted on the final lib; every conveyor line moves work end to end;
+      watch triggers fire; housekeeping dry run lists the expected skips.
+- [ ] Note in `ae-lp-factories.md` what this stage needs on the laptop (phase 1b check, the
+      script, the `moveFilesStep` registration).
 - [ ] Decision record; delete this WIP.
 
 ## Related Files
 
-- lib: `src/steps/move_files.js`, `src/files.js`, `src/bin-watcher.js`, `src/utils/watched-stations.js`, `src/factory.js`
-- orchestrator: `Stations.model.js`, `api/factory/poll`, `api/v1/stations`, `stations/_components/StationDependencyGraph.jsx`, `DependenciesCard.jsx`, `lines/_metrics.js`
+- lib: `src/steps/move_files.js`, `src/files.js` (`moveWorkpieces`, `mergeDir`),
+  `src/bin-watcher.js`, `src/utils/watched-stations.js`, `src/utils/bin-watch-trigger.js`,
+  `src/utils/workpiece-log.js`
+- orchestrator: `Stations.model.js`, `api/v1/stations/route.js` and `[id]/route.js`
+  (`allowed`, `PUBLIC_FIELDS`), `scripts/db/migrate.mjs`
+- al-orc: `src/cli/stations/push.js`, `pull.js`, `utils/station-files.js`
 - al-control: `src/utils/conveyors.js`, `src/cli/lines/show.js`, `src/cli/workpieces/clear.js`
-- control-room: `src/lib/tauri-api.js`, `src/views/housekeeping/ViewHousekeeping.jsx`
+- control-room: `src-tauri/src/housekeeping.rs`, `src/views/housekeeping/ViewHousekeeping.jsx`
+- Separate, later: the orchestrator's `docs/wip/line-visualisation.md`
