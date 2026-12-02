@@ -1,6 +1,6 @@
 # Simplify 2: Remove scenarios
 
-## Status: NOT STARTED
+## Status: IN PROGRESS
 ## Priority: P2: removes a config source that stages 4 and 7 would otherwise have to migrate
 ## Bet: assembly-line-public
 
@@ -50,10 +50,30 @@ does that.
 
 ## Implementation Phases
 
-### Phase 1: Decide ❌
-- [ ] Flag spelling: `--set key=value` in the lib CLI; align al-orc's `--key=value` to the same.
-- [ ] Read every chisel and vrudhijain scenario and list what each one changes versus its
-      station config.
+### Phase 1: Decide ✅
+- [x] Flag spelling: `--set key=value`, repeatable, in both the lib CLI and `al-orc stations
+      run`. The value is JSON-parsed (`true`, `2`, `"x"`), else taken as a string; keys are
+      top-level only (no scenario sets a nested key). al-orc's bare `--key=value` goes: any
+      typo became an override. Its one user is a plan, factory-alex's
+      `transfer-reconciliation-line.md` (`--month=2026-10`), updated in phase 4.
+- [x] What each scenario changes versus its station's config (key order ignored):
+
+  | Step | Scenario | Changes | Factories |
+  |---|---|---|---|
+  | BK-BF1_01_import_feed | dry-run / live | `dry_run=true` / nothing | chisel |
+  | BK-BR0_03_apply | dry-run / live | `dry_run=true` / nothing | chisel |
+  | BK-DI3_01_check_documents | recheck | `recheck=true` | chisel, vrudhijain |
+  | BK-DI5_01_post_to_zoho | dry-run | `dry_run=true batch_size=100` | chisel |
+  | BK-DI5_01_post_to_zoho | small-batch | `batch_size=2` | chisel, vrudhijain |
+  | BK-LS0_01_snapshot_gl | default | nothing | chisel, vrudhijain |
+  | BK-LS1_01_sync_accounts | dry-run / live | `dry_run=true` / nothing | chisel, vrudhijain |
+  | BK-LS1_02_post_transactions | dry-run | `dry_run=true batch_size=100` | chisel, vrudhijain |
+  | BK-LS1_02_post_transactions | live-one | `batch_size=1` | chisel, vrudhijain |
+  | BK-OD0_03_publish | dry-run / live | `dry_run=true` / nothing | chisel, vrudhijain |
+  | alex/send_email | test-email | a whole config; no station runs the step, and the step is gone | alex |
+
+  Every one is at most two top-level keys, so `--set` replaces them all. The `live` and
+  `default` ones equal the station's config, so `--station` already does them.
 
 ### Phase 2: Lib and al-orc ❌
 - [ ] lib: add `--set`; remove `--scenario`, the scenario picker branch in `src/cli/steps.js`,
