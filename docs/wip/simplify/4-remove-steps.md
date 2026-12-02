@@ -156,7 +156,7 @@ step outputs through `temp/<slug>.json` goes.
       `config_overrides`.
 - [x] Alex publishes lib-factory 0.41.1 and al-orc 0.7.0 to npm.
 
-### Phase 4: Migrate every factory 🚧
+### Phase 4: Migrate every factory ✅
 - [x] `scripts/migrate-to-stations.js`: moves each station's step to
       `src/stations/<S>__<name>/station.js` as `defineStation`; a step two stations share
       (srga's DP and MI, one per line) to `src/shared/<step folder>/handler.js` with a small
@@ -177,7 +177,7 @@ step outputs through `temp/<slug>.json` goes.
       A station file with `steps` is refused, naming `migrate-to-stations.js`. This is phase
       5's lib part, done early.
 - [x] Alex publishes lib-factory 0.42.0.
-- [ ] Per factory: run it, push the station files, commit, restart, run each line-head once.
+- [x] Per factory: run it, push the station files, commit, restart, run each line-head once.
   - [x] template (`ff62a12`): both stations run locally.
   - [x] actual (`1fa4e54`): TA0, TA1, TU0, TU1 complete.
   - [x] alex (`42b3f77`): EM0, JR0, SI0, JB5 complete; EM1 classifies EM0's four emails.
@@ -188,7 +188,13 @@ step outputs through `temp/<slug>.json` goes.
         intake-watched again.
   - [x] vrudhijain (`9a2bfd0`): BK-DI0, BK-EM0, BK-EM1 complete.
   - [x] template, actual, alex, tech, srga on 0.42.0; TA0, SI0, TF0, DP-CT0 complete after.
-  - [ ] alex-mac (runs on the Mac): run it there, push, restart, run a line-head.
+  - [x] alex-mac (`fe66328`): migrated here, synced, `npm install` and restart on the Mac; VM2–VM5
+        and Y0 complete. One VM4 run failed in the old process between the sync and the
+        restart (it read its prompt from `src/steps/`); nothing was stranded.
+- [x] Failures found on the way that predate stage 4 are issues, for later:
+      chisel and vrudhijain `…zoho-gl-range-over-10-years`, srga `…mi-attachment-uploads-fail`
+      and `…ex-example-stations-not-in-orchestrator`, alex-mac `…whisper-test-out-of-date`,
+      orchestrator `orchestrator-deploy-main-missed-after-ci`.
 
 ### Phase 5: Contract ❌
 - [x] lib: done in 0.42.0 (phase 4).
