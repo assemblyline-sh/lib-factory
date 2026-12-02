@@ -1,6 +1,6 @@
 # Simplify 1: Delete dead code
 
-## Status: NOT STARTED
+## Status: IN PROGRESS (phases 1–4 done; release left)
 ## Priority: P2: first stage of the simplification; shrinks what every later stage must touch
 ## Bet: assembly-line-public
 
@@ -125,18 +125,33 @@ tab. Only templating *from* it goes here; storing it goes in stage 4.
       `stationData.js`). 528 tests, typecheck and lint pass.
 - [x] al-orc: no client code for anything removed; no change.
 
-### Phase 4: Docs and tools ❌
-- [ ] lib-factory README, CLAUDE.md, and `docs/architecture/` (delete `two-layer-templates.md`
-      and `template-helpers.md`; update `start-factory.md`, `temp-file-storage.md` (drop the
-      Cleanup section), `task-structure.md`, `local-step-runner.md`).
-- [ ] Site guides: `keep-step-data`, `environment-and-secrets`, `test-a-step`, `debug-a-run`, `quickstart`.
-- [ ] Orchestrator docs: `objects/station`, `objects/work-record`, `api/endpoints/factory/poll`, `complete`.
-- [ ] factory-template README and CLAUDE.md.
-- [ ] Close the stale `../config-based-step-discovery.md` WIP.
-- [ ] Grep for each removed name across the workspace and the skills plugin; it comes back empty.
+### Phase 4: Docs and tools ✅
+- [x] lib (`b32b127`, `d17336a`): README tables, CLAUDE.md, `docs/architecture/` (deleted
+      `two-layer-templates.md` and `template-helpers.md`; updated `start-factory`,
+      `temp-file-storage`, `task-structure`, `local-step-runner`, `handler-resolution`).
+- [x] Site guides (`0d2b567`): `keep-step-data`, `environment-and-secrets`, `test-a-step`,
+      `debug-a-run`, `quickstart`, `ai-agents`. Steps now log one `Config:` line, so every
+      `Raw config` / `Resolved config` example changed.
+- [x] Orchestrator docs (`0e3f0415`): `objects/station`, `api/endpoints/factory/poll`,
+      `step-data-flow`, `factory-architecture`, `station-run-cli`, glossary.
+      (`complete` and `work-record` had nothing.) Its P0 WIP
+      `stop-env-templates-leaking-secrets.md` is marked fixed in code, pending deploy.
+- [x] factory-template: nothing to change. factory-actual (`6aba569`, `1947e6b`),
+      factory-srga (`5271bfa`), factory-alex (`58e2809`), factory-alex-mac (`f89c79d`): docs and
+      comments.
+- [x] Skills (`92ba929`): `migrate-worker-to-factory/name-map.md` maps each removed feature.
+- [x] Deleted the finished `../config-based-step-discovery.md` WIP.
+- [x] Workspace grep comes back clean outside history (WIPs, changelogs, decisions) and these
+      kept on purpose: the landing page's frozen `/landing/v2` example log (`Raw config`; a
+      landing-page-designer change if wanted) and local `.claude/settings.local.json`.
+- Not done, out of scope: the orchestrator's architecture notes still describe the old items
+  model (`item_id` on work records, in `station-run-*.md`, `trigger-types.md`,
+  `debugging-executions.md`, `troubleshooting.md`, `testing-patterns.md`). A separate cleanup.
 
 ### Phase 5: Release and checkpoint ❌
 - [ ] Deploy the orchestrator. Release lib-factory as a breaking version. `/bump-dependents`.
+- [ ] Skills `name-map.md` line 3 names lib-factory 0.1.0 as the target; set the released version.
+- [ ] Delete the orchestrator's `stop-env-templates-leaking-secrets.md` WIP once deployed.
 - [ ] Restart every factory session; one run per live line moves workpieces.
 - [ ] Decision record (including why `attachFile` stays); delete this WIP.
 
