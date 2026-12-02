@@ -71,8 +71,9 @@ export default defineStation({
 
 ## Second-order impacts
 
-- **Two batch sizes.** Stage 3 left the move's `take` and the station's `batch_size`. With
-  the lib owning the loop they can become one; settle it here.
+- **One batch size.** Stage 3 drops the conveyor's batch (it moves everything) and makes every
+  station cap its own batch. With the lib owning the loop, the station's `batch_size` becomes a
+  lib-owned key with a default, so a station can't take all of `input/` by mistake.
 - **Concurrency default** changes behaviour for stations that ran serially. Default to 1
   unless set.
 - **Report text changes** for every per-workpiece station; reviewers of run reports will see it.
