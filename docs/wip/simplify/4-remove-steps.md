@@ -176,7 +176,7 @@ step outputs through `temp/<slug>.json` goes.
       `X-Exclude-Steps`, the `step_slug` argument and `steps[0].config` reads were dead there.
       A station file with `steps` is refused, naming `migrate-to-stations.js`. This is phase
       5's lib part, done early.
-- [ ] Alex publishes lib-factory 0.42.0.
+- [x] Alex publishes lib-factory 0.42.0.
 - [ ] Per factory: run it, push the station files, commit, restart, run each line-head once.
   - [x] template (`ff62a12`): both stations run locally.
   - [x] actual (`1fa4e54`): TA0, TA1, TU0, TU1 complete.
@@ -184,9 +184,11 @@ step outputs through `temp/<slug>.json` goes.
   - [x] tech (`c47da8f`, no remote): TD2, TF0 complete.
   - [x] srga (`249e81b`): DP-CT0, DP-HV0, MI-CT0, MI-HV0 complete. MI-CT0 failed 2 of 2
         attachment uploads to the documents app (504, "Request failed"): in `MI-CT0/failed/`.
-  - [ ] chisel, vrudhijain, alex-mac: run it, on 0.42.0.
-  - [ ] Move template, actual, alex, tech and srga to 0.42.0 (alex: drop TC0's literal slug
-        argument to `attachDocument`).
+  - [x] chisel (`2a608b4`): BK-BF0, BK-DI0, BK-BR0 (dry run) complete; BK-DI0 is
+        intake-watched again.
+  - [x] vrudhijain (`9a2bfd0`): BK-DI0, BK-EM0, BK-EM1 complete.
+  - [x] template, actual, alex, tech, srga on 0.42.0; TA0, SI0, TF0, DP-CT0 complete after.
+  - [ ] alex-mac (runs on the Mac): run it there, push, restart, run a line-head.
 
 ### Phase 5: Contract ❌
 - [x] lib: done in 0.42.0 (phase 4).
