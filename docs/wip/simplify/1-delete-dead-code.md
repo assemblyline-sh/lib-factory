@@ -112,13 +112,18 @@ tab. Only templating *from* it goes here; storing it goes in stage 4.
 - [x] Ran TD1, TF1 and TF2 once with empty bins (no GitHub side effects): all completed, and
       each step's config arrived without `workspace_dir`.
 
-### Phase 3: Delete ❌
-- [ ] lib: `template-renderer.js` and the lib `templates/` dir, `initTemplates` call,
-      `clearTemp`, `config-resolver.js` and its call in `define-step.js`, `getStepHandler`,
-      the exports listed in phase 1, and their tests.
-- [ ] orchestrator: `resolveConfig` templating in `poll`, `item_id`, stale model comment,
-      "process" names in jobs and mocks.
-- [ ] al-orc: any client method for the removed endpoints.
+### Phase 3: Delete ✅
+- [x] lib (`b88899e`): `template-renderer.js`, `config-resolver.js` and their calls in
+      `startFactory`, `createHandler` and `runStepLocally`; `clearTemp`; `getStepHandler`; the
+      exports listed in phase 1. Steps log their config once (`Config:`). The fixture step B1
+      reads `FIXTURE_SUFFIX` in code, so the tests still cover `.env` loading. 115 tests pass.
+      (There was no lib `templates/` dir.)
+- [x] orchestrator (`f3172946`): `src/utils/templates/` and its test; `poll` sends the stored
+      config. `item_id` was only in the run route's doc comment. Fixed the `Stations.steps`
+      comment; "process" names were in `checkScheduledStations` (now `stationsChecked`,
+      `stationsQueued`; nothing reads them) and the story mocks (`stationsData.js`,
+      `stationData.js`). 528 tests, typecheck and lint pass.
+- [x] al-orc: no client code for anything removed; no change.
 
 ### Phase 4: Docs and tools ❌
 - [ ] lib-factory README, CLAUDE.md, and `docs/architecture/` (delete `two-layer-templates.md`
