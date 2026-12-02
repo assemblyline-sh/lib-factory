@@ -130,10 +130,18 @@ step outputs through `temp/<slug>.json` goes.
 ### Phase 1: Decide ✅
 - [x] Settle the decisions above.
 
-### Phase 2: Merge the multi-step stations ❌
-- [ ] chisel `BK-BR0`, `BK-OD0`, `BK-LS1`; vrudhijain `BK-OD0`, `BK-LS1`: one step each, in
-      today's model (flat config, one report); run each once. After this every station has
-      exactly one step.
+### Phase 2: Merge the multi-step stations 🚧
+- [x] chisel `BK-BR0`, `BK-OD0`, `BK-LS1`; vrudhijain `BK-OD0`, `BK-LS1`: one step each, in
+      today's model (chisel `fab5513`, vrudhijain `6eaf83d`). The earlier parts are functions
+      in `src/utils/` (`bank/read-books.js`, `bank/propose.js`, `ops-dashboard/read-books.js`,
+      `ops-dashboard/build-widgets.js`, `ledger/sync-accounts.js`); the last part is the step.
+      BK-LS1's account summary now passes in memory; BK-BR0's unused propose report is gone.
+      Pushed by id, both sessions restarted. Every station has exactly one step.
+- [x] Dry runs (`--set dry_run=true`): BK-BR0 and both BK-LS1 complete with the right reports.
+- [ ] BK-OD0 (both orgs) fails in its read part, as the old `BK-OD0_01_read_zoho` has since
+      2026-12-01: Zoho now refuses a general-ledger range over 10 years, and the "all time"
+      read asks for `2000-01-01` on. chisel's BK-LS0 (`from_date` default `2000-01-01`) fails
+      the same way. Once fixed, run BK-OD0 once to check the merged build and publish parts.
 
 ### Phase 3: Expand ❌
 - [ ] orchestrator: accept and store `config` alongside `steps`; run a station with `config`
