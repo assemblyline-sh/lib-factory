@@ -1,6 +1,6 @@
 # Simplify 3: The conveyor becomes a station field
 
-## Status: IN PROGRESS (decided; phase 1b next)
+## Status: IN PROGRESS (phase 2 next)
 ## Priority: P2: removes the conveyor step from 61 stations and makes stage 4 a rename
 ## Bet: assembly-line-public
 
@@ -168,14 +168,17 @@ how work moves. They go to a separate WIP, done later: the orchestrator's
 - [x] The graph view and `dependencies`: out of scope, moved to the orchestrator's
       `docs/wip/line-visualisation.md`.
 
-### Phase 1b: Every station caps its batch ❌
+### Phase 1b: Every station caps its batch ✅
 Lands before phase 3: once the conveyor moves everything, these stations would take all of
 `input/` in one run.
-- [ ] TF1, TF2, TD1, TD2 (factory-tech), BL1, BL2 (factory-alex-mac), EX1 (factory-template):
-      `listWorkpieces(...).slice(0, config.batch_size)`, default = today's conveyor batch
-      (1, 1, 3, 10, 10, 10, 10). Tests; restart; run each once.
-- [ ] Method `batches` page: state the rule outright (every station caps its batch, in config
-      or code; none takes all of `input/`).
+- [x] TF1, TF2, TD1, TD2 (factory-tech `f0a641b`), BL1, BL2 (factory-alex-mac `b0733af`), EX1
+      (factory-template `e05ecc7`): `listWorkpieces(...).slice(0, config.batch_size)`,
+      default = today's conveyor batch (1, 1, 3, 10, 10, 10, 10). BL2 ("newest snapshot
+      wins") takes its batch oldest first, as its conveyor fed it. Tests pass (alex-mac's one
+      failure, `openrouter-whisper`, predates this). factory-tech restarted; one run of each
+      of TD1, TD2, TF1, TF2 completed. alex-mac runs on the Mac: pull and restart there.
+- [x] Method `batches` page states the rule; the `process-workpieces` and
+      `run-command-line-tools` guide examples take a batch (assemblyline.sh `3640e30`).
 
 ### Phase 2: Expand (nothing changes for a station with a move step) ❌
 - [ ] **Orchestrator:** a `conveyor` JSONB column (`npm run db:migrate`), accepted by station
