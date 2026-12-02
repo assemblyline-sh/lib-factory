@@ -5,7 +5,6 @@
  */
 
 import { validateEnv } from './validate-env.js';
-import { initTemplates } from './utils/template-renderer.js';
 import { buildUserAgent } from './utils/build-user-agent.js';
 import { cleanupOrphanedDoing } from './utils/workpiece-station.js';
 import { orchestratorUrl } from './utils/orchestrator-url.js';
@@ -239,15 +238,10 @@ async function executeTask(task, get_handler) {
  * Start a factory session: the polling loop that runs this factory's steps
  * @param {object} options
  * @param {function} options.getHandler - Function to resolve slug to handler
- * @param {string} options.callerUrl - import.meta.url from the factory's entry point (for template resolution)
+ * @param {string} options.callerUrl - import.meta.url from the factory's entry point (for the user-agent)
  */
 export async function startFactory({ getHandler, callerUrl }) {
   validateEnv();
-
-  // Initialize templates directory for renderTemplate()
-  if (callerUrl) {
-    initTemplates(callerUrl);
-  }
 
   // Build user agent string once at startup
   factory_user_agent = buildUserAgent({ callerUrl });

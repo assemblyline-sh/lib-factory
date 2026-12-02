@@ -9,18 +9,16 @@
  * orchestrator. Both halves of that rule live in this file.
  *
  * Outputs chain through `temp/`: each run writes `temp/<slug>.json`, and the next run
- * reads every `temp/*.json` as `work_record.step_outputs`, so a later step can use
- * `{{earlier_slug.field}}` in its config.
+ * reads every `temp/*.json` as `work_record.step_outputs`, as the orchestrator passes
+ * a station's earlier outputs.
  *
  * The step itself runs for real: an API call or a write to another system happens.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathToFileURL } from 'node:url';
 import { discoverSteps } from './discover-steps.js';
 import { createHandler } from './define-step.js';
-import { initTemplates } from './utils/template-renderer.js';
 import moveFilesStep from './steps/move_files.js';
 
 const LOCAL_PREFIX = 'local-';
@@ -73,7 +71,7 @@ export function loadStepOutputs(temp_dir) {
  *
  * @param {object} args
  * @param {string} args.slug
- * @param {object} args.config - Raw step config; the handler resolves its templates
+ * @param {object} args.config - Step config, validated by the step's inputSchema
  * @param {Object<string, any>} args.step_outputs
  * @param {number} [args.now]
  * @returns {import('./index.js').Task}
@@ -124,9 +122,6 @@ export async function runStepLocally({ slug, config = {}, root = process.cwd(), 
   const registry = steps ?? (await discoverFactorySteps(root));
   const step = registry[slug];
   if (!step) throw new Error(`Unknown step: ${slug}`);
-
-  // Templates resolve from the factory's src/templates first, then lib-factory's.
-  initTemplates(pathToFileURL(path.join(root, 'src', 'index.js')).href);
 
   const temp_dir = path.join(root, 'temp');
   fs.mkdirSync(temp_dir, { recursive: true });

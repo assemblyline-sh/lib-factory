@@ -81,7 +81,7 @@ export async function main(argv, root = process.cwd()) {
     if (!fs.existsSync(path.join(root, 'src', 'steps'))) {
       throw new CliError(`No src/steps/ in ${root}. Run this from a factory repo's root.`);
     }
-    // Step code and {{env.X}} templates read the factory's .env, as `npm run start` does.
+    // Step code reads the factory's .env, as `npm run start` does.
     dotenv.config({ path: path.join(root, '.env') });
 
     if (resource === 'steps' && action === 'list') {

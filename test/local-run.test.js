@@ -111,11 +111,11 @@ describe('runStepLocally', () => {
     assert.equal(fetch_calls, 0);
   });
 
-  it("chains outputs: a later step's config reads an earlier step's output and the env", async () => {
+  it("passes earlier steps' outputs as step_outputs; step code reads the env", async () => {
     await runStepLocally({ slug: 'A1_01_greet', config: { name: 'acme' }, root });
     const { output, task } = await runStepLocally({
       slug: 'B1_01_shout',
-      config: { text: '{{A1_01_greet.greeting}}', suffix: '{{env.FIXTURE_SUFFIX}}' },
+      config: { text: 'hello, acme' },
       root,
     });
     assert.equal(output.shouted, 'HELLO, ACME!');

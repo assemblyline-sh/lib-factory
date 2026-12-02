@@ -72,7 +72,7 @@ describe('factory steps list', () => {
 });
 
 describe('factory steps run', () => {
-  it('runs with a scenario, then chains into a station config that reads .env', () => {
+  it('runs with a scenario, then with a station config, loading the factory .env', () => {
     const first = factory(['steps', 'run', 'A1_01_greet', '--scenario', 'world']);
     assert.equal(first.code, 0, first.stderr);
     assert.match(first.stdout, /Config: scenario: world/);

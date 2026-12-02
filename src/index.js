@@ -21,10 +21,9 @@
 
 // Factory session
 export { startFactory } from './factory.js';
-export { validateEnv } from './validate-env.js';
 
 // Step definition
-export { defineStep, isStepDefinition, getStepHandler, createHandler } from './define-step.js';
+export { defineStep, createHandler } from './define-step.js';
 
 // Step discovery
 export { discoverSteps, createGetHandler } from './discover-steps.js';
@@ -35,27 +34,19 @@ export {
   attachFile,
   attachReport,
   attachWorkpieces,
-  clearTemp,
 } from './orchestrator.js';
 
 // Template rendering
-export { renderTemplate, initTemplates } from './utils/template-renderer.js';
 export { renderLocal } from './renderLocal.js';
 
-// Config resolution
-export { resolveConfig } from './utils/config-resolver.js';
-
-// Local step runs (`factory steps run`)
-export { runStepLocally, isLocalRun } from './local-run.js';
-
 // Factory repo path conventions
-export { bin, workRecordDir, workRecordFile } from './factoryPaths.js';
+export { bin, workRecordFile } from './factoryPaths.js';
 
 // File utilities
-export { moveWorkpieces, listWorkpieces, isWorkpieceDir } from './files.js';
+export { listWorkpieces } from './files.js';
 
 // Workpiece-mode step helpers (5-bin doing-bin contract)
-export { processWorkpiece, cleanupOrphanedDoing } from './utils/workpiece-station.js';
+export { processWorkpiece } from './utils/workpiece-station.js';
 export { logEvent } from './utils/workpiece-log.js';
 
 // General step-authoring helpers
@@ -69,5 +60,4 @@ export { default as moveFilesStep } from './steps/move_files.js';
 // Stations.watch_enabled): bin-watch for conveyors, intake watch for
 // line-heads. startBinWatcher() starts both.
 export { startBinWatcher } from './bin-watcher.js';
-export { startIntakeWatcher } from './intake-watcher.js';
 

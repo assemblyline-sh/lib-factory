@@ -22,8 +22,8 @@ function workRecordDir(work_record_id) {
 
 /**
  * Write content to local temp folder.
- * Written in all environments (needed by CLI-based LLM steps).
- * Cleaned up after process completion in production (see clearTemp).
+ * Written in all environments (needed by CLI-based LLM steps). The factory removes old
+ * work record folders; the lib doesn't.
  */
 function writeToLocalTemp(work_record_id, filename, content) {
   try {
@@ -34,24 +34,6 @@ function writeToLocalTemp(work_record_id, filename, content) {
     console.log(`[Factory] Wrote ${filepath}`);
   } catch (err) {
     console.error('[Factory] Failed to write local file:', err.message);
-  }
-}
-
-/**
- * Clear temp folder for a work record.
- * Skipped in dev mode so files remain for inspection.
- */
-export function clearTemp(work_record_id) {
-  if (is_dev) {
-    console.log(`[Factory] Dev: skipping temp cleanup for ${work_record_id}`);
-    return;
-  }
-  try {
-    const dir = workRecordDir(work_record_id);
-    fs.rmSync(dir, { recursive: true, force: true });
-    console.log(`[Factory] Cleared temp: ${dir}`);
-  } catch (err) {
-    console.error('[Factory] Failed to clear temp:', err.message);
   }
 }
 

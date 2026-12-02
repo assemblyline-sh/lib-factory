@@ -1,6 +1,5 @@
 // @ts-check
 
-import { resolveConfig } from './utils/config-resolver.js';
 
 /**
  * @fileoverview
@@ -103,18 +102,12 @@ export function createHandler(definition) {
   return async function handler(task) {
     const { step, work_record, step_queue_id, org_id } = task;
     const raw_config = step.config || {};
-    const step_outputs = work_record?.step_outputs || {};
-
-    // --- Template resolution ---
-    // Resolves {{env.VAR}} and {{step/slug.field}} before validation
-    console.log(`[${slug}] Raw config:`, JSON.stringify(raw_config));
-    const resolved_config = resolveConfig(raw_config, step_outputs);
-    console.log(`[${slug}] Resolved config:`, JSON.stringify(resolved_config));
+    console.log(`[${slug}] Config:`, JSON.stringify(raw_config));
 
     // --- Input validation ---
-    let config = resolved_config;
+    let config = raw_config;
     if (inputSchema) {
-      const result = inputSchema.safeParse(resolved_config);
+      const result = inputSchema.safeParse(raw_config);
       if (!result.success) {
         const errors = result.error.issues
           .map((i) => `  - ${i.path.join('.')}: ${i.message}`)
@@ -150,28 +143,4 @@ export function createHandler(definition) {
 
     return output;
   };
-}
-
-/**
- * Get a handler function for a step slug.
- *
- * @param {Object<string, StepDefinition<any, any>>} steps - Step registry
- * @param {string} slug - Step slug to look up
- * @returns {((task: import('./index.js').Task) => Promise<any>) | null}
- */
-export function getStepHandler(steps, slug) {
-  const step = steps[slug];
-
-  if (!step) {
-    return null;
-  }
-
-  if (!isStepDefinition(step)) {
-    throw new Error(
-      `Step "${slug}" must be a StepDefinition created with defineStep(). ` +
-        `Plain function handlers are no longer supported.`
-    );
-  }
-
-  return createHandler(step);
 }
