@@ -19,7 +19,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { discoverSteps } from './discover-steps.js';
 import { createHandler } from './define-step.js';
-import moveFilesStep from './steps/move_files.js';
 
 const LOCAL_PREFIX = 'local-';
 
@@ -86,8 +85,7 @@ export function buildLocalTask({ slug, config, step_outputs, now = Date.now() })
 }
 
 /**
- * The factory's steps, from `<root>/src/steps`, plus lib-factory's shared
- * `lib-factory:move_files` (which every factory registers in its `src/index.js`).
+ * The factory's steps, from `<root>/src/steps`.
  *
  * @param {string} root - Factory repo root
  * @returns {Promise<Object<string, import('./define-step.js').StepDefinition<any, any> & { _file?: string }>>}
@@ -97,8 +95,7 @@ export async function discoverFactorySteps(root) {
   if (!fs.existsSync(steps_dir)) {
     throw new Error(`No steps folder at ${steps_dir}. Run this from a factory repo's root.`);
   }
-  const steps = await discoverSteps(steps_dir);
-  return { ...steps, [moveFilesStep.slug]: moveFilesStep };
+  return discoverSteps(steps_dir);
 }
 
 /**

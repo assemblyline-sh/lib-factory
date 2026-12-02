@@ -6,7 +6,7 @@ import os from 'node:os';
 
 let tmp_dir;
 
-// Mock factoryPaths so bin() resolves to our tmp dir (same pattern as move_files_step.test.js)
+// Mock factoryPaths so bin() resolves to our tmp dir (same pattern as conveyor.test.js)
 mock.module('../src/factoryPaths.js', {
   namedExports: {
     bin: (station, type) => {
@@ -108,7 +108,7 @@ describe('binHasWorkpieces', () => {
 });
 
 describe('checkAndTrigger', () => {
-  const watched = [{ station: 'CAR1', station_id: 'maaopXWtoU7I', source_station: 'CAR0', source_bin: 'output' }];
+  const watched = [{ station: 'CAR1', station_id: 'maaopXWtoU7I' }];
 
   beforeEach(() => {
     tmp_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bin-watcher-'));
@@ -122,9 +122,8 @@ describe('checkAndTrigger', () => {
     fs.rmSync(tmp_dir, { recursive: true, force: true });
   });
 
-  it("triggers when the station's own input bin already has a backlog (upstream not even checked)", async () => {
+  it("triggers when the station's input bin has a workpiece", async () => {
     mkdir_workpiece('stations/CAR1/input/car-30');
-    fs.mkdirSync(path.join(tmp_dir, 'stations/CAR0/output'), { recursive: true });
 
     await checkAndTrigger(watched);
 
@@ -134,18 +133,9 @@ describe('checkAndTrigger', () => {
     assert.equal(triggerStationRunCalls[0][0], 'maaopXWtoU7I');
   });
 
-  it("triggers when the station's own input is empty but upstream has new work", async () => {
+  it("does not trigger when the station's input is empty, whatever waits upstream", async () => {
     fs.mkdirSync(path.join(tmp_dir, 'stations/CAR1/input'), { recursive: true });
     mkdir_workpiece('stations/CAR0/output/car-31');
-
-    await checkAndTrigger(watched);
-
-    assert.equal(triggerStationRunCalls.length, 1);
-  });
-
-  it('does not trigger when both own input and the upstream bin are empty', async () => {
-    fs.mkdirSync(path.join(tmp_dir, 'stations/CAR1/input'), { recursive: true });
-    fs.mkdirSync(path.join(tmp_dir, 'stations/CAR0/output'), { recursive: true });
 
     await checkAndTrigger(watched);
 
@@ -162,22 +152,10 @@ describe('checkAndTrigger', () => {
     assert.equal(triggerStationRunCalls.length, 0);
   });
 
-  it('triggers a conveyor station on its own input only (no source to check)', async () => {
-    mkdir_workpiece('stations/EM1/input/em-1');
-
-    await checkAndTrigger([{ station: 'EM1', station_id: 'em1id', source_station: null, source_bin: null }]);
-    assert.deepEqual(triggerStationRunCalls.map((c) => c[0]), ['em1id']);
-
-    triggerStationRunCalls.length = 0;
-    fs.rmSync(path.join(tmp_dir, 'stations/EM1/input/em-1'), { recursive: true });
-    await checkAndTrigger([{ station: 'EM1', station_id: 'em1id', source_station: null, source_bin: null }]);
-    assert.deepEqual(triggerStationRunCalls, []);
-  });
-
   it('logs and continues past a failing station instead of throwing', async () => {
     const multi_watched = [
-      { station: 'CAR1', station_id: 'maaopXWtoU7I', source_station: 'CAR0', source_bin: 'output' },
-      { station: 'M1', station_id: 'm1StationId', source_station: 'M0', source_bin: 'output' },
+      { station: 'CAR1', station_id: 'maaopXWtoU7I' },
+      { station: 'M1', station_id: 'm1StationId' },
     ];
     mkdir_workpiece('stations/CAR1/input/car-30');
     mkdir_workpiece('stations/M1/input/mus-1');

@@ -55,13 +55,13 @@ describe('factory --version / --help', () => {
 });
 
 describe('factory steps list', () => {
-  it("lists the factory's steps and move_files", () => {
+  it("lists the factory's steps", () => {
     const { code, stdout } = factory(['steps', 'list']);
     assert.equal(code, 0);
     assert.match(stdout, /A1_01_greet\s+A1__greet\s+A1_01_greet\.js/);
     assert.match(stdout, /B1_01_shout/);
-    assert.match(stdout, /lib-factory:move_files/);
-    assert.match(stdout, /Total: 3 steps/);
+    assert.doesNotMatch(stdout, /move_files/);
+    assert.match(stdout, /Total: 2 steps/);
   });
 
   it('refuses outside a factory repo', () => {

@@ -1,8 +1,8 @@
 /**
  * Bin-watch station triggering: replaces blind cron polling for downstream
  * conveyor stations with a factory-local loop that triggers a run only when
- * there's actual work — either the station's own `input` bin already has a
- * backlog, or its upstream station's bin has something new to pull in.
+ * the station's own `input` bin has work. The conveyor (conveyor.js) fills
+ * `input/` from the bins the station's `conveyor.from` names.
  *
  * Runs concurrently with startFactory()'s own poll loop — both are
  * cooperative async loops in the same process; startBinWatcher() resolves
@@ -20,9 +20,8 @@ const DEFAULT_INTERVAL_MS = 10_000;
 
 /**
  * True when the given station's bin has at least one workpiece in it — the
- * same test the `move_files` conveyor uses to pick what it moves (see
- * files.js's listWorkpieces), so the watcher never triggers a run on
- * something the conveyor would leave behind.
+ * same test the conveyor uses to pick what it moves (files.js's
+ * listWorkpieces).
  *
  * @param {string} station
  * @param {string} binName
@@ -33,30 +32,18 @@ export async function binHasWorkpieces(station, binName) {
 }
 
 /**
- * Check each watched station and trigger a run when it has work and no run
- * is already in flight for that station. "Has work" means either of:
- *
- *   - the station's OWN `input` bin already has unprocessed workpieces —
- *     e.g. left over from a prior run whose move_files step pulled in more
- *     than the processing step's own batch_size got through. Checking only
- *     the upstream bin misses this: once upstream drains, the watcher would
- *     otherwise never fire again even with a real backlog sitting in the
- *     station's own input.
- *   - its upstream station's bin (`source_station`/`source_bin`) is
- *     non-empty, meaning a run's move_files step0 would pull in new work.
+ * Check each watched station and trigger a run when its `input` bin holds a
+ * workpiece and no run is already in flight for that station. A run takes at
+ * most its batch, so a backlog triggers the next run once this one is done.
  *
  * Errors on one station never block the rest — logged and skipped.
  *
  * @param {import('./utils/watched-stations.js').WatchedStation[]} watched
  */
 export async function checkAndTrigger(watched) {
-  for (const { station, station_id, source_station, source_bin } of watched) {
+  for (const { station, station_id } of watched) {
     try {
-      const has_own_backlog = await binHasWorkpieces(station, 'input');
-      // A station with a conveyor has no source here: the conveyor fills its input/.
-      const has_upstream_work =
-        has_own_backlog || !source_station || !source_bin ? false : await binHasWorkpieces(source_station, source_bin);
-      if (!has_own_backlog && !has_upstream_work) continue;
+      if (!(await binHasWorkpieces(station, 'input'))) continue;
 
       // Must check/trigger by station_id, not the short_code in `station` —
       // see the WatchedStation typedef in watched-stations.js for why.

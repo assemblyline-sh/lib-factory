@@ -53,9 +53,6 @@ export { logEvent } from './utils/workpiece-log.js';
 export { pooled } from './utils/pooled.js';
 export { stripFrontmatter, countWords } from './utils/markdown.js';
 
-// Shared step definitions
-export { default as moveFilesStep } from './steps/move_files.js';
-
 // Watch-triggered stations (event-driven alternative/addition to cron — see
 // Stations.watch_enabled): bin-watch for conveyors, intake watch for
 // line-heads. startBinWatcher() starts both.

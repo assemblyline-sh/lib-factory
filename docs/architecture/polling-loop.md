@@ -19,7 +19,8 @@ expire.
 Two tasks of one station's step would pick up the same workpieces from its input bin. So
 each poll sends `X-Exclude-Steps` with the slugs running now, and the orchestrator doesn't
 hand out another task of those steps. The key is the step slug, so stations that share a
-slug (every conveyor uses `lib-factory:move_files`) take turns.
+slug take turns. (Moving work between stations is not a step: the conveyor runs in the
+session, see `conveyor.js`.)
 
 Steps share one Node process. A step that does long synchronous work (`execFileSync`, a
 `readdirSync` walk) holds up the other steps while it runs; one that awaits does not.

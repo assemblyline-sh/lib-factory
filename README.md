@@ -45,14 +45,30 @@ Path conventions are relative to `process.cwd()` (the factory repo root):
 | `discoverSteps(dir)` | Auto-discover step modules in a directory |
 | `createGetHandler(definitions)` | Build a `getHandler` from a definitions map |
 
-### Station Triggering
+### Conveyor and Station Triggering
 
-Start alongside `startFactory()`. Each watcher triggers a `watch_enabled` station (from the
-factory's local `.orchestrator/` files) when it has work and no run in flight.
+A station names the bins it takes work from in its station file:
 
-| Function | Description |
-|---|---|
-| `startBinWatcher()` | Every 10 s: trigger conveyor stations whose `input` or upstream `source_bin` holds a workpiece, and line-heads whose step 0 `watch_path` (an inbox folder or file) is non-empty. Warns at boot about stations nothing triggers |
+```json
+{ "short_code": "EM2", "conveyor": { "from": "EM1/output/transaction" }, "steps": [...] }
+{ "short_code": "JB1", "conveyor": { "from": ["JB0a/output", "JB0b/output"] }, "steps": [...] }
+```
+
+Start `startBinWatcher()` alongside `startFactory()`. It reads the factory's local
+`.orchestrator/` files for this session's location and runs:
+
+- **the conveyor**, every 2 s: each finished workpiece in a `from` bin moves into the
+  station's `input/`, with no work record and no batch size. A workpiece changed in the last
+  5 s waits; one that fails to move is logged on itself and the rest move; each move appends
+  a `conveyed` line, with `from`, to its `log.jsonl`. Disabled and archived stations get
+  nothing.
+- **the triggers**, every 10 s, for `watch_enabled` stations with no run in flight: a
+  station with a conveyor starts when its `input/` holds a workpiece; a line-head starts
+  when its step 0 `watch_path` (an inbox folder or file) is non-empty.
+
+It warns at boot about stations nothing triggers, and refuses to start while a station file
+still has a `lib-factory:move_files` step (removed in 0.40: move its `source_bin` into
+`conveyor.from`).
 
 ### Orchestrator Integration
 
@@ -82,29 +98,21 @@ factory's local `.orchestrator/` files) when it has work and no run in flight.
 |---|---|
 | `listWorkpieces(bin_dir)` | The workpiece folders in a bin (each holds a `pointer.json`) |
 | `processWorkpiece({ station, workpiece_id, work_record_id, body })` | 5-bin doing-bin contract helper for workpiece-mode steps |
-| `logEvent(wp, station, work_record_id, event)` | Append a `{ts, station, wr, event}` line to `{wp}/log.jsonl` |
+| `logEvent(wp, station, work_record_id, event, details?)` | Append a `{ts, station, wr, event, ...details}` line to `{wp}/log.jsonl` |
 | `pooled(items, concurrency, fn)` | Run an async function over items with bounded concurrency |
 | `stripFrontmatter(markdown)` | Strip YAML frontmatter |
 | `countWords(text)` | Word count helper |
-
-### Bundled Steps
-
-| Slug | Export | Description |
-|---|---|---|
-| `lib-factory:move_files` | `moveFilesStep` | Conveyor: move workpieces between bins (supports a `moves` array) |
 
 ## Usage
 
 ```javascript
 import 'dotenv/config';
-import { startFactory, startBinWatcher, discoverSteps, createGetHandler, moveFilesStep } from '@assemblyline/lib-factory';
+import { startFactory, startBinWatcher, discoverSteps, createGetHandler } from '@assemblyline/lib-factory';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 
-// discoverSteps takes a path string. Register the bundled conveyor too, or every
-// station that starts with lib-factory:move_files fails with "Unknown slug".
-const discovered = await discoverSteps(join(dirname(fileURLToPath(import.meta.url)), 'steps'));
-const steps = { ...discovered, [moveFilesStep.slug]: moveFilesStep };
+// discoverSteps takes a path string.
+const steps = await discoverSteps(join(dirname(fileURLToPath(import.meta.url)), 'steps'));
 
 startFactory({ getHandler: createGetHandler(steps), callerUrl: import.meta.url });
 startBinWatcher();

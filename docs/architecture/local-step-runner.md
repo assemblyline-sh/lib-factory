@@ -38,7 +38,7 @@ without calling the Orchestrator. Both halves of the rule are in `src/local-run.
 - `step_outputs` are every `temp/*.json` (except `*.config.json`); the output is written to
   `temp/<slug>.json`. Running steps in order chains them.
 - `.env` is loaded from the factory root before the steps are imported.
-- The registry is the factory's `src/steps` plus `lib-factory:move_files`.
+- The registry is the factory's `src/steps`.
 
 ## Related Notes
 

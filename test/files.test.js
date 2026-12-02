@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { moveWorkpieces, listWorkpieces, isWorkpieceDir } from '../src/files.js';
+import { moveWorkpiece, listWorkpieces, isWorkpieceDir } from '../src/files.js';
 
 let tmp_dir;
 
 beforeEach(() => {
-  tmp_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'movefiles-'));
+  tmp_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'files-'));
 });
 
 afterEach(() => {
@@ -35,12 +35,9 @@ function read(rel_path) {
   return fs.readFileSync(path.join(tmp_dir, rel_path), 'utf8');
 }
 
-function move(extra = {}) {
-  return moveWorkpieces({
-    source_dir: path.join(tmp_dir, 'src'),
-    target_dir: path.join(tmp_dir, 'dst'),
-    ...extra,
-  });
+function move(id) {
+  fs.mkdirSync(path.join(tmp_dir, 'dst'), { recursive: true });
+  moveWorkpiece(path.join(tmp_dir, 'src', id), path.join(tmp_dir, 'dst', id));
 }
 
 // ── isWorkpieceDir / listWorkpieces ──────────────────────────
@@ -73,35 +70,18 @@ describe('listWorkpieces', () => {
   });
 });
 
-// ── moveWorkpieces ───────────────────────────────────────────
+// ── moveWorkpiece ────────────────────────────────────────────
 
-describe('moveWorkpieces', () => {
-  it('moves workpieces with their contents', () => {
+describe('moveWorkpiece', () => {
+  it('moves a workpiece with its contents', () => {
     mkworkpiece('src/wp-a');
     mkfile('src/wp-a/_pages/p1.pdf', 'pdf1');
-    mkworkpiece('src/wp-b');
 
-    const result = move();
+    move('wp-a');
 
-    assert.equal(result.moved_count, 2);
-    assert.deepEqual(result.entries, ['wp-a', 'wp-b']);
     assert.equal(read('dst/wp-a/_pages/p1.pdf'), 'pdf1');
-    assert.ok(exists('dst/wp-b/pointer.json'));
+    assert.ok(exists('dst/wp-a/pointer.json'));
     assert.ok(!exists('src/wp-a'));
-  });
-
-  it('leaves loose files, sub-bins and folders without a pointer behind', () => {
-    mkworkpiece('src/wp-a');
-    mkfile('src/stray.pdf');
-    mkfile('src/no-pointer/file.txt');
-    mkworkpiece('src/sub-bin/wp-b');
-
-    const result = move();
-
-    assert.deepEqual(result.entries, ['wp-a']);
-    assert.ok(exists('src/stray.pdf'));
-    assert.ok(exists('src/no-pointer/file.txt'));
-    assert.ok(exists('src/sub-bin/wp-b/pointer.json'));
   });
 
   it('merges into a workpiece that already exists in the target', () => {
@@ -111,31 +91,11 @@ describe('moveWorkpieces', () => {
     mkfile('src/wp/_pages/p1.pdf', 'pdf1');
     mkfile('src/wp/sub2/c.txt', 'c');
 
-    const result = move();
+    move('wp');
 
-    assert.equal(result.moved_count, 1);
     assert.equal(read('dst/wp/_pages/p1.txt'), 'text1');
     assert.equal(read('dst/wp/_pages/p1.pdf'), 'pdf1');
     assert.equal(read('dst/wp/sub2/c.txt'), 'c');
     assert.ok(!exists('src/wp'));
-  });
-
-  it('respects batch_size', () => {
-    mkworkpiece('src/a');
-    mkworkpiece('src/b');
-    mkworkpiece('src/c');
-
-    const result = move({ batch_size: 2 });
-
-    assert.equal(result.moved_count, 2);
-    assert.equal(result.total_available, 3);
-    assert.ok(exists('src/c'));
-  });
-
-  it('returns an empty result for a missing or empty source', () => {
-    assert.deepEqual(move(), { moved_count: 0, total_available: 0, entries: [] });
-    fs.mkdirSync(path.join(tmp_dir, 'src'));
-    assert.deepEqual(move(), { moved_count: 0, total_available: 0, entries: [] });
-    assert.ok(!exists('dst'));
   });
 });

@@ -6,16 +6,12 @@ Factory repos don't keep a registry: `discoverSteps()` walks `src/steps/` once a
 
 ```javascript
 import 'dotenv/config';
-import { startFactory, startBinWatcher, discoverSteps, createGetHandler, moveFilesStep } from '@assemblyline/lib-factory';
+import { startFactory, startBinWatcher, discoverSteps, createGetHandler } from '@assemblyline/lib-factory';
 import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 
 const steps_dir = join(dirname(fileURLToPath(import.meta.url)), 'steps');
-const discovered = await discoverSteps(steps_dir);
-const steps = {
-  ...discovered,
-  [moveFilesStep.slug]: moveFilesStep,   // bundled steps live in this package, not in src/steps/
-};
+const steps = await discoverSteps(steps_dir);
 
 startFactory({ getHandler: createGetHandler(steps), callerUrl: import.meta.url });
 startBinWatcher();
@@ -37,9 +33,8 @@ Every `.js` file under it, in any subfolder, is imported:
 | Slug already registered | Throws: the session doesn't start |
 | Otherwise | `steps[slug] = definition`, with `_file` set to the path relative to `steps_dir` |
 
-It ends with `[Factory] Discovered N steps from M files`. The bundled conveyor,
-`lib-factory:move_files`, is outside `src/steps/`, so the factory adds `moveFilesStep` by hand;
-without it every conveyor step fails as an unknown slug.
+It ends with `[Factory] Discovered N steps from M files`. Every step a station runs lives in
+the factory's `src/steps/`: the lib bundles none (the conveyor is a station field, not a step).
 
 ## `createGetHandler(steps)`
 

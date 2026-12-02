@@ -2,9 +2,9 @@
  * Workpiece movement between station bins.
  *
  * A workpiece is a non-dot directory carrying a `pointer.json`. Bins move
- * whole workpieces, never loose files: the conveyor (`move_files`) and the
- * bin-watcher both use isWorkpieceDir(), so the watcher only triggers on
- * what the conveyor will actually move.
+ * whole workpieces, never loose files: the conveyor and the bin-watcher both
+ * use listWorkpieces(), so the watcher only triggers on what the conveyor
+ * moves.
  */
 
 import fs from 'node:fs';
@@ -67,31 +67,4 @@ export function moveWorkpiece(src, dst) {
   } else {
     fs.renameSync(src, dst);
   }
-}
-
-/**
- * Move workpieces from source_dir to target_dir, oldest name first. A
- * workpiece whose name already exists in target_dir is merged into it.
- *
- * @param {object} options
- * @param {string} options.source_dir - Absolute path to the source bin
- * @param {string} options.target_dir - Absolute path to the target bin
- * @param {number} [options.batch_size=100] - Max workpieces to move per call
- * @returns {{ moved_count: number, total_available: number, entries: string[] }}
- */
-export function moveWorkpieces({ source_dir, target_dir, batch_size = 100 } = {}) {
-  const all_entries = listWorkpieces(source_dir);
-  if (all_entries.length === 0) {
-    return { moved_count: 0, total_available: 0, entries: [] };
-  }
-
-  const batch = all_entries.slice(0, batch_size);
-
-  fs.mkdirSync(target_dir, { recursive: true });
-
-  for (const entry of batch) {
-    moveWorkpiece(path.join(source_dir, entry), path.join(target_dir, entry));
-  }
-
-  return { moved_count: batch.length, total_available: all_entries.length, entries: batch };
 }

@@ -84,9 +84,9 @@ describe('outputFilename and loadStepOutputs', () => {
 });
 
 describe('discoverFactorySteps', () => {
-  it("finds the factory's steps and lib-factory's move_files", async () => {
+  it("finds the factory's steps", async () => {
     const steps = await discoverFactorySteps(root);
-    assert.deepEqual(Object.keys(steps).sort(), ['A1_01_greet', 'B1_01_shout', 'lib-factory:move_files']);
+    assert.deepEqual(Object.keys(steps).sort(), ['A1_01_greet', 'B1_01_shout']);
   });
 
   it('throws outside a factory repo', async () => {

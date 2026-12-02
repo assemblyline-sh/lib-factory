@@ -58,22 +58,20 @@ describe('resolveWatchedStations', () => {
     fs.rmSync(tmp_dir, { recursive: true, force: true });
   });
 
-  it('derives source_station/source_bin for a watch_enabled station at this location', async () => {
+  it('watches a watch_enabled conveyor station at this location', async () => {
     writeStationFile('CAR1__capture_listing.json', {
       id: 'maaopXWtoU7I',
       short_code: 'CAR1',
       line: 'CAR',
       watch_enabled: true,
-      steps: [
-        { slug: 'lib-factory:move_files', config: { source_bin: 'CAR0/output' } },
-        { slug: 'CAR1_01_capture_listing', config: {} },
-      ],
+      conveyor: { from: 'CAR0/output' },
+      steps: [{ slug: 'CAR1_01_capture_listing', config: {} }],
     });
 
     const watched = await resolveWatchedStations();
 
     assert.deepEqual(watched, [
-      { station: 'CAR1', station_id: 'maaopXWtoU7I', source_station: 'CAR0', source_bin: 'output' },
+      { station: 'CAR1', station_id: 'maaopXWtoU7I' },
     ]);
   });
 
@@ -83,7 +81,8 @@ describe('resolveWatchedStations', () => {
       short_code: 'AV1',
       line: 'AV',
       watch_enabled: false,
-      steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'AV0/output' } }],
+      conveyor: { from: 'AV0/output' },
+      steps: [],
     });
     writeStationFile('M0__discover_urls.json', {
       id: 'm0id',
@@ -103,7 +102,8 @@ describe('resolveWatchedStations', () => {
       short_code: 'VM2',
       line: 'VM',
       watch_enabled: true,
-      steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'VM0/output' } }],
+      conveyor: { from: 'VM0/output' },
+      steps: [],
     });
 
     const watched = await resolveWatchedStations();
@@ -111,28 +111,13 @@ describe('resolveWatchedStations', () => {
     assert.deepEqual(watched, []);
   });
 
-  it('preserves a nested bin path (e.g. a human-approval-gated conveyor)', async () => {
-    writeStationFile('BK-SR2__apply_approved_period.json', {
-      id: 'I7ikKYcDo7XH',
-      short_code: 'BK-SR2',
-      line: 'BK-SR',
-      watch_enabled: true,
-      steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'BK-SR1/output/approved' } }],
-    });
-
-    const watched = await resolveWatchedStations();
-
-    assert.deepEqual(watched, [
-      { station: 'BK-SR2', station_id: 'I7ikKYcDo7XH', source_station: 'BK-SR1', source_bin: 'output/approved' },
-    ]);
-  });
-
   it('throws when a watch_enabled station has no id (not pushed live yet)', async () => {
     writeStationFile('CAR1__capture_listing.json', {
       short_code: 'CAR1',
       line: 'CAR',
       watch_enabled: true,
-      steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'CAR0/output' } }],
+      conveyor: { from: 'CAR0/output' },
+      steps: [],
     });
 
     await assert.rejects(() => resolveWatchedStations(), /has no id — push it live first/);
@@ -145,7 +130,8 @@ describe('resolveWatchedStations', () => {
       short_code: 'CAR1',
       line: 'CAR',
       watch_enabled: true,
-      steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'CAR0/output' } }],
+      conveyor: { from: 'CAR0/output' },
+      steps: [],
     });
 
     await assert.rejects(() => resolveWatchedStations(), /lines pull --all/);
@@ -156,7 +142,8 @@ describe('resolveWatchedStations', () => {
       id: 'maaopXWtoU7I',
       short_code: 'CAR1',
       watch_enabled: true,
-      steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'CAR0/output' } }],
+      conveyor: { from: 'CAR0/output' },
+      steps: [],
     });
 
     await assert.rejects(() => resolveWatchedStations(), /has no line/);
@@ -168,13 +155,14 @@ describe('resolveWatchedStations', () => {
       short_code: 'ZZ1',
       line: 'ZZ',
       watch_enabled: true,
-      steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'ZZ0/output' } }],
+      conveyor: { from: 'ZZ0/output' },
+      steps: [],
     });
 
     assert.deepEqual(await resolveWatchedStations(), []);
   });
 
-  it('throws when a watch_enabled station has neither a conveyor, a move_files step0 nor a watch_path', async () => {
+  it('throws when a watch_enabled station has neither a conveyor nor a watch_path', async () => {
     writeStationFile('CAR1__capture_listing.json', {
       id: 'maaopXWtoU7I',
       short_code: 'CAR1',
@@ -185,7 +173,7 @@ describe('resolveWatchedStations', () => {
 
     await assert.rejects(
       () => resolveWatchedStations(),
-      /neither a conveyor, a move_files step0 with source_bin, nor a step0 watch_path/,
+      /neither a conveyor nor a step0 watch_path/,
     );
   });
 
@@ -253,7 +241,8 @@ describe('resolveIntakeWatchedStations', () => {
       short_code: 'CAR1',
       line: 'CAR',
       watch_enabled: true,
-      steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'CAR0/output' } }],
+      conveyor: { from: 'CAR0/output' },
+      steps: [],
     });
     writeStationFile('M0__discover_urls.json', {
       id: 'm0id',
@@ -309,7 +298,8 @@ describe('findUntriggeredStations', () => {
       line: 'BK-SR',
       is_enabled: true,
       schedule_enabled: false,
-      steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'BK-SR0/output' } }],
+      conveyor: { from: 'BK-SR0/output' },
+      steps: [],
     });
 
     const unwatched = await findUntriggeredStations();
@@ -323,7 +313,8 @@ describe('findUntriggeredStations', () => {
       short_code: 'M1',
       line: 'M',
       schedule_enabled: true,
-      steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'M0/output' } }],
+      conveyor: { from: 'M0/output' },
+      steps: [],
     });
 
     assert.deepEqual(await findUntriggeredStations(), []);
@@ -336,7 +327,8 @@ describe('findUntriggeredStations', () => {
       line: 'CAR',
       schedule_enabled: false,
       watch_enabled: true,
-      steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'CAR0/output' } }],
+      conveyor: { from: 'CAR0/output' },
+      steps: [],
     });
 
     assert.deepEqual(await findUntriggeredStations(), []);
@@ -355,13 +347,14 @@ describe('findUntriggeredStations', () => {
       short_code: 'CAR1',
       line: 'CAR',
       watch_enabled: true,
-      steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'CAR0/output' } }],
+      conveyor: { from: 'CAR0/output' },
+      steps: [],
     });
 
     assert.deepEqual(await findUntriggeredStations(), ['CAR0']);
   });
 
-  it('finds the line-head through a moves array too', async () => {
+  it('finds the line-head through a list of from bins too', async () => {
     writeStationFile('M0__discover_urls.json', {
       id: 'm0id',
       short_code: 'M0',
@@ -373,7 +366,8 @@ describe('findUntriggeredStations', () => {
       short_code: 'M1',
       line: 'M',
       schedule_enabled: true,
-      steps: [{ slug: 'lib-factory:move_files', config: { moves: [{ source_bin: 'M0/output', target_bin: 'M1/input' }] } }],
+      conveyor: { from: ['M0/output'] },
+      steps: [],
     });
 
     assert.deepEqual(await findUntriggeredStations(), ['M0']);
@@ -391,7 +385,7 @@ describe('findUntriggeredStations', () => {
     assert.deepEqual(await findUntriggeredStations(), []);
   });
 
-  it('does not flag a line-head with a cron (no move_files step0)', async () => {
+  it('does not flag a line-head with a cron', async () => {
     writeStationFile('CAR0__discover_urls.json', {
       id: 'car0id',
       short_code: 'CAR0',
@@ -410,7 +404,8 @@ describe('findUntriggeredStations', () => {
       line: 'AV',
       is_enabled: false,
       schedule_enabled: false,
-      steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'AV0/output' } }],
+      conveyor: { from: 'AV0/output' },
+      steps: [],
     });
     writeStationFile('SV1__fetch_and_check.json', {
       id: 'sv1id',
@@ -418,7 +413,8 @@ describe('findUntriggeredStations', () => {
       line: 'SV',
       archived_at: '2026-01-01T00:00:00.000Z',
       schedule_enabled: false,
-      steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'SV0/output' } }],
+      conveyor: { from: 'SV0/output' },
+      steps: [],
     });
 
     assert.deepEqual(await findUntriggeredStations(), []);
@@ -430,7 +426,8 @@ describe('findUntriggeredStations', () => {
       short_code: 'VM2',
       line: 'VM',
       schedule_enabled: false,
-      steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'VM0/output' } }],
+      conveyor: { from: 'VM0/output' },
+      steps: [],
     });
 
     assert.deepEqual(await findUntriggeredStations(), []);
@@ -486,19 +483,19 @@ describe('stations with a conveyor', () => {
     });
 
     assert.deepEqual(await resolveWatchedStations(), [
-      { station: 'CAR1', station_id: 'car1', source_station: null, source_bin: null },
+      { station: 'CAR1', station_id: 'car1' },
     ]);
     assert.deepEqual(await resolveIntakeWatchedStations(), []);
   });
 
-  it('refuses a station with both a conveyor and a move_files step 0', async () => {
+  it('refuses a station that still has a move_files step, naming the fix', async () => {
     writeStationFile('CAR1__capture_listing.json', {
-      id: 'car1', short_code: 'CAR1', line: 'CAR', watch_enabled: true, conveyor: { from: 'CAR0/output' },
+      id: 'car1', short_code: 'CAR1', line: 'CAR', watch_enabled: true,
       steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'CAR0/output', target_bin: 'CAR1/input' } }],
     });
 
-    await assert.rejects(resolveConveyorStations(), /both a conveyor and a lib-factory:move_files step 0/);
-    await assert.rejects(resolveWatchedStations(), /both a conveyor and a lib-factory:move_files step 0/);
+    await assert.rejects(resolveConveyorStations(), /lib-factory:move_files step, which lib-factory 0.40 removed.*conveyor/);
+    await assert.rejects(resolveWatchedStations(), /lib-factory:move_files step, which lib-factory 0.40 removed/);
   });
 
   it('findUntriggeredStations flags an untriggered conveyor station and the line-head it pulls from', async () => {

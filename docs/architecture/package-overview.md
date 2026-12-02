@@ -16,7 +16,7 @@ generation.
 ## Usage
 
 ```javascript
-const steps = { ...(await discoverSteps(steps_dir)), [moveFilesStep.slug]: moveFilesStep };
+const steps = await discoverSteps(steps_dir);
 startFactory({ getHandler: createGetHandler(steps), callerUrl: import.meta.url });
 startBinWatcher();
 ```

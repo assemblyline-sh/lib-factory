@@ -20,8 +20,9 @@ Guidance for Claude Code when working with this package.
 - **Template rendering** — `renderLocal`: an EJS template next to the step
 - **Bins and workpieces** — station bin paths, the 5-bin doing-bin contract, workpiece
   movement, `log.jsonl`
-- **Watchers** — bin watcher (conveyors) and intake watcher (line-heads)
-- **Shared steps** — `move_files` (namespaced as `lib-factory:*`)
+- **Conveyor** — moves workpieces into a station's `input/` from the bins its
+  `conveyor.from` names, every 2 s, in the factory session
+- **Watchers** — bin watcher (conveyor stations, on `input/`) and intake watcher (line-heads)
 
 ### Related Repositories
 
@@ -55,11 +56,10 @@ src/
 ├── local-run.js              # runStepLocally, isLocalRun — `local-` ids skip the orchestrator
 ├── renderLocal.js            # Co-located EJS template rendering
 ├── factoryPaths.js           # bin(), workRecordDir(), workRecordFile()
-├── files.js                  # moveWorkpieces(), listWorkpieces(), isWorkpieceDir()
-├── bin-watcher.js            # startBinWatcher — triggers watch_enabled conveyors
+├── files.js                  # moveWorkpiece(), listWorkpieces(), isWorkpieceDir()
+├── conveyor.js               # conveyOnce, startConveyor — conveyor.from into input/
+├── bin-watcher.js            # startBinWatcher — starts the conveyor, triggers watch_enabled stations
 ├── intake-watcher.js         # startIntakeWatcher — triggers watch_enabled line-heads
-├── steps/
-│   └── move_files.js         # lib-factory:move_files shared step
 └── utils/
     ├── orchestrator-files.js # Readers for .orchestrator/ stations and lines
     ├── watched-stations.js   # Stations this session's location watches
