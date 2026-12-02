@@ -21,7 +21,7 @@
 export { startFactory } from './factory.js';
 
 // Station handlers: src/stations/<CODE>__<name>/station.js
-export { defineStation } from './define-station.js';
+export { defineStation, createStationHandler } from './define-station.js';
 export { discoverStations } from './discover-stations.js';
 
 // Step definition (until lib-factory simplify stage 4 contracts it)

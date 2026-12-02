@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.1] - 2026-12-03
+
+### Added
+- `createStationHandler(definition)` is exported, for tests that run a station with a config
+  (as `createHandler` does for a step).
+
 ## [0.41.0] - 2026-12-03
 
 ### Added
