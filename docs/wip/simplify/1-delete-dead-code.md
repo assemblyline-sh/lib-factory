@@ -99,19 +99,18 @@ tab. Only templating *from* it goes here; storing it goes in stage 4.
     leave the README's API table; the architecture notes that describe them stay.
   - Kept: `attachFile` (see above); `createHandler` (4 factory tests use it).
 - [x] Check production for stations whose config contains `{{`: none in the `alex`,
-      `fob-devops`, `chisel` and `srga` orgs (85 stations, archived included). The tech ops
-      org (factory-tech) has no `al-orc` profile here; its station files, pulled from that org
-      in `c3e436c`, hold the only three, which phase 2 moves.
+      `fob-devops`, `chisel` and `srga` orgs (85 stations, archived included); the tech ops
+      org held factory-tech's three, which phase 2 moved. The Ather org waits for
+      [ae-lp-factories.md](ae-lp-factories.md).
 
-### Phase 2: Migrate the only user 🔄
+### Phase 2: Migrate the only user ✅
 - [x] factory-tech (`add7c1d`): `syncClone` reads `TECH_WORKSPACE_DIR` and throws if unset;
       TD1, TF1 and TF2 drop `workspace_dir` from their schema and station file. Tests and
       typecheck pass; `syncClone` checked against the standards clone; session restarted.
-      The old config's extra `workspace_dir` is dropped by zod, so restart-before-push is safe.
-- [ ] `al-orc stations push` the three files. Needs an `al-orc` profile for the tech ops org
-      (`al-orc login`); none is configured on alex-linux-pc.
-- [ ] Run TD1, TF1 and TF2 once (or let their next watch-triggered runs do it) and check
-      each work record.
+- [x] Pushed with the new `tech-ops` profile. The tech ops org's 6 stations held exactly these
+      three placeholders; none remain.
+- [x] Ran TD1, TF1 and TF2 once with empty bins (no GitHub side effects): all completed, and
+      each step's config arrived without `workspace_dir`.
 
 ### Phase 3: Delete ❌
 - [ ] lib: `template-renderer.js` and the lib `templates/` dir, `initTemplates` call,
