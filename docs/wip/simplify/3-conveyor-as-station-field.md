@@ -262,13 +262,9 @@ Lands before phase 3: once the conveyor moves everything, these stations would t
       waits for Alex, as in phase 2).
 
 ### Phase 5: Docs and tools 🔄
-- [ ] **Gap this stage opened: a line no longer runs locally without an orchestrator.**
-      `factory steps run` used to run `lib-factory:move_files`; the conveyor now runs only in a
-      factory session. The home page says the reference implementation "runs lines on your
-      machine with no account" (`src/app/(site)/page.jsx:87`), and claim 19 is marked stale.
-      Proposal: `factory steps run --station X` first conveys into X's `input/` from its
-      `conveyor.from` (`conveyOnce` for that one station), logging `conveyed` as the session
-      does. Alex to decide.
+- [x] Gap this stage opened (a line no longer runs locally without an orchestrator, since
+      `factory steps run` no longer moves work): moved to stage 4, where the local run becomes
+      a station run that conveys first. No 0.40.1 (Alex, 2026-12-02: steps are going anyway).
 - [x] Workspace grep, 2026-12-02 21:15: left are the deliberate mentions (boot error,
       orchestrator refusal and docs, migration script, skills map, history), tests that use the
       slug as a plain string, WIPs, and frozen landing `v2` (not live). Fixed: control-room

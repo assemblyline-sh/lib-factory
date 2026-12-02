@@ -101,6 +101,14 @@ src/stations/EM1__classify_email/
 - **Supporting documents** lose `step_slug`; `attachDocument(work_record_id, title, content)`
   loses its slug argument across 6 factory files.
 - **`isLocalRun` and local runs** key on step slugs; switch to station codes.
+- **A local run conveys first (gap from stage 3).** Since lib 0.40 the conveyor runs only in a
+  factory session, so `factory steps run` runs each station but no longer moves work between
+  them, and a line doesn't run end to end without an orchestrator. The home page still says
+  the reference implementation "runs lines on your machine with no account"
+  (`apps/assemblyline.sh/src/app/(site)/page.jsx:87`; claim 19 in `docs/positioning/claims.md`
+  is marked stale). When the local run becomes a station run here, it first runs `conveyOnce`
+  for that one station (its `conveyor.from` into its `input/`, logging `conveyed` as the
+  session does), then the handler. Then re-check claim 19 and the template's EX walk-through.
 - **Tests in factories** that import step files by path all move.
 - **Watch and in-flight checks** are already per station; no change.
 
