@@ -31,8 +31,9 @@ without calling the Orchestrator. Both halves of the rule are in `src/local-run.
 
 ## Config and chaining
 
-- The config comes from a station file (`--station`), a scenario
-  (`.orchestrator/scenarios/<slug>/<name>.json`), nothing (`--empty`), or a picker.
+- The config comes from a station file (`--station`), nothing (`--empty`), or a picker of
+  the stations that run the step. Each `--set key=value` then replaces one top-level key,
+  its value read as JSON, else as text. `al-orc stations run --set` is spelt the same.
 - The config is passed as is, like a factory session does.
 - `step_outputs` are every `temp/*.json` (except `*.config.json`); the output is written to
   `temp/<slug>.json`. Running steps in order chains them.

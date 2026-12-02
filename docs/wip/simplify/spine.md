@@ -103,7 +103,7 @@ code first, because they make 7's move of station files into code smaller.
   `discoverSteps`. Close it in stage 1.
 - `../multi-step-workpiece.md`: superseded by stage 4, which removes multi-step stations
   instead of supporting them. Delete it when stage 4 lands.
-- `../local-step-runner.md`: only the site docs were left; stage 2 rewrites the same pages.
+- `../local-step-runner.md`: done in stage 2 and deleted.
   Finish or fold it into stage 2.
 - `../ai-sdk-adoption.md`: unrelated.
 

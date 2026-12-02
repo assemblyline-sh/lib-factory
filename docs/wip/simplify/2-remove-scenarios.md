@@ -91,12 +91,18 @@ does that.
       (`--set month=2026-10`) and srga's open `recheck` item.
 - Bumping and running one step per factory with `--set` needs the released lib: phase 5.
 
-### Phase 4: Docs and tools ❌
-- [ ] Site: `quickstart`, `guides/test-a-step`, `guides/factory-repo`, `guides/redo-work`, `ai-agents`.
-- [ ] lib-factory README, CLAUDE.md, `docs/architecture/local-step-runner.md`; close `../local-step-runner.md`.
-- [ ] factory-template CLAUDE.md; al-orc README.
-- [ ] skills: `migrate-worker-to-factory/name-map.md` and any other mention.
-- [ ] Grep `scenario` across the workspace: only unrelated hits remain.
+### Phase 4: Docs and tools ✅
+- [x] Site: `quickstart`, `guides/test-a-step`, `guides/factory-repo`, `guides/redo-work`,
+      `ai-agents`, and the homepage's run command. The quickstart now writes the `IN` line and
+      `IN1` station files and runs `--station IN1`; its later `push --all` registers them.
+- [x] lib-factory README, CLAUDE.md, `docs/architecture/local-step-runner.md`; closed and
+      deleted `../local-step-runner.md` (the site docs were its last item).
+- [x] factory-template CLAUDE.md (phase 3); al-orc README.
+- [x] skills: `migrate-worker-to-factory/name-map.md`.
+- [x] Grep `scenario` across the workspace: only unrelated hits remain (test helpers, the
+      orchestrator's Storybook commands, finished WIPs, al-factory (archived), and positioning
+      copy that means tests). Left for the marketer: claim 8 in
+      `apps/assemblyline.sh/docs/positioning/claims.md` quotes `--scenario <name>`.
 
 ### Phase 5: Release and checkpoint ❌
 - [ ] Release lib-factory and al-orc; `/bump-dependents`; restart sessions.

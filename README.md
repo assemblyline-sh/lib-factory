@@ -136,13 +136,14 @@ and it always matches the lib-factory version the repo pins. Run it from the fac
 ```bash
 npx factory steps list
 npx factory steps run EX1_01_count_words --station EX1        # the step's config in that station
-npx factory steps run EX1_01_count_words --scenario short     # .orchestrator/scenarios/<slug>/short.json
+npx factory steps run EX1_01_count_words --station EX1 --set dry_run=true   # change a key for this run
 npx factory steps run EX1_01_count_words --empty              # no config
-npx factory steps run EX1_01_count_words                      # choose from a list
+npx factory steps run EX1_01_count_words                      # choose a station from a list
 npx factory stations update-step-metadata                     # copy step names into station files
 ```
 
-The step really runs: anything it calls or writes happens. It gets a task shaped like the
+`--set key=value` can be repeated; the value is read as JSON (`true`, `2`, `"x"`) and
+otherwise kept as text. The step really runs: anything it calls or writes happens. It gets a task shaped like the
 Orchestrator's, with `local-` ids, so `attachDocument`, `attachReport` and the other attach
 calls write to `temp/work_records/local-wr-…/` and never call the Orchestrator. The output is
 saved to `temp/<slug>.json`, and the next local run reads every `temp/*.json` as

@@ -61,7 +61,7 @@ src/
 ├── steps/
 │   └── move_files.js         # lib-factory:move_files shared step
 └── utils/
-    ├── orchestrator-files.js # Readers for .orchestrator/ stations, lines, scenarios
+    ├── orchestrator-files.js # Readers for .orchestrator/ stations and lines
     ├── watched-stations.js   # Stations this session's location watches
     ├── bin-watch-trigger.js  # In-flight check + station run trigger
     ├── workpiece-station.js  # processWorkpiece, cleanupOrphanedDoing
