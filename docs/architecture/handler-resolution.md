@@ -44,8 +44,8 @@ without it every conveyor step fails as an unknown slug.
 ## `createGetHandler(steps)`
 
 Returns `(slug) => handler | null`. For a known slug it returns `createHandler(definition)`:
-the definition's `execute` wrapped with config resolution, input and output schema
-validation, and the `[slug] Raw config:` / `[slug] Resolved config:` log lines.
+the definition's `execute` wrapped with input and output schema validation and the
+`[slug] Config:` log line.
 
 The polling loop calls `getHandler(task.step.slug)` for each task (`executeTask` in
 `src/factory.js`):
