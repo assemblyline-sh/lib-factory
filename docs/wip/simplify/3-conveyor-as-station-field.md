@@ -1,6 +1,6 @@
 # Simplify 3: The conveyor becomes a station field
 
-## Status: IN PROGRESS (phase 2 next)
+## Status: IN PROGRESS (phase 3 next)
 ## Priority: P2: removes the conveyor step from 61 stations and makes stage 4 a rename
 ## Bet: assembly-line-public
 
@@ -180,28 +180,32 @@ Lands before phase 3: once the conveyor moves everything, these stations would t
 - [x] Method `batches` page states the rule; the `process-workpieces` and
       `run-command-line-tools` guide examples take a batch (assemblyline.sh `3640e30`).
 
-### Phase 2: Expand (nothing changes for a station with a move step) ❌
-- [ ] **Orchestrator:** a `conveyor` JSONB column (`npm run db:migrate`), accepted by station
-      create and update, returned in `PUBLIC_FIELDS`; shape checked as
-      `{ from: string | string[] }`, each bin `<CODE>/output[/<sub>]`. Stored only. Deploy.
-- [ ] **al-orc:** push and pull carry `conveyor`; a pushed then pulled station keeps it.
-      Release if the code changes.
-- [ ] **lib, the conveyor** (`src/conveyor.js`, started by `startBinWatcher()`): every 2 s, for
-      each enabled station at this session's location with a `conveyor`, move every
-      workpiece from each `from` bin into its `input/`:
-  - one `rename` per workpiece, merging into an existing folder of the same id as today;
+### Phase 2: Expand (nothing changes for a station with a move step) ✅
+- [x] **Orchestrator:** a `conveyor` JSONB column (migration `2026-12-02-station-conveyor.sql`),
+      accepted by station create and update, returned in `PUBLIC_FIELDS`; shape checked by
+      `validateConveyor` as `{ from: string | string[] }`, each bin `<CODE>/output[/<sub>]`
+      (a sub-bin can't start with `.`). Stored only. Deployed.
+- [x] **al-orc 0.6.0:** push and pull carry `conveyor`; the file is the truth (a file without
+      one clears it). 0.5.0 was never published; 0.6.0 includes it.
+- [x] **lib 0.39.0, the conveyor** (`src/conveyor.js`, started by `startBinWatcher()`): every
+      2 s, for each enabled, unarchived station at this session's location with a `conveyor`,
+      move every workpiece from each `from` bin into its `input/`:
+  - one `rename` per workpiece (`moveWorkpiece` in `files.js`), merging into an existing folder;
   - skip one whose folder or any file in it changed in the last 5 s (settle guard);
-  - a workpiece that fails, or has vanished (`ENOENT`), is logged and skipped; the rest move;
-  - append `{ts, station, event: "conveyed", from}` to its `log.jsonl`.
-- [ ] **lib, triggering:** a `watch_enabled` conveyor station starts when its `input/` holds
-      a workpiece and nothing is in flight (the 10 s watcher). A station with a `move_files`
+  - a workpiece that fails is logged (`convey_failed` on its own `log.jsonl`) and skipped; one
+    that vanished (`ENOENT`) is skipped; the rest move;
+  - append `{ts, station, event: "conveyed", from}` to its `log.jsonl` (no `wr`).
+- [x] **lib, triggering:** a `watch_enabled` conveyor station starts when its `input/` holds a
+      workpiece and nothing is in flight (the 10 s watcher). A station with a `move_files`
       step 0 and no `conveyor` keeps today's behaviour. A station with both is a boot error.
-- [ ] **lib:** tests for a sub-bin, multi-source (JB1), a disabled station, the settle guard, a
-      failed and a vanished workpiece, a merge, and a cron station with a conveyor. Release
-      (minor: additive).
-- [ ] **al-control** (`utils/conveyors.js`, `lines show`, `workpieces clear`) and
-      **control-room** (`housekeeping.rs`): read `conveyor.from`, and step 0 while any
-      factory still has it. Release both.
+      The conveyor runs whatever triggers the station (cron or watch).
+- [x] **lib:** tests for a sub-bin, multi-source (JB1), loose files and dot-folders, a disabled
+      and an archived station, the settle guard, a failed and a vanished workpiece, a merge, a
+      station without `watch_enabled` (cron), the boot error, triggering on `input/`. 129 pass.
+- [x] **al-control 0.5.0** (`utils/conveyors.js`: `lines show`, `workpieces clear`) and
+      **control-room** (`housekeeping.rs`): read `conveyor.from` as well as step 0.
+      control-room's release waits for Alex (its `package.json` has work in progress); its
+      Rust test runs in CI only (no Rust toolchain on alex-linux-pc).
 
 ### Phase 3: Migrate every factory ❌
 - [ ] A script, per factory: each station's `lib-factory:move_files` step becomes
