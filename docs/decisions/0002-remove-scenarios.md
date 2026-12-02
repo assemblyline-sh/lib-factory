@@ -23,10 +23,11 @@
 - **A scenario was a second copy of a station's config.** It existed because a step's code
   and its config live apart, so a step run alone needed config from somewhere. The station
   file already is that somewhere.
-- **In practice scenarios flipped one or two keys.** Of the 27 files in chisel and
+- **In practice scenarios flipped one or two keys.** Of the 26 files in chisel and
   vrudhijain, every one changed at most two top-level keys (`dry_run`, `batch_size`,
-  `recheck`) or none; factory-alex's one was for a step that no longer exists. Copies went
-  stale: chisel's BK-DI5 scenarios carried a whole old copy of the account map.
+  `recheck`) or none; factory-alex's one was for a step that no longer exists. Some carried
+  a full copy of the station's config (chisel's BK-DI5 account map), which had to be kept in
+  step by hand.
 - **One less config source** for stages 4 (remove steps) and 7 (definitions in code) to
   migrate.
 - **`--set` over bare `--key=value`:** with bare flags any typo became an override sent to
