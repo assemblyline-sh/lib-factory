@@ -38,7 +38,7 @@ between them. Each cleanup has its own WIP; this file only sequences and links t
 |---|---|---|---|
 | 1 | Delete dead code ✅ (0.37.0) | [decision D1](../../decisions/0001-remove-unused-runtime-features.md) | Pure deletions, no behaviour change. Shrinks the surface every later stage has to touch. |
 | 2 | Remove scenarios ✅ (0.38.0) | [decision D2](../../decisions/0002-remove-scenarios.md) | Small and independent. Removes a config source that stages 4 and 7 would otherwise have to migrate. |
-| 3 | Conveyor becomes a station field | [3-conveyor-as-station-field.md](3-conveyor-as-station-field.md) | Takes `move_files` out of the `steps` array, so after it every station has exactly one real step, and stage 4 becomes a rename, not a merge. |
+| 3 | Conveyor becomes a station field ✅ (0.40.0) | [decision D3](../../decisions/0003-conveyor-as-station-field.md) | Takes `move_files` out of the `steps` array, so after it every station has exactly one real step, and stage 4 becomes a rename, not a merge. |
 | 4 | Remove steps | [4-remove-steps.md](4-remove-steps.md) | Needs 3. A station has one handler and one config. |
 | 5 | The lib runs the workpiece loop | [5-lib-runs-workpiece-loop.md](5-lib-runs-workpiece-loop.md) | After 4, so 57 files are rewritten once, in the station shape. |
 | 6 | The lib owns line-head intake | [6-lib-owns-intake.md](6-lib-owns-intake.md) | After 4 for the same reason (28 files). Independent of 5. |

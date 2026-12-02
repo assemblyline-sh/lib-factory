@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // @ts-check
 /**
- * One-off, for simplify stage 3 (docs/wip/simplify/3-conveyor-as-station-field.md); deleted
- * in its phase 4. Run from a factory repo's root:
+ * One-off, for simplify stage 3 (docs/decisions/0003-conveyor-as-station-field.md). Delete it
+ * once the Ather laptop's factories have run it (docs/wip/simplify/ae-lp-factories.md). Run
+ * from a factory repo's root:
  *
  *   node ~/ec2code/assemblyline/lib/lib-factory/scripts/migrate-conveyor.js [--dry-run]
  *
