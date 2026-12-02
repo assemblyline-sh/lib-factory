@@ -63,6 +63,10 @@ export default defineStation({
 
 ## Second-order impacts
 
+- **Seeding becomes atomic.** `ctx.seed` builds each workpiece under a dot name (`.em-123/`,
+  which `listWorkpieces` skips) and renames it into `output/` when `write` returns, so the
+  conveyor never sees a half-written folder. Stage 3's settle guard (skip a folder changed in
+  the last 5 s) covered this until now; keep it for folders copied in by hand.
 - **A one-way door: re-seeding.** If a migrated registry loses or misreads a key, the
   line-head seeds that item again. Old emails would be reclassified, Todoist tasks duplicated,
   statements re-uploaded.

@@ -7,7 +7,8 @@
 Replace the `lib-factory:move_files` step with a `conveyor` object on the station
 (`"conveyor": { "from": "EM0/output" }`). The lib moves workpieces from the `from` bins into
 the station's `input`, with no work record and no batch size, logging each move on the
-workpiece. When it moves is still open (decision 6). Part of [the spine](spine.md).
+workpiece. The session's bin watcher moves work as soon as it is ready, with no part for the
+orchestrator. Part of [the spine](spine.md).
 
 ---
 
@@ -99,22 +100,40 @@ place to build it, not because it needs what a step brings.
    would turn a rename into a copy (`EXDEV`). None is set up that way (checked: every factory's
    `temp/` is on `/`).
 
+6. **When a workpiece moves: as soon as it is ready, by the session alone.** As in a
+   factory, a part moves as soon as it's put down and there's room on the other side, and here
+   there's always room. The orchestrator plays no part in moving.
+   - **Scan only, every 2 s.** The session's bin watcher (every 10 s today) lists each `from`
+     bin and moves what's there. Rejected: file-system events (`fs.watch`), which drop or
+     merge events, differ between macOS and Linux and miss work that arrived while the session
+     was down; and a hand-off when the lib finishes a workpiece, which misses seeding,
+     `al-control workpieces requeue` and folders dropped by hand. Both would need the scan as a
+     backstop anyway.
+   - **A disabled station is closed.** The conveyor doesn't move into it; work waits in the
+     upstream `output/`, visibly not taken, and moves on the first scan after it's re-enabled.
+   - **Starting the station is unchanged:** when its `input/` has workpieces and nothing is in
+     flight, the session asks the orchestrator for a run. That one rule replaces "the source
+     bin has work" for conveyor stations, and JB1 can be watched.
+   - **The "Stations pull work" page** keeps one writer per bin and the route in the
+     consumer; "pulls when it runs" becomes "pulls as work arrives".
+7. **Only a finished workpiece moves (settle guard).** A line head writes a workpiece folder
+   file by file straight into its `output/` (EM0: folder, `pointer.json`, `body.md`,
+   `body.html`). A scan between two writes would move a half-written folder: the next station
+   gets it incomplete and the line head fails writing into a folder that's gone. Possible
+   today, more likely with a 2 s scan. So the conveyor skips a workpiece whose folder or any
+   file in it changed in the last few seconds (default 5 s), and takes it on a later scan.
+   This also covers a folder someone is copying in by hand. Folders `processWorkpiece` finishes
+   appear in one rename and are never held back. Stage 6 adds the full fix for seeding: build
+   the workpiece under a dot name (`.em-123/`, which `listWorkpieces` skips) and rename it
+   into place.
+
 ### Still open
 
-6. **When a workpiece moves**, discussed separately:
-   - *eager*: the session's bin watcher moves work as soon as it lands in a `from` bin (likely
-     skipping disabled stations); the station triggers on a non-empty `input/`; the
-     orchestrator plays no part in moving;
-   - *at run start*: the lib moves inside the station's first task, when the orchestrator
-     dispatches it; work waits in the upstream `output/` until then.
-
-   This also decides the trigger rule, what the "Stations pull work" page says about timing,
-   and whether the orchestrator needs `conveyor` in the task it hands out.
-7. **The Stations page graph view** (`StationDependencyGraph`, drawn from `dependencies`):
+8. **The Stations page graph view** (`StationDependencyGraph`, drawn from `dependencies`):
    redraw from `conveyor.from`, replace with a per-line flow, or delete. All edges are within
    a line.
-8. **`dependencies`**: worked out from `conveyor.from` (for the lines-page order) and dropped as
-   a stored field, as first proposed; confirm with 6 and 7.
+9. **`dependencies`**: worked out from `conveyor.from` (for the lines-page order) and dropped as
+   a stored field, as first proposed; confirm with 8.
 
 ## Second-order impacts
 
@@ -134,7 +153,8 @@ place to build it, not because it needs what a step brings.
 
 ### Phase 1: Decide 🔄
 - [x] Shape, no report, no batch, per-workpiece failure, bins on one disk (decisions 1–5).
-- [ ] When a workpiece moves (6), the graph view (7), `dependencies` (8).
+- [x] When a workpiece moves: scan every 2 s, skip disabled stations (6); settle guard (7).
+- [ ] The graph view (8), `dependencies` (9).
 - [ ] Rewrite phases 2–6 below to match: they still describe the first proposal (`from` and
       `take` as flat fields, the move inside the first step).
 
