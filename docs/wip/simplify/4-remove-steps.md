@@ -198,13 +198,16 @@ step outputs through `temp/<slug>.json` goes.
 
 ### Phase 5: Contract ❌
 - [x] lib: done in 0.42.0 (phase 4).
-- [ ] al-orc: `stations pull` keeps `steps` for a local file that has them; drop that once
-      every factory is migrated.
+- [x] al-orc 0.8.0 (`cc4d81c`): `stations pull` no longer keeps `steps`.
 - [ ] orchestrator: drop `steps`, `steps_snapshot`, `step_overrides` and `step_outputs`; drop
       step chaining, `X-Exclude-Steps` and `step_slug`; drop the step editor and the steps
       card, timeline and popover.
-- [ ] al-orc: `work-records show --steps`, `factory-sessions show` per-step outcomes.
-- [ ] Delete `../multi-step-workpiece.md`.
+- [x] al-orc 0.8.0: `work-records show --steps` is `--output`; `stations list`/`show` show
+      config; `factory-sessions show` groups by station (`step_slug` holds the code until
+      phase 6). Tagged; not yet published.
+- [x] al-control 0.6.1 (`2445a3a`): `lines show` drops its STEPS column. control-room had
+      nothing left to change.
+- [x] Delete `../multi-step-workpiece.md`.
 
 ### Phase 6: The work record replaces the step queue ❌
 - [ ] orchestrator: `claimed_at`, `retry_count` (and `location` if the claim needs it) on

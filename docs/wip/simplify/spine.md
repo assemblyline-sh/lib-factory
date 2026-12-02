@@ -102,7 +102,7 @@ code first, because they make 7's move of station files into code smaller.
 - `../config-based-step-discovery.md`: stale. Discovery shipped and every factory uses
   `discoverSteps`. Close it in stage 1.
 - `../multi-step-workpiece.md`: superseded by stage 4, which removes multi-step stations
-  instead of supporting them. Delete it when stage 4 lands.
+  instead of supporting them. Deleted in stage 4.
 - `../local-step-runner.md`: done in stage 2 and deleted.
   Finish or fold it into stage 2.
 - `../ai-sdk-adoption.md`: unrelated.
