@@ -148,10 +148,13 @@ tab. Only templating *from* it goes here; storing it goes in stage 4.
   model (`item_id` on work records, in `station-run-*.md`, `trigger-types.md`,
   `debugging-executions.md`, `troubleshooting.md`, `testing-patterns.md`). A separate cleanup.
 
-### Phase 5: Release and checkpoint ❌
-- [ ] Deploy the orchestrator. Release lib-factory as a breaking version. `/bump-dependents`.
+### Phase 5: Release and checkpoint 🔄
+- [x] Orchestrator deployed (CI and Deploy Main green for `0e3f0415`); a TD1 run on the old
+      lib completed against it.
+- [x] lib-factory 0.37.0 committed, tagged `v0.37.0` and pushed (`ac4df60`).
+- [ ] `npm publish` (needs `npm login` on alex-linux-pc), then `/bump-dependents`.
 - [ ] Skills `name-map.md` line 3 names lib-factory 0.1.0 as the target; set the released version.
-- [ ] Delete the orchestrator's `stop-env-templates-leaking-secrets.md` WIP once deployed.
+- [x] Deleted the orchestrator's `stop-env-templates-leaking-secrets.md` WIP (`c3c5793c`).
 - [ ] Restart every factory session; one run per live line moves workpieces.
 - [ ] Decision record (including why `attachFile` stays); delete this WIP.
 
