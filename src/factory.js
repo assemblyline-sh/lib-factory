@@ -8,6 +8,7 @@ import { validateEnv } from './validate-env.js';
 import { buildUserAgent } from './utils/build-user-agent.js';
 import { cleanupOrphanedDoing } from './utils/workpiece-station.js';
 import { orchestratorUrl } from './utils/orchestrator-url.js';
+import { createStationHandler } from './define-station.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -30,11 +31,11 @@ export function getSessionId() {
 
 /**
  * Poll the orchestrator for a task
- * @param {string[]} excluded_steps - Slugs of the steps this session is running now;
- *   the orchestrator does not hand out another task of these steps
+ * @param {{ codes: string[], slugs: string[] }} running - The stations this session is running
+ *   now, by code and by step slug; the orchestrator does not hand out another run of them
  * @returns {Promise<object|null>}
  */
-async function pollForTask(excluded_steps) {
+async function pollForTask(running) {
   const url = orchestratorUrl();
 
   const headers = {
@@ -49,8 +50,11 @@ async function pollForTask(excluded_steps) {
   if (session_id) {
     headers['X-Factory-Session'] = session_id;
   }
-  if (excluded_steps.length > 0) {
-    headers['X-Exclude-Steps'] = excluded_steps.join(',');
+  if (running.codes.length > 0) {
+    headers['X-Exclude-Stations'] = running.codes.join(',');
+  }
+  if (running.slugs.length > 0) {
+    headers['X-Exclude-Steps'] = running.slugs.join(',');
   }
 
   try {
@@ -205,21 +209,40 @@ async function reportDisconnect() {
 }
 
 /**
- * Execute a task
- * @param {object} task
- * @param {function} get_handler
+ * The handler for a task: the station's, by code, or (for a factory still on `defineStep`)
+ * the step's, by slug.
+ * @param {any} task
+ * @param {{ stations?: Record<string, any>, getHandler?: function }} handlers
+ * @returns {{ handler: function | null, label: string }}
  */
-async function executeTask(task, get_handler) {
-  const { step_queue_id, step, work_record } = task;
+function resolveHandler(task, { stations, getHandler }) {
+  const code = task.station?.code;
+  if (stations && code && stations[code]) {
+    return { handler: createStationHandler(stations[code]), label: code };
+  }
+  const slug = task.step?.slug;
+  if (getHandler && slug) {
+    return { handler: getHandler(slug), label: slug };
+  }
+  return { handler: null, label: code || slug || 'unknown' };
+}
+
+/**
+ * Execute a task
+ * @param {any} task
+ * @param {{ stations?: Record<string, any>, getHandler?: function }} handlers
+ */
+async function executeTask(task, handlers) {
+  const { step_queue_id, work_record } = task;
 
   console.log(`--- wr:${work_record.id} start`);
 
-  const handler = get_handler(step.slug);
+  const { handler, label } = resolveHandler(task, handlers);
 
   if (!handler) {
-    console.error(`[Factory] wr:${work_record.id} No handler for slug: ${step.slug}`);
+    console.error(`[Factory] wr:${work_record.id} No handler for station: ${label}`);
     console.log(`--- wr:${work_record.id} failed`);
-    await reportFailed(step_queue_id, `Unknown slug: ${step.slug}`, false);
+    await reportFailed(step_queue_id, `Unknown station: ${label}`, false);
     return;
   }
 
@@ -228,19 +251,22 @@ async function executeTask(task, get_handler) {
     console.log(`--- wr:${work_record.id} done`);
     await reportComplete(step_queue_id, output);
   } catch (error) {
-    console.error(`[Factory] wr:${work_record.id} [${step.slug}] error: ${error.message}`);
+    console.error(`[Factory] wr:${work_record.id} [${label}] error: ${error.message}`);
     console.log(`--- wr:${work_record.id} failed`);
     await reportFailed(step_queue_id, error.message, true);
   }
 }
 
 /**
- * Start a factory session: the polling loop that runs this factory's steps
+ * Start a factory session: the polling loop that runs this factory's stations
  * @param {object} options
- * @param {function} options.getHandler - Function to resolve slug to handler
+ * @param {Record<string, any>} [options.stations] - Station handlers by code, from `discoverStations()`
+ * @param {function} [options.getHandler] - Step handler by slug (`createGetHandler()`), for a
+ *   factory still on `defineStep`
  * @param {string} options.callerUrl - import.meta.url from the factory's entry point (for the user-agent)
  */
-export async function startFactory({ getHandler, callerUrl }) {
+export async function startFactory({ stations, getHandler, callerUrl }) {
+  if (!stations && !getHandler) throw new Error('startFactory: pass stations (from discoverStations)');
   validateEnv();
 
   // Build user agent string once at startup
@@ -265,11 +291,19 @@ export async function startFactory({ getHandler, callerUrl }) {
     for (const o of orphans) console.log(`[Factory]   - ${o}`);
   }
 
-  // Tasks running now, by step slug. Each poll sends the slugs as exclusions, so
-  // steps run side by side but no step runs twice at once: two tasks of one
-  // station's step would pick up the same workpieces from its input bin.
-  /** @type {Map<string, string>} step slug → step_queue_id */
+  // Runs in progress, by step_queue_id. Each poll sends their station codes (and step
+  // slugs, for a run handed out before the orchestrator sent codes) as exclusions, so
+  // stations run side by side but no station runs twice at once: two runs of one station
+  // would pick up the same workpieces from its input bin.
+  /** @type {Map<string, { code?: string, slug?: string }>} */
   const running_tasks = new Map();
+  const running = () => {
+    const all = [...running_tasks.values()];
+    return {
+      codes: all.map((r) => r.code).filter((v) => typeof v === 'string'),
+      slugs: all.map((r) => r.slug).filter((v) => typeof v === 'string'),
+    };
+  };
 
   // Handle graceful shutdown. Announce departure so the orchestrator can free
   // this location immediately rather than waiting out the 5-minute expiry —
@@ -287,7 +321,7 @@ export async function startFactory({ getHandler, callerUrl }) {
   process.on('SIGINT', () => { void shutdown('SIGINT'); });
 
   while (true) {
-    const task = await pollForTask([...running_tasks.keys()]);
+    const task = await pollForTask(running());
 
     // Session closed by the orchestrator — stop. Exit 0 so a process manager
     // restarts us cleanly; we then register a fresh session.
@@ -307,12 +341,11 @@ export async function startFactory({ getHandler, callerUrl }) {
       process.exit(1);
     }
 
-    // Start the task without waiting for it, and keep polling: other stations'
-    // steps run while this one does.
+    // Start the task without waiting for it, and keep polling: other stations run while
+    // this one does.
     if (task) {
-      const slug = task.step.slug;
-      running_tasks.set(slug, task.step_queue_id);
-      executeTask(task, getHandler).finally(() => running_tasks.delete(slug));
+      running_tasks.set(task.step_queue_id, { code: task.station?.code ?? undefined, slug: task.step?.slug });
+      executeTask(task, { stations, getHandler }).finally(() => running_tasks.delete(task.step_queue_id));
     }
 
     await sleep(poll_interval);

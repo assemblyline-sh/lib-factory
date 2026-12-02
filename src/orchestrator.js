@@ -40,7 +40,8 @@ function writeToLocalTemp(work_record_id, filename, content) {
  * @param {string} work_record_id
  * @param {string} title
  * @param {string} content
- * @param {string} step_slug
+ * @param {string} [step_slug] - Not needed: the title says what the document is. Accepted
+ *   until lib-factory simplify stage 4 removes it.
  */
 export async function attachDocument(work_record_id, title, content, step_slug) {
   // Write to local temp (just use title as filename)
@@ -85,7 +86,7 @@ export async function attachDocument(work_record_id, title, content, step_slug) 
  * @param {string} work_record_id
  * @param {string} title - Display title
  * @param {string} filepath - Path to the file on disk
- * @param {string} step_slug
+ * @param {string} [step_slug] - Not needed; accepted until lib-factory simplify stage 4 removes it.
  */
 export async function attachFile(work_record_id, title, filepath, step_slug) {
   // Copy to local temp (always, for dev inspection)

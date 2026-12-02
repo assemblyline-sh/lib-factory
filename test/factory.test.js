@@ -32,11 +32,13 @@ const until = async (/** @type {() => boolean} */ check, ms = 2000) => {
 };
 
 /**
- * @param {Array<{ id: string, slug: string }>} steps - pending steps, oldest first
+ * @param {Array<{ id: string, slug: string, code?: string, config?: object }>} steps - pending
+ *   runs, oldest first. A run with a `code` is handed out with `station: { code, config }`,
+ *   as the orchestrator does since simplify stage 4.
  */
 function startFakeOrchestrator(steps) {
   const queue = steps.map((s) => ({ ...s, status: 'pending' }));
-  /** @type {Array<{ path: string, exclude: string|null, body?: any }>} */
+  /** @type {Array<{ path: string, exclude: string|null, exclude_stations: string|null, body?: any }>} */
   const requests = [];
   let close_session = false;
 
@@ -46,7 +48,8 @@ function startFakeOrchestrator(steps) {
     req.on('end', () => {
       const body = raw ? JSON.parse(raw) : undefined;
       const exclude = /** @type {string|undefined} */ (req.headers['x-exclude-steps']) ?? null;
-      requests.push({ path: req.url || '', exclude, body });
+      const exclude_stations = /** @type {string|undefined} */ (req.headers['x-exclude-stations']) ?? null;
+      requests.push({ path: req.url || '', exclude, exclude_stations, body });
       const send = (/** @type {any} */ obj) => {
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify(obj));
@@ -55,13 +58,15 @@ function startFakeOrchestrator(steps) {
       if (req.url === '/api/factory/poll') {
         if (close_session) return send({ task: null, session_id: null, session_closed: true });
         const excluded = exclude ? exclude.split(',') : [];
-        const next = queue.find((s) => s.status === 'pending' && !excluded.includes(s.slug));
+        const excluded_codes = exclude_stations ? exclude_stations.split(',') : [];
+        const next = queue.find((s) => s.status === 'pending' && !excluded.includes(s.slug) && !(s.code && excluded_codes.includes(s.code)));
         if (!next) return send({ task: null, session_id: 'sess_1' });
         next.status = 'claimed';
         return send({
           task: {
             step_queue_id: next.id,
-            step: { slug: next.slug, config: {} },
+            ...(next.code && { station: { code: next.code, config: next.config ?? {} } }),
+            step: { slug: next.slug, config: next.config ?? {} },
             work_record: { id: `wr_${next.id}`, step_outputs: {} },
             org_id: 'org_a',
           },
@@ -248,6 +253,106 @@ describe('startFactory — steps run side by side, one task per step', () => {
     assert.equal(fake.queue.find((s) => s.id === 'sq_1').status, 'failed');
     const failed = fake.requests.find((r) => r.path === '/api/factory/failed');
     assert.deepEqual(failed.body, { step_queue_id: 'sq_1', error: 'yt-dlp failed', retryable: true });
+
+    fake.closeSession();
+    await assert.rejects(session, (e) => e instanceof Exit && e.code === 0);
+  });
+});
+
+describe('startFactory — stations by code', () => {
+  /**
+   * A station handler as discoverStations returns it, gated like controllableHandlers.
+   * @param {string} code
+   */
+  function gatedStation(code) {
+    const s = { started: /** @type {string[]} */ ([]), configs: /** @type {any[]} */ ([]), running: 0, max_running: 0, gates: /** @type {ReturnType<typeof deferred>[]} */ ([]) };
+    const definition = {
+      code,
+      __isStationDefinition: true,
+      configSchema: undefined,
+      execute: async (/** @type {any} */ config, /** @type {any} */ context) => {
+        const gate = deferred();
+        s.gates.push(gate);
+        s.started.push(context.step_queue_id);
+        s.configs.push(config);
+        s.running++;
+        s.max_running = Math.max(s.max_running, s.running);
+        await gate.promise;
+        s.running--;
+        return { ok: true };
+      },
+    };
+    return { s, definition };
+  }
+
+  it('runs the station handler for the task\'s code, with its config', async () => {
+    fake = await startFakeOrchestrator([{ id: 'sq_1', slug: 'EM1_01_classify_email', code: 'EM1', config: { batch_size: 3 } }]);
+    setEnv(fake.url);
+    const { s, definition } = gatedStation('EM1');
+    const { startFactory } = await importFactory();
+    const session = startFactory({ stations: { EM1: definition } });
+
+    await until(() => s.started.length === 1);
+    assert.deepEqual(s.configs[0], { batch_size: 3 });
+    s.gates[0].resolve();
+    await until(() => fake.queue[0].status === 'completed');
+    const complete = fake.requests.find((r) => r.path === '/api/factory/complete');
+    assert.deepEqual(complete.body, { step_queue_id: 'sq_1', output: { ok: true } });
+
+    fake.closeSession();
+    await assert.rejects(session, (e) => e instanceof Exit && e.code === 0);
+  });
+
+  it('never runs a station twice at once, and sends its code on every poll', async () => {
+    fake = await startFakeOrchestrator([
+      { id: 'sq_1', slug: 'EM1', code: 'EM1' },
+      { id: 'sq_2', slug: 'EM1', code: 'EM1' },
+    ]);
+    setEnv(fake.url);
+    const { s, definition } = gatedStation('EM1');
+    const { startFactory } = await importFactory();
+    const session = startFactory({ stations: { EM1: definition } });
+
+    await until(() => s.started.length === 1);
+    const polls_before = fake.polls().length;
+    await until(() => fake.polls().length >= polls_before + 3);
+    assert.equal(s.started.length, 1, 'the second run waits');
+    assert.ok(fake.polls().slice(polls_before).every((p) => p.exclude_stations === 'EM1'));
+
+    s.gates[0].resolve();
+    await until(() => s.started.length === 2);
+    s.gates[1].resolve();
+    await until(() => fake.queue.every((q) => q.status === 'completed'));
+    assert.equal(s.max_running, 1);
+
+    fake.closeSession();
+    await assert.rejects(session, (e) => e instanceof Exit && e.code === 0);
+  });
+
+  it('falls back to the step handler by slug for a station not in stations', async () => {
+    fake = await startFakeOrchestrator([{ id: 'sq_1', slug: 'VM3_01_transcribe_whisper', code: 'VM3' }]);
+    setEnv(fake.url);
+    const { state, getHandler } = controllableHandlers(['VM3_01_transcribe_whisper']);
+    const { startFactory } = await importFactory();
+    const session = startFactory({ stations: {}, getHandler });
+
+    await until(() => state.VM3_01_transcribe_whisper.started.length === 1);
+    state.VM3_01_transcribe_whisper.gates[0].resolve();
+    await until(() => fake.queue[0].status === 'completed');
+
+    fake.closeSession();
+    await assert.rejects(session, (e) => e instanceof Exit && e.code === 0);
+  });
+
+  it('fails a task whose station has no handler, without retry', async () => {
+    fake = await startFakeOrchestrator([{ id: 'sq_1', slug: 'ZZ9', code: 'ZZ9' }]);
+    setEnv(fake.url);
+    const { startFactory } = await importFactory();
+    const session = startFactory({ stations: {} });
+
+    await until(() => fake.queue[0].status === 'failed');
+    const failed = fake.requests.find((r) => r.path === '/api/factory/failed');
+    assert.deepEqual(failed.body, { step_queue_id: 'sq_1', error: 'Unknown station: ZZ9', retryable: false });
 
     fake.closeSession();
     await assert.rejects(session, (e) => e instanceof Exit && e.code === 0);

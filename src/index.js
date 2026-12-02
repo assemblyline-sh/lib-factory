@@ -6,23 +6,25 @@
  */
 
 /**
- * Task received from the orchestrator for step execution.
+ * A run the orchestrator hands a factory session.
  *
  * @typedef {object} Task
- * @property {string} step_queue_id - StepQueue ID for reporting completion
- * @property {object} step - Step definition
- * @property {string} step.slug - Step slug, maps to handler function (e.g., 'alex/fetch_data')
- * @property {object} step.config - Step configuration from process definition
- * @property {object} work_record - Work record context
- * @property {string} work_record.id - Work record ID for document attachments
- * @property {Object<string, object>} work_record.step_outputs - Outputs from previous steps keyed by slug
+ * @property {string} step_queue_id - Task id, for reporting completion
+ * @property {{ code: string, config: object }} [station] - The station to run and its config
+ * @property {{ slug: string, config: object }} [step] - The same run by step slug, for a
+ *   factory still on `defineStep` (until lib-factory simplify stage 4 contracts it)
+ * @property {{ id: string, step_outputs?: Object<string, object> }} work_record - The run's work record
  * @property {string} org_id - Organization ID
  */
 
 // Factory session
 export { startFactory } from './factory.js';
 
-// Step definition
+// Station handlers: src/stations/<CODE>__<name>/station.js
+export { defineStation } from './define-station.js';
+export { discoverStations } from './discover-stations.js';
+
+// Step definition (until lib-factory simplify stage 4 contracts it)
 export { defineStep, createHandler } from './define-step.js';
 
 // Step discovery

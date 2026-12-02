@@ -54,6 +54,57 @@ describe('factory --version / --help', () => {
   });
 });
 
+describe('factory stations list', () => {
+  it("lists the factory's stations, not its helpers", () => {
+    const { code, stdout } = factory(['stations', 'list']);
+    assert.equal(code, 0);
+    assert.match(stdout, /C1\s+C1__count\/station\.js/);
+    assert.doesNotMatch(stdout, /describe/);
+    assert.match(stdout, /Total: 1 stations/);
+  });
+});
+
+describe('factory stations run', () => {
+  /** @param {string} id */
+  const seedUpstream = (id) => {
+    const dir = path.join(root, 'temp', 'stations', 'A1', 'output', id);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'pointer.json'), '{}');
+  };
+
+  it('conveys first, then runs with the station file config and --set, loading the .env', () => {
+    seedUpstream('wp1');
+    seedUpstream('wp2');
+    const { code, stdout, stderr } = factory(['stations', 'run', 'C1', '--set', 'batch_size=2']);
+    assert.equal(code, 0, stderr);
+    assert.match(stdout, /Config: station file: C1__count\.json\n   --set batch_size=2/);
+    assert.match(stdout, /Conveyed: 2 into C1\/input/);
+    assert.deepEqual(readJson('temp/C1.json'), { count: 2, label: 'items', batch_size: 2, suffix: '!' });
+    assert.ok(fs.existsSync(path.join(root, 'temp', 'stations', 'C1', 'input', 'wp1', 'log.jsonl')), 'the move is logged');
+    assert.equal(fs.readdirSync(path.join(root, 'temp', 'stations', 'A1', 'output')).length, 0);
+  });
+
+  it('keeps the report local', () => {
+    const { code } = factory(['stations', 'run', 'C1']);
+    assert.equal(code, 0);
+    const wr = fs.readdirSync(path.join(root, 'temp', 'work_records'));
+    assert.equal(wr.length, 1);
+    assert.match(wr[0], /^local-wr-/);
+    assert.equal(fs.readFileSync(path.join(root, 'temp', 'work_records', wr[0], 'report.md'), 'utf8'), '0 items in input');
+  });
+
+  it('fails the config check with --empty when the schema needs a key', () => {
+    const { code, stderr } = factory(['stations', 'run', 'C1', '--empty']);
+    assert.equal(code, 1);
+    assert.match(stderr, /\[C1\] Invalid config:\n  - label/);
+  });
+
+  it('exits 1 for an unknown station or a missing code', () => {
+    assert.match(factory(['stations', 'run', 'ZZ9']).stderr, /Unknown station: ZZ9/);
+    assert.match(factory(['stations', 'run']).stderr, /Missing station code/);
+  });
+});
+
 describe('factory steps list', () => {
   it("lists the factory's steps", () => {
     const { code, stdout } = factory(['steps', 'list']);
@@ -67,7 +118,7 @@ describe('factory steps list', () => {
   it('refuses outside a factory repo', () => {
     const { code, stderr } = factory(['steps', 'list'], path.join(root, 'src'));
     assert.equal(code, 1);
-    assert.match(stderr, /No src\/steps\//);
+    assert.match(stderr, /No src\/stations\//);
   });
 });
 
@@ -143,7 +194,7 @@ describe('factory stations update-step-metadata', () => {
     const { code, stdout } = factory(['stations', 'update-step-metadata']);
     assert.equal(code, 0);
     assert.match(stdout, /Updated: greet \(A1\)/);
-    assert.match(stdout, /Updated 1 of 2 stations/);
+    assert.match(stdout, /Updated 1 of 3 stations/);
     const step = readJson('.orchestrator/stations/A1__greet.json').steps[0];
     assert.equal(step.name, 'Greet');
     assert.equal(step.description, 'Greets config.name and attaches a document, a report and a workpiece outcome.');

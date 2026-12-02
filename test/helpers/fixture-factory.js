@@ -2,8 +2,8 @@
 
 /**
  * A throwaway copy of `test/fixtures/factory`, set up like a real factory repo: its
- * `node_modules/@assemblyline/lib-factory` links back to this repo, so the fixture's steps
- * import the same copy of the library the tests do.
+ * `node_modules/@assemblyline/lib-factory` links back to this repo (and `zod` to this repo's), so
+ * the fixture's steps and stations import the same copy of the library the tests do.
  */
 
 import fs from 'node:fs';
@@ -25,6 +25,7 @@ export function makeFixtureFactory({ env = 'FIXTURE_SUFFIX=!\n' } = {}) {
   const scope = path.join(root, 'node_modules', '@assemblyline');
   fs.mkdirSync(scope, { recursive: true });
   fs.symlinkSync(REPO_ROOT, path.join(scope, 'lib-factory'), 'dir');
+  fs.symlinkSync(path.join(REPO_ROOT, 'node_modules', 'zod'), path.join(root, 'node_modules', 'zod'), 'dir');
   fs.writeFileSync(path.join(root, '.env'), env);
   return root;
 }

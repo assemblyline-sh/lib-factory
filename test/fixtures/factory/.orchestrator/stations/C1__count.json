@@ -1,0 +1,8 @@
+{
+  "id": "st-c1",
+  "short_code": "C1",
+  "line": "A",
+  "name": "count",
+  "conveyor": { "from": "A1/output" },
+  "config": { "label": "items" }
+}
