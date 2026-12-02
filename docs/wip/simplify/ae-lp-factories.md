@@ -45,7 +45,8 @@ version to the final one, and make every stage's factory changes in order. Each 
       `clearTemp`, `resolveConfig`, `getStepHandler`, `isStepDefinition`, `moveWorkpieces`
       and the others stage 1 lists); move any `{{env.X}}` or `{{step.field}}` in station
       files to code.
-- [ ] Stage 2: delete `.orchestrator/scenarios/` (factory-ather-warranty has them).
+- [ ] Stage 2: delete `.orchestrator/scenarios/` (factory-ather-warranty has them); note a
+      `--station … --set key=value` line where a doc named one (decision D2).
 - [ ] Stage 3: run its script (conveyor as a station field).
 - [ ] Stage 4: run its script (remove steps).
 - [ ] Stage 5: rewrite per-workpiece stations to `each`, and `report.md` to the fixed variables.
