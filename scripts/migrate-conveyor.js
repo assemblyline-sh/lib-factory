@@ -22,7 +22,8 @@ const SLUG = 'lib-factory:move_files';
 let changed = 0;
 for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
   const full = path.join(dir, file);
-  const station = JSON.parse(fs.readFileSync(full, 'utf8'));
+  const text = fs.readFileSync(full, 'utf8');
+  const station = JSON.parse(text);
   const steps = station.steps ?? [];
   const index = steps.findIndex((s) => s.slug === SLUG);
   if (index === -1) continue;
@@ -53,6 +54,6 @@ for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort()
 
   console.log(`${station.short_code}: conveyor.from ${JSON.stringify(from)}`);
   changed++;
-  if (!dry_run) fs.writeFileSync(full, JSON.stringify(out, null, 2));
+  if (!dry_run) fs.writeFileSync(full, JSON.stringify(out, null, 2) + (text.endsWith('\n') ? '\n' : ''));
 }
 console.log(`${changed} station(s) ${dry_run ? 'would change' : 'changed'}`);
