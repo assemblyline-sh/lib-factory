@@ -86,11 +86,22 @@ tab. Only templating *from* it goes here; storing it goes in stage 4.
 
 ## Implementation Phases
 
-### Phase 1: Confirm unused ❌
-- [ ] Grep every factory in the workspace for each export (the laptop factories wait for
-      [ae-lp-factories.md](ae-lp-factories.md)): `renderTemplate`, `initTemplates`, `clearTemp`, `resolveConfig`,
-      `getStepHandler`, `isStepDefinition`, `moveWorkpieces`. Add any other export with no use.
-- [ ] Check production for stations whose config contains `{{`.
+### Phase 1: Confirm unused ✅
+- [x] Grep every factory in the workspace for each export (the laptop factories wait for
+      [ae-lp-factories.md](ae-lp-factories.md)). Word match in the 121 factory files that import
+      the lib, plus `cli/`, `apps/` and `skills/`. No factory uses these exports:
+  - Removed with their code: `renderTemplate`, `initTemplates`, `clearTemp`,
+    `resolveConfig`, `getStepHandler` (nothing in the lib calls it either). The only other
+    callers are in the archived `cli/al-factory` and the orchestrator's own `resolveConfig`.
+  - Used only inside the lib, so only the export goes: `validateEnv`, `isStepDefinition`,
+    `runStepLocally`, `isLocalRun`, `workRecordDir`, `moveWorkpieces`, `isWorkpieceDir`,
+    `cleanupOrphanedDoing`, `startIntakeWatcher` (started by `startBinWatcher`). Their rows
+    leave the README's API table; the architecture notes that describe them stay.
+  - Kept: `attachFile` (see above); `createHandler` (4 factory tests use it).
+- [x] Check production for stations whose config contains `{{`: none in the `alex`,
+      `fob-devops`, `chisel` and `srga` orgs (85 stations, archived included). The tech ops
+      org (factory-tech) has no `al-orc` profile here; its station files, pulled from that org
+      in `c3e436c`, hold the only three, which phase 2 moves.
 
 ### Phase 2: Migrate the only user ❌
 - [ ] factory-tech: read `TECH_WORKSPACE_DIR` from `process.env` in the 3 steps, remove
@@ -98,8 +109,8 @@ tab. Only templating *from* it goes here; storing it goes in stage 4.
 
 ### Phase 3: Delete ❌
 - [ ] lib: `template-renderer.js` and the lib `templates/` dir, `initTemplates` call,
-      `clearTemp`, `config-resolver.js` and its call in `define-step.js`, the unused exports
-      confirmed in phase 1, and their tests.
+      `clearTemp`, `config-resolver.js` and its call in `define-step.js`, `getStepHandler`,
+      the exports listed in phase 1, and their tests.
 - [ ] orchestrator: `resolveConfig` templating in `poll`, `item_id`, stale model comment,
       "process" names in jobs and mocks.
 - [ ] al-orc: any client method for the removed endpoints.
