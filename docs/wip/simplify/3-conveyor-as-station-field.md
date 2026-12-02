@@ -1,6 +1,6 @@
 # Simplify 3: The conveyor becomes a station field
 
-## Status: IN PROGRESS (~60%: phases 1–2 done, phase 3 done but for a live hand-off check)
+## Status: IN PROGRESS (~85%: phases 1–3 done; 4 and 5 written, waiting on the 0.40 publish and the factory bumps)
 ## Priority: P2: removes the conveyor step from 61 stations and makes stage 4 a rename
 ## Bet: assembly-line-public
 
@@ -208,7 +208,7 @@ Lands before phase 3: once the conveyor moves everything, these stations would t
       Rust test runs in CI only (no Rust toolchain on alex-linux-pc), and passed.
 - [x] Published: lib-factory 0.39.0, al-orc 0.6.0, al-control 0.5.0 (2026-12-02).
 
-### Phase 3: Migrate every factory 🔄
+### Phase 3: Migrate every factory ✅
 - [x] `scripts/migrate-conveyor.js` (lib; phase 4 deletes it): a station's
       `lib-factory:move_files` step 0 becomes `conveyor.from` (its `source_bin`, or the list
       from `moves`); the step goes, with its `mode` and `batch_size`. `dependencies` stays.
@@ -224,10 +224,9 @@ Lands before phase 3: once the conveyor moves everything, these stations would t
   - [x] Every moved workpiece's `log.jsonl` has `conveyed`. On restart alex moved the backlog
         of three untriggered stations (AV1 57, SV1 42, SV2 2): their work now waits in their
         own `input/` instead of upstream `output/`.
-  - [ ] A live hand-off seen end to end (a move, then the watcher starting the station).
-        Not yet: checked 19:17 on both machines, no line has had new work since the restarts
-        (~19:00 Linux, 19:12 Mac). The `triggered` lines in the logs predate the migration.
-        Next check: a conveyor station's work record created after its factory's restart.
+  - [x] A live hand-off seen end to end, 2026-12-02 19:32 IST, line EM: EM0 created
+        `em-7055` at 14:02:08Z, the conveyor moved it at :15 (settle 5 s + the 2 s pass), the
+        watcher started EM1 at :24, done at :27. Three EM1 runs completed.
   - [x] **vrudhijain** (7, profile `vrudhijain`, added from its `.env` on alex-linux-pc).
   - [x] **alex-mac** (11, `alex`; on the Mac): migrated and committed on Linux, pushed,
         `sync.sh` to the Mac, `npm ci` there, then the stations pushed and the session
@@ -239,29 +238,42 @@ Lands before phase 3: once the conveyor moves everything, these stations would t
   template (2), actual, alex, chisel, vrudhijain (1 each). Pushed already: srga, alex-mac
   (needed for the Mac sync). factory-tech has no remote.
 
-### Phase 4: Contract ❌
-- [ ] lib: delete `src/steps/move_files.js`, `move_files_report.md`, the `moveFilesStep`
-      export and the step-0 reading in `watched-stations.js` and `bin-watcher.js`. Release
-      (breaking).
-- [ ] Every factory's `src/index.js`: stop registering `moveFilesStep`, in the same commit as
-      the bump.
-- [ ] Orchestrator: reject `lib-factory:move_files` in a station's `steps`, so a stale station
-      file fails on push instead of failing at run time.
-- [ ] al-control and control-room: read only `conveyor.from`. Release both.
+### Phase 4: Contract 🔄
+- [x] lib 0.40.0 (tagged, pushed; **not yet published**): `src/steps/move_files.js`, its
+      report, the `moveFilesStep` export, `moveWorkpieces` and the step-0 reading in
+      `watched-stations.js` and `bin-watcher.js` are gone. A watched conveyor station starts on
+      its own `input/` only. A station file that still has the step stops the session at boot,
+      naming `conveyor.from`. 110 tests pass.
+- [x] `scripts/migrate-conveyor.js` stays for now: the Ather laptop's factories need it
+      (`ae-lp-factories.md`); delete it after they migrate. It isn't in the npm package.
+- [ ] Every factory's `src/index.js`: `moveFilesStep` dropped (done, uncommitted, in all
+      eight) — commit with the bump to 0.40.0, then restart. alex-mac: commit here, push,
+      `sync.sh`, `npm ci` and restart on the Mac.
+- [x] Orchestrator: `validateSteps` refuses `lib-factory:move_files` on create and update
+      (`3eab6c7c`, pushed; deploy running). Note: this also blocks pushes from the Ather
+      laptop's factories until they migrate.
+- [x] al-control 0.6.0 (tagged, pushed; **not yet published**): reads only `conveyor.from`;
+      `lines show` drops MODE. control-room: reads only `conveyor.from` (pushed; release
+      waits for Alex, as in phase 2).
 
-### Phase 5: Docs and tools ❌
-- [ ] Site method: `pull-dont-push` ("pulls as work arrives"; one writer per bin and the route
-      in the consumer still hold), `bins` (bins live under the factory's `temp/`, on one disk),
-      `batches` (phase 1b).
-- [ ] Site guides: rewrite `connect-stations`; `trigger-stations` (one rule: `input/` has work),
-      `hold-work`, `factory-repo`, `debug-a-run`, `run-a-factory-session`, `write-a-step` (the
-      colon-slug rule).
-- [ ] Orchestrator docs: `objects/station`, `api/endpoints/stations/create` and `update`.
-- [ ] lib README, CLAUDE.md, `docs/architecture/` (`handler-resolution`, `polling-loop`,
-      `local-step-runner`, the bin watcher).
-- [ ] factory-template CLAUDE.md and its EX1 station; control-room and al-control READMEs.
-- [ ] skills: `migrate-worker-to-factory` (name map, troubleshooting, `scan-worker.sh`).
-- [ ] Grep `move_files`, `moveFilesStep`, `source_bin`, `target_bin`: no hits outside history.
+### Phase 5: Docs and tools 🔄
+- [x] Site method and guides (`599656b`): connect-stations rewritten, trigger-stations one
+      rule, hold-work, factory-repo, debug-a-run, run-a-factory-session, write-a-step (the
+      colon-slug rule kept: lib-factory ships no step now), test-a-step, process-workpieces,
+      pull-dont-push, bins, concepts.
+- [x] Orchestrator docs (`be96f05d`, not pushed): station object, create, update, poll;
+      architecture `factory-architecture`, `glossary`, `workpiece-bundle-locality`.
+- [x] lib README, CLAUDE.md, `docs/architecture/` (in the 0.40.0 commit).
+- [x] factory-template CLAUDE.md and EX1 (phase 3); control-room and al-control READMEs and
+      architecture notes (phase 4).
+- [x] skills `migrate-worker-to-factory` (`9660fc4`): name map, troubleshooting, and
+      `scan-worker.sh` flags a leftover step.
+- [x] Factory docs: chisel and vrudhijain `docs/lines/BK-LS.md`, srga `CLAUDE.md`, alex
+      `CLAUDE.md` and `docs/lines/JB.md`.
+- [ ] factory-vrudhijain `CLAUDE.md` still shows the step: it has Alex's uncommitted edits.
+- [x] Grep: no `move_files`, `moveFilesStep`, `source_bin`, `target_bin` outside history,
+      the migration script, the boot error, the orchestrator's refusal and the docs that
+      explain them.
 
 ### Phase 6: Release and checkpoint ❌
 - [ ] Every session restarted on the final lib; every conveyor line moves work end to end;
