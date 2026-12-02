@@ -36,7 +36,7 @@ between them. Each cleanup has its own WIP; this file only sequences and links t
 
 | # | Cleanup | WIP | Why here |
 |---|---|---|---|
-| 1 | Delete dead code | [1-delete-dead-code.md](1-delete-dead-code.md) | Pure deletions, no behaviour change. Shrinks the surface every later stage has to touch. |
+| 1 | Delete dead code ✅ (0.37.0) | [decision D1](../../decisions/0001-remove-unused-runtime-features.md) | Pure deletions, no behaviour change. Shrinks the surface every later stage has to touch. |
 | 2 | Remove scenarios | [2-remove-scenarios.md](2-remove-scenarios.md) | Small and independent. Removes a config source that stages 4 and 7 would otherwise have to migrate. |
 | 3 | Conveyor becomes a station field | [3-conveyor-as-station-field.md](3-conveyor-as-station-field.md) | Takes `move_files` out of the `steps` array, so after it every station has exactly one real step, and stage 4 becomes a rename, not a merge. |
 | 4 | Remove steps | [4-remove-steps.md](4-remove-steps.md) | Needs 3. A station has one handler and one config. |
