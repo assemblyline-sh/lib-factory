@@ -154,7 +154,7 @@ step outputs through `temp/<slug>.json` goes.
       (conveys first). `defineStep` still works.
 - [x] al-orc 0.7.0: pull writes `config` (a file that has `steps` keeps them); run sends
       `config_overrides`.
-- [ ] Alex publishes lib-factory 0.41.1 and al-orc 0.7.0 to npm.
+- [x] Alex publishes lib-factory 0.41.1 and al-orc 0.7.0 to npm.
 
 ### Phase 4: Migrate every factory 🚧
 - [x] `scripts/migrate-to-stations.js`: moves each station's step to
@@ -164,9 +164,21 @@ step outputs through `temp/<slug>.json` goes.
       `createHandler` calls, `step.slug` in tests, `attachDocument(…, step.slug)`, `src/index.js`
       and the `step` npm script. Tried on copies of all eight factories: tests pass (alex-mac's
       one failure, in a whisper test, fails before the migration too).
-- [ ] By hand: factory-alex SV1 and AV1 pass `step.slug` through helpers to `attachDocument`.
-- [ ] Run it per factory on lib 0.41.1, then push, restart and run each line once: template,
-      actual, alex, alex-mac, chisel, srga, tech, vrudhijain.
+- [x] By hand: factory-alex SV1 and AV1 pass `step.slug` through helpers to `attachDocument`;
+      chisel's `bkdi4-redo` and srga's `backfill-vendor-ids` read `steps` (the codemod now
+      rewrites `scripts/` too).
+- [x] lib 0.41.2: 0.41.1 read a line-head's `watch_path` only from `steps[0].config`, so
+      chisel's migrated BK-DI0 stopped its session at startup. chisel was reverted to steps
+      (`bbf2155`) within ten minutes.
+- [ ] Alex publishes lib-factory 0.41.2.
+- [ ] Per factory: run it, push the station files, commit, restart, run each line-head once.
+  - [x] template (`ff62a12`): both stations run locally.
+  - [x] actual (`1fa4e54`): TA0, TA1, TU0, TU1 complete.
+  - [x] alex (`42b3f77`): EM0, JR0, SI0, JB5 complete; EM1 classifies EM0's four emails.
+  - [x] tech (`c47da8f`, no remote): TD2, TF0 complete.
+  - [x] srga (`249e81b`): DP-CT0, DP-HV0, MI-CT0, MI-HV0 complete. MI-CT0 failed 2 of 2
+        attachment uploads to the documents app (504, "Request failed"): in `MI-CT0/failed/`.
+  - [ ] chisel, vrudhijain, alex-mac (line-heads with `watch_path`): on 0.41.2.
 
 ### Phase 5: Contract ❌
 - [ ] lib: delete `defineStep`, `discoverSteps`, `createGetHandler`, slug lookup,
