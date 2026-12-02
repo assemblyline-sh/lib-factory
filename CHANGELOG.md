@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-02
+
+### Removed (breaking)
+- `{{env.X}}` and `{{step_slug.field}}` in step config are no longer filled in: config reaches
+  the step as stored. Read env vars in step code; pass data between steps through workpiece
+  files. `resolveConfig` is gone.
+- Two-layer templates: `renderTemplate`, `initTemplates` and the factory `src/templates/`
+  lookup. Use `renderLocal(import.meta.url, './name.md', data)`.
+- `clearTemp`. The lib never deletes `temp/work_records/`; the factory prunes it.
+- `getStepHandler` (dead). No longer exported, still used inside the lib: `validateEnv`,
+  `isStepDefinition`, `runStepLocally`, `isLocalRun`, `workRecordDir`, `moveWorkpieces`,
+  `isWorkpieceDir`, `cleanupOrphanedDoing`, `startIntakeWatcher` (`startBinWatcher` starts it).
+
+### Changed
+- A step logs its config once, as `[slug] Config: …`, instead of `Raw config` and
+  `Resolved config`.
+- `NODE_ENV` no longer changes anything in the lib.
+
 ### Fixed
 - Docs: README usage passes `discoverSteps` a path string (a `URL` throws) and registers `moveFilesStep`; its `defineStep` example has the required `description` and a valid slug.
 - Docs: `docs/architecture/` brought in line with the code:
