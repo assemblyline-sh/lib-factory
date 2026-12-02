@@ -63,7 +63,6 @@ does that.
 ### Phase 3: Factories ❌
 - [ ] factory-chisel, factory-vrudhijain, factory-alex: delete `.orchestrator/scenarios/`; note
       the dry-run invocation where the scenario used to be.
-- [ ] factory-ather-warranty: same (it has scenarios).
 - [ ] Bump each factory to the new lib; run one step per factory with `--set`.
 
 ### Phase 4: Docs and tools ❌

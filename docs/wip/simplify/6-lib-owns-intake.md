@@ -91,7 +91,7 @@ export default defineStation({
   3. Do a dry run; it must say "0 new" against the current source.
   4. Run it live once.
 - [ ] Factories: template, actual, alex (`email-intake.js` and `job-intake.js` deleted),
-      alex-mac, chisel, srga, tech (`lib/registry.js` deleted), vrudhijain, ather-warranty.
+      alex-mac, chisel, srga, tech (`lib/registry.js` deleted), vrudhijain.
 
 ### Phase 4: Contract ❌
 - [ ] Delete the factory registry helpers; grep `intake-registry.jsonl` in factory code (only

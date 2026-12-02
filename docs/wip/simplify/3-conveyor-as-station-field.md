@@ -106,7 +106,7 @@ per run, default 100):
 ### Phase 3: Migrate every factory ❌
 - [ ] A script turns each station's `move_files` step into `from`/`take`, drops the step,
       `mode` and `dependencies`. Run it per factory, push, restart, run each line once:
-      template, actual, alex, alex-mac, chisel, srga, tech, vrudhijain, ather-warranty.
+      template, actual, alex, alex-mac, chisel, srga, tech, vrudhijain.
 
 ### Phase 4: Contract ❌
 - [ ] lib: delete `src/steps/move_files.js`, its report, the `moveFilesStep` export, the

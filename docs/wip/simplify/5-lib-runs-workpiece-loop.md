@@ -95,7 +95,7 @@ export default defineStation({
 - [ ] Rewrite each per-workpiece station to `each`, and its `report.md` to the fixed
       variables. Restart, run each line once, and compare the reports with the last run's.
 - [ ] Factories: template, actual, alex (with `job-bins.js`'s `routeToOutcome` deleted),
-      alex-mac, chisel (with `BK-DI1`), srga, tech, vrudhijain (with `BK-DI1`), ather-warranty.
+      alex-mac, chisel (with `BK-DI1`), srga, tech, vrudhijain (with `BK-DI1`).
 
 ### Phase 4: Contract ❌
 - [ ] lib: stop exporting `processWorkpiece`; keep `pooled` only if an `execute` station still uses it.

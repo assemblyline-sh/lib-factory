@@ -1,0 +1,64 @@
+# Simplify: carry the changes to the ae-lp factories
+
+## Status: NOT STARTED
+## Priority: P3: done once, after all eight stages land
+## Bet: assembly-line-public
+
+Two factories live only on the Ather laptop (`ae-lp-3643`): `factory-ather-warranty` and
+`factory-alex-ather`. They are not in this workspace, and a session here can't reliably reach
+them over SSH. The [simplification stages](spine.md) migrate only the factories they can
+reach. When all eight have landed, this WIP carries their changes to the laptop factories
+in one pass, in a Claude Code session on the laptop, and commits there.
+
+---
+
+## Problem Statement
+
+The stage WIPs listed `ather-warranty` beside the workspace factories, but a session here
+can't grep, migrate or restart it, so each stage would stall on it. The laptop also holds
+`factory-alex-ather`, which no stage listed.
+
+## Proposed Solution
+
+Wait until stage 8 is done. Then, on the laptop, bump both factories from their current lib
+version to the final one, and make every stage's factory changes in order. Each stage's WIP
+(or its decision record, once the WIP is deleted) is the spec. Restart and run each line once.
+
+## Second-order impacts
+
+- **The orchestrator changes before the laptop factories do.** The lib is pinned per factory,
+  but the orchestrator is shared. Each stage that removes orchestrator behaviour (config
+  templating in stage 1, scenarios in stage 2, and so on) can break a laptop factory still
+  on the old lib. Accepted (Alex, 2026-12-02): these factories may stop working until this
+  WIP runs. Each stage should note what it breaks for them, so this pass knows what to fix.
+- **One big jump.** Going through eight breaking versions at once is harder to debug than one
+  at a time. Apply the stages in order, and run the factory between stages if it helps.
+
+## Implementation Phases
+
+### Phase 1: Survey ❌
+- [ ] For both factories: the current lib version, their lines and stations, and which
+      stations still run.
+
+### Phase 2: Apply each stage's changes ❌
+- [ ] Stage 1: replace any use of the removed exports (`renderTemplate`, `initTemplates`,
+      `clearTemp`, `resolveConfig`, `getStepHandler`, `isStepDefinition`, `moveWorkpieces`
+      and the others stage 1 lists); move any `{{env.X}}` or `{{step.field}}` in station
+      files to code.
+- [ ] Stage 2: delete `.orchestrator/scenarios/` (factory-ather-warranty has them).
+- [ ] Stage 3: run its script (conveyor as a station field).
+- [ ] Stage 4: run its script (remove steps).
+- [ ] Stage 5: rewrite per-workpiece stations to `each`, and `report.md` to the fixed variables.
+- [ ] Stage 6: move intake to the lib's.
+- [ ] Stage 7: move definitions to code.
+- [ ] Stage 8: session-owned scheduling.
+
+### Phase 3: Run ❌
+- [ ] Bump to the final lib, push definitions, restart, run each line once; crons fire for a day.
+- [ ] Delete this WIP.
+
+## Related Files
+
+- On `ae-lp-3643`: `~/ec2code/assemblyline/factories/factory-ather-warranty`,
+  `~/ec2code/assemblyline/factories/factory-alex-ather`
+- The stage WIPs in this folder

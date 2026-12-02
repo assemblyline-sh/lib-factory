@@ -134,8 +134,7 @@ export default {
       schedule, watch, manual or paused.
 - [ ] Restart and confirm the orchestrator shows the same lines, stations and schedules as
       before.
-- [ ] Factories: template, actual, alex, alex-mac, chisel, srga, tech, vrudhijain,
-      ather-warranty.
+- [ ] Factories: template, actual, alex, alex-mac, chisel, srga, tech, vrudhijain.
 
 ### Phase 4: Contract ❌
 - [ ] Delete `.orchestrator/` from every factory.

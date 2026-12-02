@@ -125,7 +125,7 @@ src/stations/EM1__classify_email/
   - [ ] Station JSON `steps[0].config` becomes `config`.
   - [ ] Fix test imports.
 - [ ] Run it per factory, then push, restart and run each line once: template, actual, alex,
-      alex-mac, chisel, srga, tech, vrudhijain, ather-warranty.
+      alex-mac, chisel, srga, tech, vrudhijain.
 
 ### Phase 5: Contract ❌
 - [ ] lib: delete `defineStep`, `discoverSteps`, `createGetHandler`, slug lookup,

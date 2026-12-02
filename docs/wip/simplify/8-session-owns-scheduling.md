@@ -98,8 +98,7 @@ So work found on local disk takes a trip through the orchestrator before it star
 ### Phase 3: Migrate every factory ❌
 - [ ] Bump the lib, restart, and watch a full day: every cron fires once, watch triggers start
       runs without the `/run` call, and "run now" and "pause" from the UI work.
-- [ ] Factories: template, actual, alex, alex-mac, chisel, srga, tech, vrudhijain,
-      ather-warranty.
+- [ ] Factories: template, actual, alex, alex-mac, chisel, srga, tech, vrudhijain.
 
 ### Phase 4: Contract ❌
 - [ ] orchestrator: delete the step queue, `checkScheduledStations`, `executeStation`,

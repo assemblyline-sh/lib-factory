@@ -86,7 +86,9 @@ code first, because they make 7's move of station files into code smaller.
 - `factory-template`: the starter, and the docs' examples come from it.
 - `factory-actual`, `factory-alex`, `factory-alex-mac`, `factory-chisel`, `factory-srga`,
   `factory-tech`, `factory-vrudhijain`.
-- `factory-ather-warranty`: lives on the Ather laptop, not in this workspace; migrate it there.
+- `factory-ather-warranty` and `factory-alex-ather` live on the Ather laptop, not in this
+  workspace. The stages skip them; [ae-lp-factories.md](ae-lp-factories.md) migrates them
+  once, after stage 8.
 
 **Release mechanics, per stage:**
 1. Deploy the orchestrator first when it must accept a new field (the expand step).

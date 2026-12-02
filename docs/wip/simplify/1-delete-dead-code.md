@@ -87,8 +87,8 @@ tab. Only templating *from* it goes here; storing it goes in stage 4.
 ## Implementation Phases
 
 ### Phase 1: Confirm unused ❌
-- [ ] Grep every factory (including factory-ather-warranty on the Ather laptop) for each
-      export: `renderTemplate`, `initTemplates`, `clearTemp`, `resolveConfig`,
+- [ ] Grep every factory in the workspace for each export (the laptop factories wait for
+      [ae-lp-factories.md](ae-lp-factories.md)): `renderTemplate`, `initTemplates`, `clearTemp`, `resolveConfig`,
       `getStepHandler`, `isStepDefinition`, `moveWorkpieces`. Add any other export with no use.
 - [ ] Check production for stations whose config contains `{{`.
 
