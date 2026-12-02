@@ -39,11 +39,11 @@ between them. Each cleanup has its own WIP; this file only sequences and links t
 | 1 | Delete dead code ✅ (0.37.0) | [decision D1](../../decisions/0001-remove-unused-runtime-features.md) | Pure deletions, no behaviour change. Shrinks the surface every later stage has to touch. |
 | 2 | Remove scenarios ✅ (0.38.0) | [decision D2](../../decisions/0002-remove-scenarios.md) | Small and independent. Removes a config source that stages 4 and 7 would otherwise have to migrate. |
 | 3 | Conveyor becomes a station field ✅ (0.40.0) | [decision D3](../../decisions/0003-conveyor-as-station-field.md) | Takes `move_files` out of the `steps` array, so after it every station has exactly one real step, and stage 4 becomes a rename, not a merge. |
-| 4 | Remove steps | [4-remove-steps.md](4-remove-steps.md) | Needs 3. A station has one handler and one config. |
+| 4 | Remove steps 🚧 | [4-remove-steps.md](4-remove-steps.md) | Needs 3. A station has one handler and one config; the work record replaces the step queue. |
 | 5 | The lib runs the workpiece loop | [5-lib-runs-workpiece-loop.md](5-lib-runs-workpiece-loop.md) | After 4, so 57 files are rewritten once, in the station shape. |
 | 6 | The lib owns line-head intake | [6-lib-owns-intake.md](6-lib-owns-intake.md) | After 4 for the same reason (28 files). Independent of 5. |
 | 7 | Station definitions live in code | [7-definitions-in-code.md](7-definitions-in-code.md) | Needs 4: one handler per station makes a station and its file the same thing. |
-| 8 | The factory session schedules its own runs | [8-session-owns-scheduling.md](8-session-owns-scheduling.md) | Needs 4 and 7: the session can only schedule stations it knows, and only without step chaining. Closest to a one-way door, so last. |
+| 8 | The factory session schedules its own runs ⚠️ not agreed | [8-session-owns-scheduling.md](8-session-owns-scheduling.md) | Needs 4 and 7. Not agreed (Alex, 2026-12-02): runs must stay triggerable from the orchestrator by API and webhook. Stage 4 makes the work-record claim the long-term dispatch path; revisit 8 after 7. |
 
 ```
 1 dead code ─┐

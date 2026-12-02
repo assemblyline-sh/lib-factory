@@ -1,18 +1,22 @@
 # Simplify 4: Remove steps
 
-## Status: NOT STARTED
+## Status: IN PROGRESS
 ## Priority: P2: the step is an abstraction from the process era that no station needs now
 ## Bet: assembly-line-public
 
-A station has one handler and one config, not a `steps` array. The handler file is found by
-the station's code. The orchestrator runs a station as one task, and the step timeline, step
-editor and per-step outputs go away. Part of [the spine](spine.md); needs stage 3.
+A station has one handler and one config, not a `steps` array. The handler is found by the
+station's code. The orchestrator runs a station as one task, and the step timeline, step
+editor and per-step outputs go away. The work record becomes what a factory session claims,
+replacing the step queue. Part of [the spine](spine.md); needs stage 3.
+
+Standards read: `principles/solve-problems-you-have-seen.md`, `git-workflow/wip-files.md`,
+`git-workflow/decision-records.md`, `git-workflow/job-queue-pattern.md`.
 
 ---
 
 ## Problem Statement
 
-Steps date from when a station was a "process" of several shared steps. After stage 3 removes
+Steps date from when a station was a "process" of several shared steps. After stage 3 removed
 the conveyor step, every station except five has exactly one step. The step layer still costs:
 
 - **Naming written six times over.** A station's code appears in:
@@ -33,6 +37,10 @@ the conveyor step, every station except five has exactly one step. The step laye
   - the drag-sortable step editor, `StationStepsCard`, `TimelineSteps`, `StepsPopover`
     (the Stations page graph lists steps in `StationNode` through it: drop the list and keep
     the graph working; its rethink is the orchestrator's `docs/wip/line-visualisation.md`)
+- **A step-queue row copies its work record.** With one task per run, the row's status,
+  timestamps, error, output and factory session are all on the work record too (the output
+  is stored twice today: the row's `output` and the record's `step_outputs`). Only
+  `claimed_at`, `retry_count`, `location` and the row lock are the queue's own.
 - **`outputSchema` is never read.** All 101 step files define it; it only validates a return
   value nothing downstream reads.
 - **The 5 multi-step stations run a fixed sequence anyway:**
@@ -40,13 +48,39 @@ the conveyor step, every station except five has exactly one step. The step laye
   - chisel and vrudhijain `BK-OD0`: read, build, publish
   - chisel and vrudhijain `BK-LS1`: sync accounts, post transactions
 
+## Decisions (settled 2026-12-02)
+
+1. **"Step" leaves the vocabulary.** Gone from the code, the method, the site and the
+   workspace CLAUDE.md. The method says "the station's work" or "its handler".
+2. **`defineStation` now.** Stage 7 adds fields to the same call, so the 101 files are
+   rewritten once. Until then station JSON holds name and description.
+3. **The work record is the claimable unit.** A session claims a work record; the step-queue
+   table goes. This stays even if stage 8 never happens (API and webhook triggers must keep
+   working through the orchestrator). Done as its own phase (phase 6), after the step removal
+   runs, so a claim bug is told apart from a step-removal bug.
+4. **A merged station is one handler; a retry reruns all of it.** All five are safe to rerun:
+   read and build parts only write `temp/stations/<S>/run/*.json`, `BK-BR0` apply re-reads
+   Zoho before each write, publish overwrites. The docs add: a station must be safe to rerun.
+5. **Merged config is flat.** One object with every part's keys; the handler passes each
+   helper what it needs. Check no keys clash before merging.
+6. **One report per run; documents lose `step_slug`.** A work record already holds one
+   report (`BK-BR0` apply's report replaces propose's today). `attachDocument(work_record_id,
+   title, content)` drops the slug; old documents keep theirs, unused.
+7. **The orchestrator's storage changes now.** Stage 7 keeps the orchestrator storing each
+   station's config (only the writer changes, to registration on start), so nothing here is
+   redone. `steps` → `config`, `steps_snapshot` → `config_snapshot`, `step_overrides` →
+   `config_overrides`, `step_outputs` → `output`; old work records are migrated.
+8. **Handlers are found by `code`, not by folder name.** `defineStation({ code: 'EM1', … })`,
+   as `slug` was. The folder name is for people; discovery refuses to start when a folder
+   `EM1__…` holds a `station.js` with a different `code`.
+
 ## Proposed Solution
 
 **Station JSON (until stage 7):** `steps` becomes `config`.
 
 ```json
 { "short_code": "EM1", "line": "EM", "name": "classify_email", "description": "…",
-  "from": "EM0/output", "config": { "batch_size": 50, "concurrency": 3, "ignore_senders": [] } }
+  "conveyor": { "from": "EM0/output" }, "config": { "batch_size": 50, "concurrency": 3 } }
 ```
 
 **Code:** one folder per station, one handler file.
@@ -58,81 +92,66 @@ src/stations/EM1__classify_email/
 └── classify-email.prompt.md
 ```
 
-- **Handler lookup.** `defineStation` takes `code` (the station's short code) and the handler
-  is looked up by it. No slug, no `NN`, no `name`/`description` in code: station JSON holds
-  them until stage 7.
 - **Config.** `configSchema` (today's `inputSchema`) stays.
 - **Output.** `outputSchema` goes; whatever `execute` returns is stored as the run's output.
-- **Shared handlers.** For srga's DP steps, shared across two lines, each station's file calls
-  a shared function in `src/utils/`.
-- **Merging.** The 5 multi-step stations become one `execute` that calls three helpers in order.
+- **Shared handlers.** srga's DP steps, shared across two lines: each station's file calls a
+  shared function in `src/utils/`.
+- **Merging.** The 5 multi-step stations become one `execute` calling their parts in order.
 
 **Orchestrator:** a run is one task.
-- `steps` becomes `config`; `steps_snapshot` becomes `config_snapshot`; `step_overrides`
-  becomes `config_overrides`.
-- `step_outputs` becomes `output`; the step queue holds one row per run.
-- Exclusions are by station.
+- The decision 7 renames; the step queue holds one row per run until phase 6.
+- Exclusions are by station code.
 - The station page shows the config; the work-record page shows one output.
+- Phase 6: the poll claims a `queued` work record (`claimed_at`, `retry_count`, `location`
+  move onto it); the step-queue table is dropped.
 
 **CLI:** `factory steps list|run` becomes `factory stations list|run <CODE>`;
-`update-step-metadata` goes.
-
-## Decisions to settle first
-
-1. **Vocabulary.** Is "step" gone from the method and the site, or kept only in the method's
-   sense of "what a station does"? The workspace CLAUDE.md lists step as a method term, and
-   7 method pages use the word.
-2. **The function name.** `defineStation` while station JSON still holds the definition (the
-   code only holds the handler), or `defineHandler` now and `defineStation` at stage 7?
-   Renaming twice costs two rewrites of 101 files.
-3. **The queue.** Keep the step queue table with one row per run, or let the work record
-   itself be the claimable unit? Keeping the table is the smaller change. Stage 8 removes the
-   queue anyway.
-4. **Merged stations.** For the 5 multi-step stations, should a failure in the second part
-   rerun the first? Today each step retries on its own.
+`update-step-metadata` goes. A local station run first runs `conveyOnce` for that station
+(its `conveyor.from` into its `input/`, logging `conveyed`), then the handler; the chaining of
+step outputs through `temp/<slug>.json` goes.
 
 ## Second-order impacts
 
-- **Retries.** Retry and failure accounting is per step today (`retry_count` on the step
-  queue). Per run, a retry reruns the whole handler, which matters only for the 5 merged
-  stations.
-- **Old work records** have `steps_snapshot` and `step_outputs`. The UI must still show them,
-  or a migration folds each into `config_snapshot` and `output`. Migrating is cleaner.
-- **Supporting documents** lose `step_slug`; `attachDocument(work_record_id, title, content)`
-  loses its slug argument across 6 factory files.
+- **Old work records** have `steps_snapshot` and `step_outputs`; the migration folds each into
+  `config_snapshot` and `output` (a one-step record's only output; a multi-step record keeps
+  its outputs keyed by slug inside `output`).
+- **Supporting documents** lose `step_slug`; 6 factory files pass one.
 - **`isLocalRun` and local runs** key on step slugs; switch to station codes.
-- **A local run conveys first (gap from stage 3).** Since lib 0.40 the conveyor runs only in a
-  factory session, so `factory steps run` runs each station but no longer moves work between
-  them, and a line doesn't run end to end without an orchestrator. The home page still says
-  the reference implementation "runs lines on your machine with no account"
-  (`apps/assemblyline.sh/src/app/(site)/page.jsx:87`; claim 19 in `docs/positioning/claims.md`
-  is marked stale). When the local run becomes a station run here, it first runs `conveyOnce`
-  for that one station (its `conveyor.from` into its `input/`, logging `conveyed` as the
-  session does), then the handler. Then re-check claim 19 and the template's EX walk-through.
+- **Local runs convey first (gap from stage 3).** Then re-check claim 19 in
+  `apps/assemblyline.sh/docs/positioning/claims.md` (marked stale), the home page line
+  "runs lines on your machine with no account" (`src/app/(site)/page.jsx:87`) and the
+  template's EX walk-through.
 - **Tests in factories** that import step files by path all move.
 - **Watch and in-flight checks** are already per station; no change.
+- **Stage 8 is not agreed.** Phase 6 makes the work-record claim the long-term dispatch path.
 
 ## Implementation Phases
 
-### Phase 1: Decide ❌
-- [ ] Settle the four decisions above.
+### Phase 1: Decide ✅
+- [x] Settle the decisions above.
 
 ### Phase 2: Merge the multi-step stations ❌
-- [ ] chisel and vrudhijain `BK-BR0`, `BK-OD0`, `BK-LS1`: one step each, in today's model;
-      run each once. After this every station has exactly one step.
+- [ ] chisel `BK-BR0`, `BK-OD0`, `BK-LS1`; vrudhijain `BK-OD0`, `BK-LS1`: one step each, in
+      today's model (flat config, one report); run each once. After this every station has
+      exactly one step.
 
 ### Phase 3: Expand ❌
 - [ ] orchestrator: accept and store `config` alongside `steps`; run a station with `config`
-      as one task; the work-record page shows `output`. Migrate old work records. Deploy.
-- [ ] lib: `defineStation`, discovery from `src/stations/`, handler lookup by code; keep
-      `defineStep` working. `factory stations list|run`. Release.
+      as one task; the work-record page shows `output`; documents without `step_slug`.
+      Migrate old work records. Deploy.
+- [ ] lib: `defineStation`, discovery from `src/stations/`, handler lookup by code (with the
+      folder check); keep `defineStep` working. `factory stations list|run`, conveying first.
+      Release.
 - [ ] al-orc: push and pull `config`.
 
 ### Phase 4: Migrate every factory ❌
 - [ ] A codemod per factory:
-  - [ ] Move `src/steps/<S>__<name>/<S>_01_<name>.js` to `src/stations/<S>__<name>/station.js`.
-  - [ ] `defineStep` becomes `defineStation`; drop slug, name, description and `outputSchema`.
+  - [ ] `git mv src/steps/<S>__<name>/<S>_01_<name>.js src/stations/<S>__<name>/station.js`
+        (and the folder's other files).
+  - [ ] `defineStep` becomes `defineStation`; `slug` becomes `code`; drop name, description
+        and `outputSchema`; `inputSchema` becomes `configSchema`.
   - [ ] Station JSON `steps[0].config` becomes `config`.
+  - [ ] `attachDocument` drops its slug argument.
   - [ ] Fix test imports.
 - [ ] Run it per factory, then push, restart and run each line once: template, actual, alex,
       alex-mac, chisel, srga, tech, vrudhijain.
@@ -140,28 +159,44 @@ src/stations/EM1__classify_email/
 ### Phase 5: Contract ❌
 - [ ] lib: delete `defineStep`, `discoverSteps`, `createGetHandler`, slug lookup,
       `update-step-metadata`, `factory steps`.
-- [ ] orchestrator: drop `steps`, `steps_snapshot` and `step_outputs`; drop step chaining,
-      `X-Exclude-Steps` and `step_slug`; drop the step editor and the steps card, timeline and popover.
+- [ ] orchestrator: drop `steps`, `steps_snapshot`, `step_overrides` and `step_outputs`; drop
+      step chaining, `X-Exclude-Steps` and `step_slug`; drop the step editor and the steps
+      card, timeline and popover.
 - [ ] al-orc: `work-records show --steps`, `factory-sessions show` per-step outcomes.
 - [ ] Delete `../multi-step-workpiece.md`.
 
-### Phase 6: Docs and tools ❌
+### Phase 6: The work record replaces the step queue ❌
+- [ ] orchestrator: `claimed_at`, `retry_count` (and `location` if the claim needs it) on
+      work records; poll claims a queued work record with `FOR UPDATE SKIP LOCKED`; complete,
+      failed, the reaper, cancel, work-queue and factory-sessions read the work record.
+      Deploy and watch every session claim and finish runs.
+- [ ] Drop the step-queue table.
+
+### Phase 7: Docs and tools ❌
 - [ ] Site:
   - [ ] Replace `guides/write-a-step` with "write a station"; update `test-a-step`,
-        `step-errors`, `keep-step-data`, `report-templates`, `process-workpieces`,
-        `quickstart`, `concepts`, `factory-repo`.
-  - [ ] Apply decision 1 to the 7 method pages.
-- [ ] Orchestrator docs: `objects/station`, `objects/work-record`, `factory/*` endpoints, the API quick start.
-- [ ] lib README, CLAUDE.md, `docs/architecture/` (`handler-resolution`, `task-structure`, `polling-loop`, `local-step-runner`).
-- [ ] Workspace CLAUDE.md vocabulary; factory-template README and CLAUDE.md; each factory's CLAUDE.md.
+        `step-errors` (add: a station must be safe to rerun), `keep-step-data`,
+        `report-templates`, `process-workpieces`, `quickstart`, `concepts`, `factory-repo`.
+  - [ ] Remove "step" from the 7 method pages (decision 1).
+- [ ] Orchestrator docs: `objects/station`, `objects/work-record`, `factory/*` endpoints, the
+      API quick start.
+- [ ] lib README, CLAUDE.md, `docs/architecture/` (`handler-resolution`, `task-structure`,
+      `polling-loop`, `local-step-runner`).
+- [ ] Workspace CLAUDE.md vocabulary; factory-template README and CLAUDE.md; each factory's
+      CLAUDE.md.
 - [ ] skills: `migrate-worker-to-factory`.
-- [ ] Grep `defineStep`, `steps run`, `src/steps`, `step_outputs`, `slug`: no stale hits.
+- [ ] Grep `defineStep`, `steps run`, `src/steps`, `step_outputs`, `step_queue`, `slug`: no
+      stale hits.
 
-### Phase 7: Release and checkpoint ❌
+### Phase 8: Release and checkpoint ❌
 - [ ] Every session restarted; every line runs end to end; old work records still render.
 - [ ] Decision record; delete this WIP.
 
 ## Related Files
 
-- lib: `src/define-step.js`, `src/discover-steps.js`, `src/local-run.js`, `src/cli/steps.js`, `src/cli/stations.js`, `src/factory.js`, `src/orchestrator.js`
-- orchestrator: `Stations.model.js`, `WorkRecords.model.js`, `StepQueue`, `jobs/executeStation.js`, `jobs/stationStepComplete.js`, `api/factory/poll`, `stations/[station_id]/_components/`, `stations/create`, `stations/[station_id]/edit`, `work-records/[wr_id]/`
+- lib: `src/define-step.js`, `src/discover-steps.js`, `src/local-run.js`, `src/cli/steps.js`,
+  `src/cli/stations.js`, `src/factory.js`, `src/orchestrator.js`
+- orchestrator: `Stations.model.js`, `WorkRecords.model.js`, `StepQueue.model.js`,
+  `jobs/executeStation.js`, `jobs/stationStepComplete.js`, `jobs/reapStuckStations.js`,
+  `api/factory/{poll,complete,failed}`, `stations/[station_id]/_components/`,
+  `stations/create`, `stations/[station_id]/edit`, `work-records/[wr_id]/`

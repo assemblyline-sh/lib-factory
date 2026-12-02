@@ -1,6 +1,6 @@
 # Simplify 8: The factory session schedules its own runs
 
-## Status: NOT STARTED
+## Status: NOT AGREED (2026-12-02): runs must stay triggerable from the orchestrator by API and webhook
 ## Priority: P3: one scheduler instead of two and no round trip, but today's works
 ## Bet: assembly-line-public
 
