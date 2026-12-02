@@ -12,9 +12,10 @@
  *
  * Eligibility to be watched is `watch_enabled === true` on the station itself —
  * a real orchestrator-side column (Stations.watch_enabled), not a hardcoded list.
- * Step 0 decides which watcher serves it: a `move_files` conveyor is
- * bin-watched (resolveWatchedStations), a line-head with a `watch_path` is
- * intake-watched (resolveIntakeWatchedStations).
+ * A station with a `conveyor` is triggered when its `input/` has work (the conveyor fills
+ * it: resolveConveyorStations); a station still on a `move_files` step 0 is triggered when
+ * its source bin has work; a line-head with a `watch_path` is intake-watched
+ * (resolveIntakeWatchedStations).
  */
 
 import path from 'node:path';
@@ -26,8 +27,10 @@ import { readJsonDir, linesDir, stationsDir } from './orchestrator-files.js';
  * @property {string} station_id - The station's database id. `/api/v1/work-records?station=` does an
  *   exact match against this id — unlike `/api/v1/stations/:id/run`, it does NOT resolve short_codes —
  *   so the in-flight check and the trigger call must both use this, not `station`.
- * @property {string} source_station - Short_code of the upstream station whose bin to watch.
- * @property {string} source_bin - Bin path within source_station (e.g. 'output', or a nested bin
+ * @property {string | null} source_station - Short_code of the upstream station whose bin to watch,
+ *   for a station still on a `move_files` step 0; null for a station with a `conveyor`, which
+ *   needs only its own `input/` watched.
+ * @property {string | null} source_bin - Bin path within source_station (e.g. 'output', or a nested bin
  *   like 'output/approved' for a human-approval-gated conveyor).
  */
 
@@ -92,6 +95,52 @@ async function readLocationStations() {
 }
 
 /**
+ * The bins a station's `conveyor.from` names, as a list.
+ *
+ * @param {any} config - A station file's contents.
+ * @returns {string[]}
+ */
+function conveyorFrom(config) {
+  const from = config.conveyor?.from;
+  if (!from) return [];
+  return Array.isArray(from) ? from : [from];
+}
+
+/**
+ * Throw when a station has both a `conveyor` and a `move_files` step 0: work would move
+ * twice, by two different rules.
+ *
+ * @param {string} file
+ * @param {any} config
+ */
+function assertOneConveyor(file, config) {
+  if (config.conveyor && config.steps?.[0]?.slug === 'lib-factory:move_files') {
+    throw new Error(
+      `watched-stations: station "${config.short_code}" (${file}) has both a conveyor and a lib-factory:move_files step 0 — remove the step`,
+    );
+  }
+}
+
+/**
+ * Stations at this location whose conveyor the session runs: enabled, not archived, with a
+ * `conveyor`. A disabled station is closed, so nothing moves into it.
+ *
+ * @returns {Promise<import('../conveyor.js').ConveyorStation[]>}
+ */
+export async function resolveConveyorStations() {
+  const stations = await readLocationStations();
+  const result = [];
+  for (const { file, config } of stations) {
+    assertOneConveyor(file, config);
+    const from = conveyorFrom(config);
+    if (from.length === 0) continue;
+    if (config.is_enabled === false || config.archived_at) continue;
+    result.push({ station: config.short_code, from });
+  }
+  return result;
+}
+
+/**
  * @returns {Promise<WatchedStation[]>}
  */
 export async function resolveWatchedStations() {
@@ -100,9 +149,15 @@ export async function resolveWatchedStations() {
 
   for (const { file, config } of stations) {
     if (config.watch_enabled !== true) continue;
+    assertOneConveyor(file, config);
 
     if (!config.id) {
       throw new Error(`watched-stations: station "${config.short_code}" (${file}) has no id — push it live first`);
+    }
+
+    if (config.conveyor) {
+      watched.push({ station: config.short_code, station_id: config.id, source_station: null, source_bin: null });
+      continue;
     }
 
     const first_step = config.steps?.[0];
@@ -112,7 +167,7 @@ export async function resolveWatchedStations() {
       // A line-head watching its inbox belongs to the intake watcher.
       if (first_step?.config?.watch_path) continue;
       throw new Error(
-        `watched-stations: station "${config.short_code}" (${file}) has watch_enabled but neither a move_files step0 with source_bin nor a step0 watch_path to watch`,
+        `watched-stations: station "${config.short_code}" (${file}) has watch_enabled but neither a conveyor, a move_files step0 with source_bin, nor a step0 watch_path to watch`,
       );
     }
 
@@ -151,6 +206,7 @@ export async function resolveIntakeWatchedStations() {
   for (const { file, config } of stations) {
     if (config.watch_enabled !== true) continue;
 
+    if (config.conveyor) continue;
     const first_step = config.steps?.[0];
     const watch_path = first_step?.config?.watch_path;
     if (first_step?.slug === 'lib-factory:move_files' || !watch_path) continue;
@@ -171,12 +227,14 @@ export async function resolveIntakeWatchedStations() {
 
 /**
  * Upstream station codes that a station's conveyor pulls from — the first
- * segment of each `move_files` `source_bin` (single move or `moves` array).
+ * segment of each `conveyor.from` bin, or of each `move_files` `source_bin`
+ * (single move or `moves` array).
  *
  * @param {any} config - A station file's contents.
  * @returns {string[]}
  */
 function conveyorSources(config) {
+  if (config.conveyor) return conveyorFrom(config).map((b) => b.split('/')[0]).filter(Boolean);
   const first_step = config.steps?.[0];
   if (first_step?.slug !== 'lib-factory:move_files') return [];
   const moves = first_step.config?.moves ?? [first_step.config ?? {}];
@@ -187,7 +245,7 @@ function conveyorSources(config) {
  * Short_codes of stations that nothing will ever trigger: enabled, not
  * archived, with NEITHER `schedule_enabled` NOR `watch_enabled`, and either
  *
- *   - a conveyor (`move_files` step 0) — structurally eligible for bin-watch.
+ *   - a conveyor (`conveyor`, or a `move_files` step 0) — structurally eligible for bin-watch.
  *     This is the gap that let BK-SR sit fully dormant and unnoticed; or
  *   - a line-head that feeds a conveyor on this location — the gap that left
  *     BK-DI0 with no trigger at all.
@@ -210,7 +268,7 @@ export async function findUntriggeredStations() {
     if (config.archived_at) continue;
     if (config.schedule_enabled === true || config.watch_enabled === true) continue;
 
-    const is_conveyor = config.steps?.[0]?.slug === 'lib-factory:move_files';
+    const is_conveyor = Boolean(config.conveyor) || config.steps?.[0]?.slug === 'lib-factory:move_files';
     if (!is_conveyor && !feeding.has(config.short_code)) continue;
 
     untriggered.push(config.short_code);

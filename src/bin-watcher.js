@@ -11,8 +11,9 @@
 
 import { bin } from './factoryPaths.js';
 import { listWorkpieces } from './files.js';
-import { resolveWatchedStations, findUntriggeredStations } from './utils/watched-stations.js';
+import { resolveWatchedStations, resolveConveyorStations, findUntriggeredStations } from './utils/watched-stations.js';
 import { startIntakeWatcher } from './intake-watcher.js';
+import { startConveyor } from './conveyor.js';
 import { hasInFlightRun, triggerStationRun } from './utils/bin-watch-trigger.js';
 
 const DEFAULT_INTERVAL_MS = 10_000;
@@ -52,7 +53,9 @@ export async function checkAndTrigger(watched) {
   for (const { station, station_id, source_station, source_bin } of watched) {
     try {
       const has_own_backlog = await binHasWorkpieces(station, 'input');
-      const has_upstream_work = has_own_backlog ? false : await binHasWorkpieces(source_station, source_bin);
+      // A station with a conveyor has no source here: the conveyor fills its input/.
+      const has_upstream_work =
+        has_own_backlog || !source_station || !source_bin ? false : await binHasWorkpieces(source_station, source_bin);
       if (!has_own_backlog && !has_upstream_work) continue;
 
       // Must check/trigger by station_id, not the short_code in `station` —
@@ -69,18 +72,21 @@ export async function checkAndTrigger(watched) {
 
 /**
  * Start the bin-watch loop: resolves the watch-list once, then re-checks it
- * on an interval. Also starts the intake watcher (intake-watcher.js) for
+ * on an interval. Also starts the conveyor (conveyor.js, every 2 s) for stations
+ * with a `conveyor`, and the intake watcher (intake-watcher.js) for
  * watch_enabled line-heads, so a factory's entry point needs only this one
  * call. Warns once at startup about any conveyor, or line-head feeding one,
  * that's neither cron'd nor watch_enabled — see findUntriggeredStations().
  *
  * @param {object} [opts]
  * @param {number} [opts.intervalMs]
+ * @param {number} [opts.conveyorIntervalMs]
  * @returns {Promise<{ stop: () => void }>}
  */
 export async function startBinWatcher(opts = {}) {
   const interval_ms = opts.intervalMs ?? DEFAULT_INTERVAL_MS;
   const watched = await resolveWatchedStations();
+  const conveyor = startConveyor(await resolveConveyorStations(), { intervalMs: opts.conveyorIntervalMs });
 
   const untriggered = await findUntriggeredStations();
   if (untriggered.length > 0) {
@@ -101,6 +107,7 @@ export async function startBinWatcher(opts = {}) {
   return {
     stop: () => {
       clearInterval(timer);
+      conveyor.stop();
       intake.stop();
     },
   };

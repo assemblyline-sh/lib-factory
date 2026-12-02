@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 
-const { resolveWatchedStations, resolveIntakeWatchedStations, findUntriggeredStations } = await import(
+const { resolveWatchedStations, resolveIntakeWatchedStations, resolveConveyorStations, findUntriggeredStations } = await import(
   '../../src/utils/watched-stations.js'
 );
 
@@ -174,7 +174,7 @@ describe('resolveWatchedStations', () => {
     assert.deepEqual(await resolveWatchedStations(), []);
   });
 
-  it('throws when a watch_enabled station has neither a move_files step0 nor a watch_path', async () => {
+  it('throws when a watch_enabled station has neither a conveyor, a move_files step0 nor a watch_path', async () => {
     writeStationFile('CAR1__capture_listing.json', {
       id: 'maaopXWtoU7I',
       short_code: 'CAR1',
@@ -185,7 +185,7 @@ describe('resolveWatchedStations', () => {
 
     await assert.rejects(
       () => resolveWatchedStations(),
-      /neither a move_files step0 with source_bin nor a step0 watch_path/,
+      /neither a conveyor, a move_files step0 with source_bin, nor a step0 watch_path/,
     );
   });
 
@@ -434,5 +434,79 @@ describe('findUntriggeredStations', () => {
     });
 
     assert.deepEqual(await findUntriggeredStations(), []);
+  });
+});
+
+describe('stations with a conveyor', () => {
+  beforeEach(() => {
+    tmp_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'watched-stations-'));
+    original_cwd = process.cwd();
+    original_location = process.env.FACTORY_LOCATION;
+    process.chdir(tmp_dir);
+    process.env.FACTORY_LOCATION = 'box-1';
+    writeDefaultLines();
+  });
+
+  afterEach(() => {
+    process.chdir(original_cwd);
+    if (original_location === undefined) delete process.env.FACTORY_LOCATION;
+    else process.env.FACTORY_LOCATION = original_location;
+    fs.rmSync(tmp_dir, { recursive: true, force: true });
+  });
+
+  it('resolveConveyorStations lists each enabled station here with its from bins', async () => {
+    writeStationFile('CAR1__capture_listing.json', {
+      id: 'car1', short_code: 'CAR1', line: 'CAR', conveyor: { from: 'CAR0/output' }, steps: [{ slug: 'CAR1_01' }],
+    });
+    writeStationFile('M1__capture_audio.json', {
+      id: 'm1', short_code: 'M1', line: 'M', conveyor: { from: ['M0/output', 'M0/output/late'] }, steps: [{ slug: 'M1_01' }],
+    });
+    writeStationFile('AV1__verify.json', {
+      id: 'av1', short_code: 'AV1', line: 'AV', is_enabled: false, conveyor: { from: 'AV0/output' }, steps: [],
+    });
+    writeStationFile('BK-SR1__check.json', {
+      id: 'sr1', short_code: 'BK-SR1', line: 'BK-SR', archived_at: '2026-11-01', conveyor: { from: 'BK-SR0/output' }, steps: [],
+    });
+    writeStationFile('VM2__extract.json', {
+      id: 'vm2', short_code: 'VM2', line: 'VM', conveyor: { from: 'VM0/output' }, steps: [],
+    });
+    writeStationFile('CAR0__discover.json', { id: 'car0', short_code: 'CAR0', line: 'CAR', steps: [{ slug: 'CAR0_01' }] });
+
+    const stations = await resolveConveyorStations();
+
+    assert.deepEqual(stations.sort((a, b) => a.station.localeCompare(b.station)), [
+      { station: 'CAR1', from: ['CAR0/output'] },
+      { station: 'M1', from: ['M0/output', 'M0/output/late'] },
+    ]);
+  });
+
+  it('a watch_enabled conveyor station is watched on its own input, with no source', async () => {
+    writeStationFile('CAR1__capture_listing.json', {
+      id: 'car1', short_code: 'CAR1', line: 'CAR', watch_enabled: true, conveyor: { from: 'CAR0/output' }, steps: [{ slug: 'CAR1_01' }],
+    });
+
+    assert.deepEqual(await resolveWatchedStations(), [
+      { station: 'CAR1', station_id: 'car1', source_station: null, source_bin: null },
+    ]);
+    assert.deepEqual(await resolveIntakeWatchedStations(), []);
+  });
+
+  it('refuses a station with both a conveyor and a move_files step 0', async () => {
+    writeStationFile('CAR1__capture_listing.json', {
+      id: 'car1', short_code: 'CAR1', line: 'CAR', watch_enabled: true, conveyor: { from: 'CAR0/output' },
+      steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'CAR0/output', target_bin: 'CAR1/input' } }],
+    });
+
+    await assert.rejects(resolveConveyorStations(), /both a conveyor and a lib-factory:move_files step 0/);
+    await assert.rejects(resolveWatchedStations(), /both a conveyor and a lib-factory:move_files step 0/);
+  });
+
+  it('findUntriggeredStations flags an untriggered conveyor station and the line-head it pulls from', async () => {
+    writeStationFile('CAR0__discover.json', { id: 'car0', short_code: 'CAR0', line: 'CAR', steps: [{ slug: 'CAR0_01' }] });
+    writeStationFile('CAR1__capture_listing.json', {
+      id: 'car1', short_code: 'CAR1', line: 'CAR', conveyor: { from: 'CAR0/output' }, steps: [{ slug: 'CAR1_01' }],
+    });
+
+    assert.deepEqual((await findUntriggeredStations()).sort(), ['CAR0', 'CAR1']);
   });
 });

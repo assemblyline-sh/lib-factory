@@ -56,6 +56,20 @@ function mergeDir(src, dst) {
 }
 
 /**
+ * Move one workpiece folder: a rename, or a merge when `dst` already exists.
+ *
+ * @param {string} src
+ * @param {string} dst
+ */
+export function moveWorkpiece(src, dst) {
+  if (fs.existsSync(dst)) {
+    mergeDir(src, dst);
+  } else {
+    fs.renameSync(src, dst);
+  }
+}
+
+/**
  * Move workpieces from source_dir to target_dir, oldest name first. A
  * workpiece whose name already exists in target_dir is merged into it.
  *
@@ -76,14 +90,7 @@ export function moveWorkpieces({ source_dir, target_dir, batch_size = 100 } = {}
   fs.mkdirSync(target_dir, { recursive: true });
 
   for (const entry of batch) {
-    const src = path.join(source_dir, entry);
-    const dst = path.join(target_dir, entry);
-
-    if (fs.existsSync(dst)) {
-      mergeDir(src, dst);
-    } else {
-      fs.renameSync(src, dst);
-    }
+    moveWorkpiece(path.join(source_dir, entry), path.join(target_dir, entry));
   }
 
   return { moved_count: batch.length, total_available: all_entries.length, entries: batch };
