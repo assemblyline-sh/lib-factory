@@ -101,6 +101,17 @@ function conveyorFrom(config) {
 }
 
 /**
+ * A station file's config: `config`, or its one step's config in a file from before
+ * lib-factory 0.41 (`steps[0].config`).
+ *
+ * @param {any} station
+ * @returns {Record<string, any>}
+ */
+function stationConfig(station) {
+  return station.config ?? station.steps?.[0]?.config ?? {};
+}
+
+/**
  * Throw when a station still has a `lib-factory:move_files` step: the step is gone (stage 3
  * of the simplification), and the station names its source bins in `conveyor.from` instead.
  *
@@ -156,9 +167,9 @@ export async function resolveWatchedStations() {
     }
 
     // A line-head watching its inbox belongs to the intake watcher.
-    if (config.steps?.[0]?.config?.watch_path) continue;
+    if (stationConfig(config).watch_path) continue;
     throw new Error(
-      `watched-stations: station "${config.short_code}" (${file}) has watch_enabled but neither a conveyor nor a step0 watch_path to watch`,
+      `watched-stations: station "${config.short_code}" (${file}) has watch_enabled but neither a conveyor nor a config watch_path to watch`,
     );
   }
 
@@ -166,7 +177,7 @@ export async function resolveWatchedStations() {
 }
 
 /**
- * Line-heads to intake-watch: `watch_enabled` stations with no `conveyor` whose step 0
+ * Line-heads to intake-watch: `watch_enabled` stations with no `conveyor` whose config
  * carries a `watch_path` — the inbox folder or file
  * the line-head drains. A relative `watch_path` resolves against the factory
  * root, the same way steps resolve their own paths.
@@ -184,7 +195,7 @@ export async function resolveIntakeWatchedStations() {
     if (config.watch_enabled !== true) continue;
 
     if (config.conveyor) continue;
-    const watch_path = config.steps?.[0]?.config?.watch_path;
+    const watch_path = stationConfig(config).watch_path;
     if (!watch_path) continue;
 
     if (!config.id) {

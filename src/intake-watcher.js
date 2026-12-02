@@ -1,7 +1,7 @@
 /**
  * Intake watch: triggers a line-head station when the inbox it drains has
  * something in it, instead of waiting for its cron. Each watched line-head
- * declares one `watch_path` in its step 0 config — a folder (dropped files)
+ * declares one `watch_path` in its config — a folder (dropped files)
  * or a file (a list of URLs) — and a line-head leaves that path empty after a
  * successful run, so "non-empty" is the whole test.
  *

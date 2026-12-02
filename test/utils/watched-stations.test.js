@@ -173,7 +173,7 @@ describe('resolveWatchedStations', () => {
 
     await assert.rejects(
       () => resolveWatchedStations(),
-      /neither a conveyor nor a step0 watch_path/,
+      /neither a conveyor nor a config watch_path/,
     );
   });
 
@@ -183,7 +183,7 @@ describe('resolveWatchedStations', () => {
       short_code: 'CAR0',
       line: 'CAR',
       watch_enabled: true,
-      steps: [{ slug: 'CAR0_01_discover_urls', config: { watch_path: '/inbox/inbox.txt' } }],
+      config: { watch_path: '/inbox/inbox.txt' },
     });
 
     assert.deepEqual(await resolveWatchedStations(), []);
@@ -208,6 +208,20 @@ describe('resolveIntakeWatchedStations', () => {
   });
 
   it('returns a watch_enabled line-head with its absolute watch_path', async () => {
+    writeStationFile('CAR0__discover_urls.json', {
+      id: 'car0id',
+      short_code: 'CAR0',
+      line: 'CAR',
+      watch_enabled: true,
+      config: { watch_path: '/home/acme/intake/inbox.txt' },
+    });
+
+    assert.deepEqual(await resolveIntakeWatchedStations(), [
+      { station: 'CAR0', station_id: 'car0id', watch_path: '/home/acme/intake/inbox.txt' },
+    ]);
+  });
+
+  it('reads watch_path from steps[0].config in a station file from before 0.41', async () => {
     writeStationFile('CAR0__discover_urls.json', {
       id: 'car0id',
       short_code: 'CAR0',

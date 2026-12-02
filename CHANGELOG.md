@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.41.2] - 2026-12-03
+
+### Fixed
+- A line-head's `watch_path` is read from the station file's `config` (as 0.41 writes it), not
+  only from `steps[0].config`. A migrated station with an inbox stopped the factory session at
+  startup ("neither a conveyor nor a step0 watch_path").
+
 ## [0.41.1] - 2026-12-03
 
 ### Added
