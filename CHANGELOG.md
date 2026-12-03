@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-03
+
+### Added
+- A workpiece can wait: when `ctx.eachWorkpiece`'s `fn` returns `{ wait: '<reason>' }`, the
+  `doing/` copy is discarded, the workpiece stays in `input/` untouched for a later run, and
+  it isn't reported to the run. Its row has `status: 'waiting'`; `counts.waiting` counts
+  them. Where waiting work should sit is an open question
+  (`docs/issues/method-waiting-work-sits-in-input.md`), so this may change.
+
 ## [0.44.0] - 2026-12-03
 
 The lib runs the workpiece loop (simplify stage 5, expand). Additive: nothing a 0.43
