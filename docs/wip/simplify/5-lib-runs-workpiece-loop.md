@@ -74,6 +74,13 @@ srga's 7 `src/shared/*/handler.js`). Local runs work by the lib spotting `local-
 9. **`MI0__take_in_mail` uses `eachWorkpiece`** (decided 2026-12-03): it creates workpieces
    in its `input/` as now, then calls `ctx.eachWorkpiece` like any station. Nothing waits
    for stage 6.
+10. **A workpiece can wait** (decided 2026-12-03, for now): `return { wait: '<reason>' }`
+    discards the `doing/` copy, leaves the workpiece in `input/` untouched, doesn't report it,
+    and counts it as `waiting`. JB5, TD2, BK-BF1, BK-EM1 and the dry runs of BK-LS1 and
+    BK-BF1 need it. Where waiting work should sit is an open modelling question:
+    [issue](../../issues/method-waiting-work-sits-in-input.md) (P2); this return is revisited
+    with it. BK-DI1 routes split bundles to `output/split/`; BK-LS1's ids already sort in
+    the order it needs; EM3 appends one row per workpiece.
 
 ## Proposed shape
 
