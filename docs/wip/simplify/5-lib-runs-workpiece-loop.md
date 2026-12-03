@@ -118,15 +118,21 @@ Each phase is its own commit in each repo it touches.
 ### Phase 1: Decide ✅
 - [x] Decisions 1–9.
 
-### Phase 2: Expand: attaching on ctx ❌
-- [ ] lib: `ctx.attachReport`, `attachDocument`, `attachFile`, `attachWorkpieces`; the
+### Phase 2: Expand: attaching on ctx ✅
+- [x] lib (`e3a16fd`): `ctx.attachReport`, `attachDocument`, `attachFile`, `attachWorkpieces`; the
       local runner hands in a disk-writing `ctx`. Imported forms still work. Tests.
 
-### Phase 3: Expand: `ctx.eachWorkpiece` ❌
-- [ ] lib: `eachWorkpiece`, the `wp` helper, `sub_bin` routing, `batch_size` and
-      `concurrency` read from config, the stop error. Tests. Release (one release for phases 2–3).
+### Phase 3: Expand: `ctx.eachWorkpiece` ✅
+- [x] lib (`329194d`): `eachWorkpiece` (`src/each-workpiece.js`), the `wp` helper, `sub_bin`
+      routing in `processWorkpiece`, `batch_size` and `concurrency` read from config, and
+      `StopError`. 129 tests. Released 0.44.0 (`70a986a`, tag `v0.44.0`).
+- `counts` is `{ done, failed, sub_bins: { [sub_bin]: n } }`; a row is `{ ...fields,
+  workpiece_id, status: 'done' }` or `{ workpiece_id, status: 'failed', error }`.
 
-### Phase 4: Migrate every factory to `ctx.attach*` ❌
+### Phase 4: Migrate every factory to `ctx.attach*` ⏳
+- [x] Committed in all 8 (a codemod, then SV1 and AV1 helpers and srga's shared handlers by
+      hand); BK-DI3 (chisel, vrudhijain), BK-EM1 (vrudhijain) and srga DP3 keep the name
+      `context` because they already have a local `ctx`. Push waits for the 0.44.0 bump.
 - [ ] One commit per factory: every `attachX(work_record.id, …)` becomes `ctx.attachX(…)`,
       helpers take `ctx`. Factories: template, actual, alex, alex-mac, chisel, srga
       (`src/shared/`), tech, vrudhijain.
