@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- A station's context carries the run's attach calls: `ctx.attachReport(content)`,
+  `ctx.attachDocument(title, content)`, `ctx.attachFile(title, filepath)` and
+  `ctx.attachWorkpieces(workpieces)`, each bound to the run's work record. The imported
+  `attachX(work_record_id, …)` forms still work until every factory has moved.
+
 ## [0.43.0] - 2026-12-03
 
 The work record is the queue entry (simplify stage 4, phase 6). Needs an orchestrator that

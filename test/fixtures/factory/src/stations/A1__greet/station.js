@@ -1,13 +1,13 @@
 // @ts-check
-import { defineStation, attachDocument, attachReport, attachWorkpieces } from '@assemblyline/lib-factory';
+import { defineStation } from '@assemblyline/lib-factory';
 
 export default defineStation({
   code: 'A1',
-  execute: async (config, context) => {
+  execute: async (config, ctx) => {
     const greeting = `Hello, ${config.name}`;
-    await attachDocument(context.work_record.id, 'Greeting', greeting);
-    await attachWorkpieces(context.work_record.id, { [config.name]: 'done' });
-    await attachReport(context.work_record.id, `# Greeted ${config.name}`);
-    return { greeting, work_record_id: context.work_record.id, org_id: context.org_id };
+    await ctx.attachDocument('Greeting', greeting);
+    await ctx.attachWorkpieces({ [config.name]: 'done' });
+    await ctx.attachReport(`# Greeted ${config.name}`);
+    return { greeting, work_record_id: ctx.work_record.id, org_id: ctx.org_id };
   },
 });

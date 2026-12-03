@@ -1,6 +1,7 @@
 import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { makeFixtureFactory, removeFixtureFactory } from './helpers/fixture-factory.js';
 import { discoverStations } from '../src/discover-stations.js';
@@ -68,7 +69,45 @@ describe('defineStation and createStationHandler', () => {
       org_id: 'o', work_record: { id: 'wr' }, station: { code: 'X1', config: {} },
     }));
     assert.deepEqual(output, { ok: true });
-    assert.deepEqual(seen[0], { config: { n: 3 }, context: { work_record: { id: 'wr' }, org_id: 'o', station: { code: 'X1' } } });
+    const { config, context } = seen[0];
+    assert.deepEqual(config, { n: 3 });
+    assert.deepEqual(context.work_record, { id: 'wr' });
+    assert.equal(context.org_id, 'o');
+    assert.deepEqual(context.station, { code: 'X1' });
+  });
+
+  it("binds the context's attach calls to the run's work record", async () => {
+    const original_fetch = globalThis.fetch;
+    /** @type {{ url: string, body: any }[]} */
+    const posts = [];
+    globalThis.fetch = /** @type {any} */ (async (url, init) => {
+      posts.push({ url: String(url), body: JSON.parse(init.body) });
+      return new Response('{}', { status: 200 });
+    });
+    const cwd = process.cwd();
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lib-factory-ctx-'));
+    process.chdir(dir);
+    try {
+      const handler = createStationHandler(defineStation({
+        code: 'X1',
+        execute: async (_config, ctx) => {
+          await ctx.attachDocument('Notes', '# notes');
+          await ctx.attachWorkpieces({ wp1: 'done' });
+          await ctx.attachReport('# report');
+          return {};
+        },
+      }));
+      await handler(/** @type {any} */ ({ org_id: 'o', work_record: { id: 'wr_9' }, station: { code: 'X1', config: {} } }));
+    } finally {
+      process.chdir(cwd);
+      globalThis.fetch = original_fetch;
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+    assert.deepEqual(posts.map((p) => [p.url.split('/api/factory/')[1], p.body.work_record_id]), [
+      ['attach-document', 'wr_9'],
+      ['attach-workpieces', 'wr_9'],
+      ['attach-report', 'wr_9'],
+    ]);
   });
 
   it('ignores a step in the task: the config is the station\'s', async () => {

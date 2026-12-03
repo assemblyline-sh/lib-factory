@@ -12,7 +12,8 @@
  * export default defineStation({
  *   code: 'EM1',
  *   configSchema: z.object({ batch_size: z.number().default(50) }),
- *   execute: async (config, context) => {
+ *   execute: async (config, ctx) => {
+ *     await ctx.attachReport('# Classified 12');
  *     return { classified: 12 };
  *   },
  * });
@@ -22,12 +23,43 @@
  * (`.orchestrator/stations/<CODE>__<name>.json`); the handler is found by `code`.
  */
 
+import { attachDocument, attachFile, attachReport, attachWorkpieces } from './orchestrator.js';
+
 /**
+ * What a station's `execute` gets besides its config: which run this is, and the calls that
+ * attach things to that run's work record.
+ *
  * @typedef {object} StationContext
  * @property {{ id: string }} work_record - The run's work record
  * @property {string} org_id - Organization ID
  * @property {{ code: string }} station - The station being run
+ * @property {(content: string) => Promise<boolean>} attachReport - Attach the run's summary report (markdown)
+ * @property {(title: string, content: string) => Promise<boolean>} attachDocument - Attach a supporting markdown document
+ * @property {(title: string, filepath: string) => Promise<boolean>} attachFile - Attach a file from disk
+ * @property {(workpieces: Record<string, 'done' | 'failed'>) => Promise<boolean>} attachWorkpieces - Report each workpiece's outcome
  */
+
+/**
+ * The context for one run. Each attach call is bound to the run's work record.
+ *
+ * @param {object} args
+ * @param {{ id: string }} args.work_record
+ * @param {string} args.org_id
+ * @param {string} args.code
+ * @returns {StationContext}
+ */
+export function createStationContext({ work_record, org_id, code }) {
+  const id = work_record.id;
+  return {
+    work_record,
+    org_id,
+    station: { code },
+    attachReport: (content) => attachReport(id, content),
+    attachDocument: (title, content) => attachDocument(id, title, content),
+    attachFile: (title, filepath) => attachFile(id, title, filepath),
+    attachWorkpieces: (workpieces) => attachWorkpieces(id, workpieces),
+  };
+}
 
 /**
  * @template TConfig, TOutput
@@ -86,6 +118,6 @@ export function createStationHandler(definition) {
       config = result.data;
     }
 
-    return execute(config, { work_record, org_id, station: { code } });
+    return execute(config, createStationContext({ work_record, org_id, code }));
   };
 }
