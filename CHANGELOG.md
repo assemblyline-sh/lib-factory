@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-03
+
+The lib runs the workpiece loop (simplify stage 5, expand). Additive: nothing a 0.43
+station does changes.
+
 ### Added
 - A station's context carries the run's attach calls: `ctx.attachReport(content)`,
   `ctx.attachDocument(title, content)`, `ctx.attachFile(title, filepath)` and

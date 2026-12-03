@@ -11,7 +11,7 @@ bin and intake watchers.
 npm install @assemblyline/lib-factory
 ```
 
-Or pin a release tag from GitHub: `npm install github:assemblyline-sh/lib-factory#v0.43.0`.
+Or pin a release tag from GitHub: `npm install github:assemblyline-sh/lib-factory#v0.44.0`.
 
 ## Env Vars
 
