@@ -58,7 +58,7 @@ export default defineStation({
    URL). Allow `extra` on the line, or keep that data in the workpiece?
 3. **The seed limit.** Many line-heads take `max_seed_per_run`. Make it a lib-owned key like
    `batch_size`?
-4. **`MI0` in srga**, a line-head that runs items through `processWorkpiece`, and intake
+4. **`MI0` in srga**, a line-head that runs items through `ctx.eachWorkpiece` (stage 5), and intake
    watch (`watch_path`): any change to how line-heads that drain a folder are written?
 
 ## Second-order impacts

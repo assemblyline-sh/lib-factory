@@ -58,7 +58,10 @@ version to the final one, and make every stage's factory changes in order. Each 
       then run `node <lib-factory repo>/scripts/migrate-to-stations.js` (`--dry-run` first),
       push each station by code, and move to lib 0.43. The orchestrator already refuses
       `steps` and needs `work_record_id`, so their sessions on the old lib can't run until then.
-- [ ] Stage 5: rewrite per-workpiece stations to `each`, and `report.md` to the fixed variables.
+- [ ] Stage 5 ([D5](../../decisions/0005-the-lib-runs-the-workpiece-loop.md)): every
+      `attachX(work_record.id, …)` becomes `ctx.attachX(…)`; each `processWorkpiece` loop
+      becomes `ctx.eachWorkpiece` (with `batch_size` and `concurrency` in the schema,
+      `{ sub_bin }` for routing, `{ wait }` for holds). Then lib-factory 0.46.
 - [ ] Stage 6: move intake to the lib's.
 - [ ] Stage 7: move definitions to code.
 - [ ] Stage 8: session-owned scheduling.
