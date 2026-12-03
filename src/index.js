@@ -15,20 +15,20 @@
  * @property {string} org_id - Organization ID
  */
 
+/**
+ * Types for station code, e.g. `@param {import('@assemblyline/lib-factory').StationContext} ctx`.
+ *
+ * @typedef {import('./define-station.js').StationContext} StationContext
+ * @typedef {import('./each-workpiece.js').Workpiece} Workpiece
+ * @typedef {import('./each-workpiece.js').WorkpieceResult} WorkpieceResult
+ */
+
 // Factory session
 export { startFactory } from './factory.js';
 
 // Station handlers: src/stations/<CODE>__<name>/station.js
 export { defineStation, createStationHandler } from './define-station.js';
 export { discoverStations } from './discover-stations.js';
-
-// Orchestrator integration
-export {
-  attachDocument,
-  attachFile,
-  attachReport,
-  attachWorkpieces,
-} from './orchestrator.js';
 
 // Template rendering
 export { renderLocal } from './renderLocal.js';
@@ -39,8 +39,8 @@ export { bin, workRecordFile } from './factoryPaths.js';
 // File utilities
 export { listWorkpieces } from './files.js';
 
-// Workpiece helpers (5-bin doing-bin contract)
-export { processWorkpiece, StopError } from './utils/workpiece-station.js';
+// Workpieces: ctx.eachWorkpiece runs the doing-bin contract; StopError stops a batch
+export { StopError } from './utils/workpiece-station.js';
 export { logEvent } from './utils/workpiece-log.js';
 
 // General station-authoring helpers

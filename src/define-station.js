@@ -49,19 +49,20 @@ import { createEachWorkpiece } from './each-workpiece.js';
  * @param {string} args.org_id
  * @param {string} args.code
  * @param {Record<string, any>} args.config - The run's validated config
+ * @param {boolean} [args.local] - A local run (`factory stations run`): attachments stay on disk
  * @returns {StationContext}
  */
-export function createStationContext({ work_record, org_id, code, config }) {
+export function createStationContext({ work_record, org_id, code, config, local = false }) {
   const id = work_record.id;
   /** @param {Record<string, 'done' | 'failed'>} workpieces */
-  const attachRunWorkpieces = (workpieces) => attachWorkpieces(id, workpieces);
+  const attachRunWorkpieces = (workpieces) => attachWorkpieces(id, workpieces, local);
   return {
     work_record,
     org_id,
     station: { code },
-    attachReport: (content) => attachReport(id, content),
-    attachDocument: (title, content) => attachDocument(id, title, content),
-    attachFile: (title, filepath) => attachFile(id, title, filepath),
+    attachReport: (content) => attachReport(id, content, local),
+    attachDocument: (title, content) => attachDocument(id, title, content, local),
+    attachFile: (title, filepath) => attachFile(id, title, filepath, local),
     attachWorkpieces: attachRunWorkpieces,
     eachWorkpiece: createEachWorkpiece({ code, work_record_id: id, config, attachWorkpieces: attachRunWorkpieces }),
   };
@@ -104,9 +105,10 @@ export function isStationDefinition(value) {
  * `configSchema`, runs `execute`, and returns its output.
  *
  * @param {StationDefinition<any, any>} definition
+ * @param {{ local?: boolean }} [options] - `local`: a `factory stations run`; attachments stay on disk
  * @returns {(task: import('./index.js').Task) => Promise<any>}
  */
-export function createStationHandler(definition) {
+export function createStationHandler(definition, { local = false } = {}) {
   const { code, configSchema, execute } = definition;
 
   return async function handler(task) {
@@ -124,6 +126,6 @@ export function createStationHandler(definition) {
       config = result.data;
     }
 
-    return execute(config, createStationContext({ work_record, org_id, code, config }));
+    return execute(config, createStationContext({ work_record, org_id, code, config, local }));
   };
 }

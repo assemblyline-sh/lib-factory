@@ -1,6 +1,10 @@
 /**
  * Orchestrator integration
  *
+ * Internal: a station reaches these through its context (`ctx.attachReport(…)`, built in
+ * define-station.js), bound to its run. `local` (a `factory stations run`) writes to
+ * temp/work_records/ only and never calls the orchestrator.
+ *
  * Functions for interacting with the orchestrator:
  * - Attaching supporting documents to work records
  * - Attaching final reports
@@ -10,7 +14,6 @@
 import fs from 'fs';
 import path from 'path';
 import { getSessionId } from './factory.js';
-import { isLocalRun } from './local-run.js';
 import { orchestratorUrl } from './utils/orchestrator-url.js';
 
 /** Resolve the temp directory for a work record. */
@@ -40,13 +43,14 @@ function writeToLocalTemp(work_record_id, filename, content) {
  * @param {string} work_record_id
  * @param {string} title
  * @param {string} content
+ * @param {boolean} [local] - A local run: write to temp only
  */
-export async function attachDocument(work_record_id, title, content) {
+export async function attachDocument(work_record_id, title, content, local = false) {
   // Write to local temp (just use title as filename)
   const safe_title =title.replace(/[^a-zA-Z0-9-_]/g, '_');
   writeToLocalTemp(work_record_id, `${safe_title}.md`, content);
 
-  if (isLocalRun(work_record_id)) return true;
+  if (local) return true;
 
   const url = orchestratorUrl();
 
@@ -83,8 +87,9 @@ export async function attachDocument(work_record_id, title, content) {
  * @param {string} work_record_id
  * @param {string} title - Display title
  * @param {string} filepath - Path to the file on disk
+ * @param {boolean} [local] - A local run: write to temp only
  */
-export async function attachFile(work_record_id, title, filepath) {
+export async function attachFile(work_record_id, title, filepath, local = false) {
   // Copy to local temp (always, for dev inspection)
   try {
     const dir = workRecordDir(work_record_id);
@@ -96,7 +101,7 @@ export async function attachFile(work_record_id, title, filepath) {
     console.error('[Factory] Failed to copy file to temp:', err.message);
   }
 
-  if (isLocalRun(work_record_id)) return true;
+  if (local) return true;
 
   const MIME_MAP = {
     '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -194,11 +199,11 @@ export async function orchestratorPost(urlPath, body) {
 // Reports
 // ---------------------------------------------------------------------------
 
-export async function attachReport(work_record_id, content) {
+export async function attachReport(work_record_id, content, local = false) {
   // Write to local temp
   writeToLocalTemp(work_record_id, 'report.md', content);
 
-  if (isLocalRun(work_record_id)) return true;
+  if (local) return true;
 
   const url = orchestratorUrl();
 
@@ -238,21 +243,21 @@ export async function attachReport(work_record_id, content) {
  *
  * The map is `workpiece_id → "done" | "failed"`. The orchestrator stores
  * it on the WR and derives `done_count` / `failed_count` from the values.
- * Each station builds the map from its own knowledge (e.g. the `seeded`
- * array for a line-head, the `results` array for a body station) and
- * calls this once before `attachReport`.
+ * `ctx.eachWorkpiece` calls it once per run; a line-head calls
+ * `ctx.attachWorkpieces` with the workpieces it created.
  *
  * Empty `{}` is valid and represents a no-op run.
  *
  * @param {string} work_record_id
  * @param {Record<string, 'done' | 'failed'>} workpieces
+ * @param {boolean} [local] - A local run: write to temp only
  * @returns {Promise<boolean>} true on success, false on any error (logged)
  */
-export async function attachWorkpieces(work_record_id, workpieces) {
+export async function attachWorkpieces(work_record_id, workpieces, local = false) {
   // Write to local temp for inspection during dev / `factory stations run`.
   writeToLocalTemp(work_record_id, 'workpieces.json', JSON.stringify(workpieces, null, 2));
 
-  if (isLocalRun(work_record_id)) return true;
+  if (local) return true;
 
   const url = orchestratorUrl();
 

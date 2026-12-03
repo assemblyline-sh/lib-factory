@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed (breaking)
+- `processWorkpiece`: use `ctx.eachWorkpiece(fn)`.
+- `attachReport`, `attachDocument`, `attachFile` and `attachWorkpieces` as imports: use
+  `ctx.attachReport(content)` and the others, bound to the run.
+- Local runs no longer recognise `local-` work record ids: `createStationHandler(definition,
+  { local: true })` keeps attachments on disk.
+
+### Added
+- Types for station code: `StationContext`, `Workpiece`, `WorkpieceResult`.
+
 ## [0.45.0] - 2026-12-03
 
 ### Added

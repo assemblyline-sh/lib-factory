@@ -3,10 +3,9 @@
 /**
  * Run one station on this machine, outside a factory session.
  *
- * The station gets a task shaped like the orchestrator's, but every id starts with `local-`.
- * `isLocalRun()` recognises those ids, so `attachDocument`, `attachFile`, `attachReport`
- * and `attachWorkpieces` write to `temp/work_records/local-wr-…/` and never call the
- * orchestrator. Both halves of that rule live in this file.
+ * The station gets a task shaped like the orchestrator's, with `local-` ids, and a context
+ * whose attach calls write to `temp/work_records/local-wr-…/` and never call the
+ * orchestrator.
  *
  * The station itself runs for real: an API call or a write to another system happens.
  */
@@ -18,16 +17,6 @@ import { createStationHandler } from './define-station.js';
 import { conveyOnce } from './conveyor.js';
 
 const LOCAL_PREFIX = 'local-';
-
-/**
- * Whether a work record id comes from a local run, so remote calls must be skipped.
- *
- * @param {string} work_record_id
- * @returns {boolean}
- */
-export function isLocalRun(work_record_id) {
-  return work_record_id.startsWith(LOCAL_PREFIX);
-}
 
 /**
  * The factory's station handlers, from `<root>/src/stations`.
@@ -78,7 +67,7 @@ export async function runStationLocally({ code, config = {}, conveyor_from, root
     work_record: { id: `${LOCAL_PREFIX}wr-${now}` },
     org_id: 'local',
   };
-  const output = await createStationHandler(station)(task);
+  const output = await createStationHandler(station, { local: true })(task);
 
   const output_path = path.join(temp_dir, `${code}.json`);
   fs.writeFileSync(output_path, JSON.stringify(output ?? null, null, 2));

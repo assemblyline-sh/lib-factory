@@ -2,7 +2,7 @@ import { describe, it, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { runStationLocally, isLocalRun, discoverFactoryStations } from '../src/local-run.js';
+import { runStationLocally, discoverFactoryStations } from '../src/local-run.js';
 import { makeFixtureFactory, removeFixtureFactory } from './helpers/fixture-factory.js';
 
 let root;
@@ -34,13 +34,6 @@ afterEach(() => {
 /** @param {string} rel */
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
-describe('isLocalRun', () => {
-  it('is true only for local- ids', () => {
-    assert.equal(isLocalRun('local-wr-1'), true);
-    assert.equal(isLocalRun('wr_8f2k'), false);
-  });
-});
-
 describe('discoverFactoryStations', () => {
   it("finds the factory's stations by code", async () => {
     const stations = await discoverFactoryStations(root);
@@ -54,7 +47,7 @@ describe('runStationLocally', () => {
 
     assert.equal(output.greeting, 'Hello, world');
     assert.equal(output.org_id, 'local');
-    assert.ok(isLocalRun(output.work_record_id));
+    assert.ok(output.work_record_id.startsWith('local-'));
     assert.deepEqual(task.station, { code: 'A1', config: { name: 'world' } });
     assert.equal(output_path, path.join(root, 'temp', 'A1.json'));
     assert.deepEqual(JSON.parse(read('temp/A1.json')), output);
