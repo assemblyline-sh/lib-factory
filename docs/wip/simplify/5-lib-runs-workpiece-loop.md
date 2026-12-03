@@ -47,8 +47,9 @@ srga's 7 `src/shared/*/handler.js`). Local runs work by the lib spotting `local-
    path)`. `ctx` is built per run, so these close over the work record; a local run hands in
    a `ctx` that writes to `temp/work_records/` instead of checking for `local-` ids. Helpers
    that attach from deep inside (`SV1`'s `fetchData`) take `ctx` instead of the id.
-   `attachWorkpieces` leaves station code: `eachWorkpiece` calls it. Line-heads keep
-   reporting the workpieces they create as `ctx.attachWorkpieces` until stage 6's `seed()`.
+   `ctx.attachWorkpieces(map)` stays, for any station: a line-head reports the workpieces
+   it created with it. A station using `eachWorkpiece` doesn't call it: `eachWorkpiece`
+   calls it once per run, after the batch, with every workpiece in one map.
    The imported `attachX(work_record_id, …)` forms are removed in the contract phase.
 
 ### Still to settle
@@ -95,8 +96,8 @@ export default defineStation({
 - **One batch size.** Stage 3 made every station cap its own batch; with the lib owning the
   loop, `batch_size` gets a default so a station can't take all of `input/` by mistake.
 - **Concurrency default** stays 1; the 27 `pooled` stations set it.
-- **`attachWorkpieces` is called by the lib**, so a station can't report a workpiece it
-  didn't process. Line-heads report seeded workpieces (decision 3; stage 6).
+- **`eachWorkpiece` calls `attachWorkpieces` once per run**, as stations do today; a
+  crash mid-batch reports none of the batch, as today.
 - **`MI0__take_in_mail`** (alex, srga) is a line-head that calls `processWorkpiece`. Decide
   its shape here or in stage 6.
 - **`factory stations run`** must give the local `ctx` both `eachWorkpiece` and the attach
