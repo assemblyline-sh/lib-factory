@@ -75,7 +75,7 @@ describe('ctx.eachWorkpiece', () => {
       { sub_bin: 'ignore', reason: 'noise', workpiece_id: 'b', status: 'done' },
       { workpiece_id: 'c', status: 'done' },
     ]);
-    assert.deepEqual(counts, { done: 3, failed: 0, sub_bins: { transaction: 1, ignore: 1 } });
+    assert.deepEqual(counts, { done: 3, failed: 0, waiting: 0, sub_bins: { transaction: 1, ignore: 1 } });
     assert.deepEqual(attached, [{ a: 'done', b: 'done', c: 'done' }]);
   });
 
@@ -92,8 +92,34 @@ describe('ctx.eachWorkpiece', () => {
     assert.match(fs.readFileSync(path.join(bin('TST', 'failed'), 'a', 'error.txt'), 'utf8'), /Empty document/);
     assert.deepEqual(list('output'), ['b']);
     assert.deepEqual(results[0], { workpiece_id: 'a', status: 'failed', error: 'Empty document' });
-    assert.deepEqual(counts, { done: 1, failed: 1, sub_bins: {} });
+    assert.deepEqual(counts, { done: 1, failed: 1, waiting: 0, sub_bins: {} });
     assert.deepEqual(attached, [{ a: 'failed', b: 'done' }]);
+  });
+
+  it('leaves a workpiece that waits in input, untouched and unreported', async () => {
+    seed('a', 'b');
+    const { eachWorkpiece, attached } = make();
+
+    const { results, counts } = await eachWorkpiece(async (wp) => {
+      wp.writeText('scratch.txt', 'x');
+      if (wp.id === 'a') return { wait: 'no decision yet', label: 'Acme' };
+      return { sub_bin: 'applied' };
+    });
+
+    assert.deepEqual(list('input'), ['a']);
+    assert.deepEqual(fs.readdirSync(path.join(bin('TST', 'input'), 'a')).sort(), ['pointer.json']);
+    assert.deepEqual(list('doing'), []);
+    assert.deepEqual(list('output', 'applied'), ['b']);
+    assert.deepEqual(results[0], { wait: 'no decision yet', label: 'Acme', workpiece_id: 'a', status: 'waiting' });
+    assert.deepEqual(counts, { done: 1, failed: 0, waiting: 1, sub_bins: { applied: 1 } });
+    assert.deepEqual(attached, [{ b: 'done' }]);
+  });
+
+  it('fails a workpiece whose wait has no reason', async () => {
+    seed('a');
+    const { eachWorkpiece } = make();
+    const { counts } = await eachWorkpiece(async () => ({ wait: '' }));
+    assert.equal(counts.failed, 1);
   });
 
   it('fails a workpiece whose sub_bin is not a folder name', async () => {
@@ -152,7 +178,7 @@ describe('ctx.eachWorkpiece', () => {
     const { eachWorkpiece, attached } = make();
     const { results, counts } = await eachWorkpiece(async () => ({}));
     assert.deepEqual(results, []);
-    assert.deepEqual(counts, { done: 0, failed: 0, sub_bins: {} });
+    assert.deepEqual(counts, { done: 0, failed: 0, waiting: 0, sub_bins: {} });
     assert.deepEqual(attached, [{}]);
   });
 

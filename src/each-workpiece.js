@@ -5,7 +5,10 @@
  * `ctx.eachWorkpiece(fn)`: the loop a station that works through workpieces would otherwise
  * write itself. It takes a batch from the station's `input/`, runs `fn` on each under the
  * doing-bin contract with up to `concurrency` at once, moves each to `output/` or
- * `output/<sub_bin>/`, and reports every workpiece to the run once, at the end.
+ * `output/<sub_bin>/`, and reports every workpiece to the run once, at the end. A workpiece
+ * whose `fn` returns `{ wait: '<reason>' }` stays in `input/` for a later run and isn't
+ * reported (where waiting work should sit is an open question:
+ * docs/issues/method-waiting-work-sits-in-input.md).
  */
 
 import fs from 'node:fs';
@@ -33,6 +36,7 @@ import { logEvent } from './utils/workpiece-log.js';
  * One workpiece's row: what `fn` returned, with its id and status, or its error.
  *
  * @typedef {({ workpiece_id: string, status: 'done', sub_bin?: string } & Record<string, any>)
+ *   | ({ workpiece_id: string, status: 'waiting', wait: string } & Record<string, any>)
  *   | { workpiece_id: string, status: 'failed', error: string }} WorkpieceResult
  */
 
@@ -40,6 +44,7 @@ import { logEvent } from './utils/workpiece-log.js';
  * @typedef {object} WorkpieceCounts
  * @property {number} done - Workpieces that finished
  * @property {number} failed - Workpieces that failed (now in `failed/`)
+ * @property {number} waiting - Workpieces that returned `{ wait }` and stay in `input/`
  * @property {Record<string, number>} sub_bins - Finished workpieces by the sub-bin they went to
  */
 
@@ -116,6 +121,7 @@ export function createEachWorkpiece({ code, work_record_id, config, attachWorkpi
           console.error(`[${code}] ${workpiece_id} failed: ${run.error.message}`);
           return { workpiece_id, status: 'failed', error: run.error.message };
         }
+        if (run.status === 'waiting') return { ...run.value, workpiece_id, status: 'waiting' };
         return { ...run.value, workpiece_id, status: 'done' };
       } catch (err) {
         if (!(err instanceof StopError)) throw err;
@@ -129,17 +135,18 @@ export function createEachWorkpiece({ code, work_record_id, config, attachWorkpi
     /** @type {Record<string, 'done' | 'failed'>} */
     const workpieces = {};
     /** @type {WorkpieceCounts} */
-    const counts = { done: 0, failed: 0, sub_bins: {} };
+    const counts = { done: 0, failed: 0, waiting: 0, sub_bins: {} };
     for (const row of results) {
-      workpieces[row.workpiece_id] = row.status;
       counts[row.status] += 1;
+      if (row.status === 'waiting') continue;
+      workpieces[row.workpiece_id] = row.status;
       if (row.status === 'done' && row.sub_bin) {
         counts.sub_bins[row.sub_bin] = (counts.sub_bins[row.sub_bin] ?? 0) + 1;
       }
     }
     await attachWorkpieces(workpieces);
 
-    console.log(`[${code}] ${counts.done} done, ${counts.failed} failed of ${batch.length}`);
+    console.log(`[${code}] ${counts.done} done, ${counts.failed} failed, ${counts.waiting} waiting of ${batch.length}`);
     if (stopped) throw stopped;
     return { results, counts };
   };

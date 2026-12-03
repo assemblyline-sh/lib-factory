@@ -23,7 +23,7 @@ const SUB_BIN = /^[A-Za-z0-9_-]+$/;
 
 /**
  * @template T
- * @typedef {{ status: 'ok', value: T } | { status: 'failed', error: Error }} RunResult
+ * @typedef {{ status: 'ok', value: T } | { status: 'waiting', value: T } | { status: 'failed', error: Error }} RunResult
  */
 
 /**
@@ -41,6 +41,8 @@ const SUB_BIN = /^[A-Za-z0-9_-]+$/;
  *   4b. Failure: emit station_failed, input → failed (pristine), overlay log
  *       from doing, write error.txt, rm -rf doing
  *   4c. StopError: rm -rf doing, leave input as it was, rethrow
+ *   4d. body returns `{ wait: '<reason>' }`: rm -rf doing, leave input as it was
+ *       (the workpiece waits for a later run)
  *
  * @template T
  * @param {object} args
@@ -64,6 +66,12 @@ export async function processWorkpiece({ station, workpiece_id, work_record_id, 
 
   try {
     const value = await body(wp_doing);
+    const wait = value && typeof value === 'object' ? /** @type {any} */ (value).wait : undefined;
+    if (wait !== undefined) {
+      if (typeof wait !== 'string' || !wait) throw new Error(`Invalid wait ${JSON.stringify(wait)}: give the reason as text`);
+      fs.rmSync(wp_doing, { recursive: true, force: true });
+      return { status: 'waiting', value };
+    }
     const sub_bin = value && typeof value === 'object' ? /** @type {any} */ (value).sub_bin : undefined;
     if (sub_bin !== undefined && (typeof sub_bin !== 'string' || !SUB_BIN.test(sub_bin))) {
       throw new Error(`Invalid sub_bin ${JSON.stringify(sub_bin)}: use letters, digits, _ and -`);
