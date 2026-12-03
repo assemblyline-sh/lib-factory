@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-03
+
+The contract of simplify stage 5: the step-era workpiece and attach API is gone. Every
+factory in the workspace moved in 0.44 and 0.45.
+
 ### Removed (breaking)
 - `processWorkpiece`: use `ctx.eachWorkpiece(fn)`.
 - `attachReport`, `attachDocument`, `attachFile` and `attachWorkpieces` as imports: use
