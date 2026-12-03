@@ -24,9 +24,10 @@ A task is one run of one station, as `GET /api/factory/poll` returns it:
 | `work_record.id` | The run; sent back to `/api/factory/complete` or `/api/factory/failed`, and used to attach reports, documents and workpiece outcomes |
 | `org_id` | The organisation the API key belongs to |
 
-`createStationHandler` passes `{ work_record, org_id, station: { code } }` to the station's
-`execute` as its `context`, after the validated config. What `execute` returns is the run's
-`output`.
+`createStationHandler` passes the station's context, `ctx`, to `execute` after the validated
+config: `{ work_record, org_id, station: { code } }`, with the attach calls bound to
+`work_record.id` (`ctx.attachReport`, `ctx.attachDocument`, `ctx.attachFile`,
+`ctx.attachWorkpieces`) and `ctx.eachWorkpiece`. What `execute` returns is the run's `output`.
 
 ## Related Notes
 

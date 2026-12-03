@@ -3,18 +3,17 @@
 Attaches the run's markdown report to a work record.
 
 ```javascript
-import { attachReport } from '@assemblyline/lib-factory';
-
-await attachReport(
-  work_record_id,  // Target work record: context.work_record.id
+await ctx.attachReport(
   content          // Report markdown, usually renderLocal(import.meta.url, './report.md', data)
 );
 ```
 
+It is a call on the station context, bound to the run's work record; the lib doesn't export it.
+
 ## Behavior
 
 1. Writes a local copy to `temp/work_records/{work_record_id}/report.md`.
-2. For a local run (a `local-` work record id, see `isLocalRun`), stops there and returns `true`.
+2. For a local run (`factory stations run`, which builds the handler with `{ local: true }`), stops there and returns `true`.
 3. Otherwise POSTs `{ work_record_id, content }` to `/api/factory/attach-report`. The Orchestrator stores it as the work record's `report`, replacing any earlier one. Empty content is rejected.
 4. Returns `true` if the Orchestrator accepted it, `false` otherwise. A failed request is logged, never thrown.
 

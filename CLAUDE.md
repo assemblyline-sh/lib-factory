@@ -17,10 +17,10 @@ Guidance for Claude Code when working with this package.
 - **Stations** — `defineStation()` with Zod config validation; `discoverStations()` finds
   `src/stations/<CODE>__<name>/station.js` by code
 - **Orchestrator integration** — attaching documents, files, reports and workpiece outcomes
-  to work records
+  to a run's work record, through the station context (`ctx.attachReport(…)`)
 - **Template rendering** — `renderLocal`: an EJS template next to the station
-- **Bins and workpieces** — station bin paths, the 5-bin doing-bin contract, workpiece
-  movement, `log.jsonl`
+- **Bins and workpieces** — station bin paths, `ctx.eachWorkpiece` (a batch of `input/`
+  under the 5-bin doing-bin contract), workpiece movement, `log.jsonl`
 - **Conveyor** — moves workpieces into a station's `input/` from the bins its
   `conveyor.from` names, every 2 s, in the factory session
 - **Watchers** — bin watcher (conveyor stations, on `input/`) and intake watcher (line-heads)
@@ -54,10 +54,11 @@ src/
 ├── cli/                      # The `factory` command: index (args), run-station
 ├── factory.js                # startFactory — factory session loop
 ├── validate-env.js           # Fail-fast env validation
-├── orchestrator.js           # attachDocument, attachFile, attachReport, attachWorkpieces
-├── define-station.js         # defineStation, createStationHandler
+├── orchestrator.js           # The attach calls; internal, a station uses ctx.attachX
+├── define-station.js         # defineStation, createStationHandler, the station context (ctx)
+├── each-workpiece.js         # ctx.eachWorkpiece — a batch of input/ under the doing-bin contract
 ├── discover-stations.js      # discoverStations — by code, from src/stations/
-├── local-run.js              # runStationLocally, isLocalRun — `local-` ids skip the orchestrator
+├── local-run.js              # runStationLocally — a `local: true` handler; attachments stay on disk
 ├── renderLocal.js            # Co-located EJS template rendering
 ├── factoryPaths.js           # bin(), workRecordDir(), workRecordFile()
 ├── files.js                  # moveWorkpiece(), listWorkpieces(), isWorkpieceDir()
@@ -68,7 +69,7 @@ src/
     ├── orchestrator-files.js # Readers for .orchestrator/ stations and lines
     ├── watched-stations.js   # Stations this session's location watches
     ├── bin-watch-trigger.js  # In-flight check + station run trigger
-    ├── workpiece-station.js  # processWorkpiece, cleanupOrphanedDoing
+    ├── workpiece-station.js  # Internal: one workpiece's doing-bin run (for eachWorkpiece), StopError, cleanupOrphanedDoing
     ├── workpiece-log.js      # logEvent → {wp}/log.jsonl
     └── build-user-agent.js   # Factory session user-agent string
 ```

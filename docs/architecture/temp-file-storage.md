@@ -8,9 +8,9 @@ Documents are written locally before upload to orchestrator.
 temp/
 └── work_records/
     └── {work_record_id}/
-        ├── Balance_Check.md      ← attachDocument (named by its title)
-        ├── workpieces.json       ← attachWorkpieces
-        └── report.md             ← attachReport
+        ├── Balance_Check.md      ← ctx.attachDocument (named by its title)
+        ├── workpieces.json       ← ctx.attachWorkpieces (or ctx.eachWorkpiece)
+        └── report.md             ← ctx.attachReport
 ```
 
 ## Cleanup

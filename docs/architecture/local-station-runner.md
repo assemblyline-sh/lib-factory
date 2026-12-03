@@ -7,10 +7,12 @@ session. It ships with lib-factory (`bin/factory.js`, code in `src/cli/` and
 ## Why it lives here
 
 The station imports `@assemblyline/lib-factory`. The runner calls `discoverStations` and
-`createStationHandler`, and relies on `isLocalRun`. If the runner used a different copy of
-the library from the stations, the station's attach calls would not see the runner's `local-`
-rule. A global CLI had to reach into the factory's `node_modules` by path to avoid that. A
-`bin` inside the package imports the library by relative path, so it is always the same copy.
+`createStationHandler`, which builds the station's context (`ctx`). If the runner used a
+different copy of the library from the stations, the station would run against another
+version's context, and a `StopError` it imports would not be the class the runner's
+`ctx.eachWorkpiece` checks for. A global CLI had to reach into the factory's `node_modules` by
+path to avoid that. A `bin` inside the package imports the library by relative path, so it is
+always the same copy.
 
 ## The local task
 
@@ -24,9 +26,10 @@ rule. A global CLI had to reach into the factory's `node_modules` by path to avo
 }
 ```
 
-`isLocalRun(work_record_id)` is true for `local-` ids. The attach calls in
-`orchestrator.js` still write their file under `temp/work_records/<id>/`, then return
-without calling the Orchestrator. Both halves of the rule are in `src/local-run.js`.
+The runner builds the handler with `createStationHandler(definition, { local: true })`. The
+`local-` id only names the run's folder: `local` is what makes `ctx.attachReport` and the other
+attach calls write their file under `temp/work_records/<id>/`, then return without calling
+the Orchestrator.
 
 ## Config and conveyor
 

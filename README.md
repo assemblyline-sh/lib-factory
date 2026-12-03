@@ -63,14 +63,49 @@ Start `startBinWatcher()` alongside `startFactory()`. It reads the factory's loc
 It warns at boot about stations nothing triggers, and refuses to start while a station file
 at its location still has `steps` (the format before 0.41).
 
-### Orchestrator Integration
+### The station context
 
-| Function | Description |
+`execute(config, ctx)` gets the run's context. Its attach calls are bound to the run:
+
+| On `ctx` | Description |
 |---|---|
-| `attachDocument(work_record_id, title, content)` | Attach a supporting markdown document |
-| `attachReport(work_record_id, content)` | Attach the final summary report |
-| `attachFile(work_record_id, title, filepath)` | Attach a file from disk (Excel, PDF, CSV, PNG, JPEG; up to 10 MB) |
-| `attachWorkpieces(work_record_id, workpieces)` | Report each workpiece's outcome (`done` or `failed`) |
+| `work_record.id`, `org_id`, `station.code` | Which run this is |
+| `eachWorkpiece(fn)` | Work through a batch of the station's `input/` (below) |
+| `attachReport(content)` | Attach the run's summary report (markdown) |
+| `attachDocument(title, content)` | Attach a supporting markdown document |
+| `attachFile(title, filepath)` | Attach a file from disk (Excel, PDF, CSV, PNG, JPEG; up to 10 MB) |
+| `attachWorkpieces(workpieces)` | Report workpieces by id, `done` or `failed`: a line-head reports the ones it created. `eachWorkpiece` calls it for you |
+
+### Working through workpieces
+
+```javascript
+const { results, counts } = await ctx.eachWorkpiece(async (wp) => {
+  const text = wp.readText('document.txt');
+  if (!text.trim()) throw new Error('Empty document');   // this workpiece → failed/
+  wp.writeJson('result.json', { words: countWords(text) });
+  return { sub_bin: 'counted', words: countWords(text) }; // → output/counted/
+});
+```
+
+- **The batch:** up to `config.batch_size` workpieces from `input/`, in name order, with up to
+  `config.concurrency` at once. Declare both in the station's `configSchema`;
+  `eachWorkpiece` throws without them.
+- **Each workpiece** runs in `doing/`. `wp` gives `id`, `dir`, `readJson`, `writeJson`,
+  `readText`, `writeText` (names relative to `wp.dir`) and `log(event, details)`, which
+  appends to its `log.jsonl`.
+- **What `fn` returns** decides where it goes:
+  - nothing, or no `sub_bin`: `output/`; `{ sub_bin: 'x' }`: `output/x/`. The input goes to `done/`.
+  - `{ wait: '<reason>' }`: it stays in `input/`, untouched, for a later run, and isn't
+    reported. Where waiting work should sit is
+    [an open question](docs/issues/method-waiting-work-sits-in-input.md).
+  - a throw: `failed/`, with `error.txt` and `error.json`. The rest of the batch carries on.
+  - `throw new StopError(message)`: the station itself is broken (expired credentials). The
+    batch stops, that workpiece stays in `input/`, what finished is reported, and the run
+    fails as retryable.
+- **It returns** `results`, one row per workpiece (`{ ...what fn returned, workpiece_id,
+  status: 'done' | 'waiting' }` or `{ workpiece_id, status: 'failed', error }`), and
+  `counts`, `{ done, failed, waiting, sub_bins: { x: n } }`. The station renders its own
+  report from them.
 
 ### Template Rendering
 
@@ -89,9 +124,9 @@ at its location still has `steps` (the format before 0.41).
 
 | Function | Description |
 |---|---|
+| `StopError` | Throw it from `eachWorkpiece`'s `fn` when the station itself is broken |
 | `listWorkpieces(bin_dir)` | The workpiece folders in a bin (each holds a `pointer.json`) |
-| `processWorkpiece({ station, workpiece_id, work_record_id, body })` | 5-bin doing-bin contract: one workpiece through `doing/` to `output/` or `failed/` |
-| `logEvent(wp, station, work_record_id, event, details?)` | Append a `{ts, station, wr, event, ...details}` line to `{wp}/log.jsonl` |
+| `logEvent(wp, station, work_record_id, event, details?)` | Append a `{ts, station, wr, event, ...details}` line to `{wp}/log.jsonl` (a line-head logging the workpieces it creates) |
 | `pooled(items, concurrency, fn)` | Run an async function over items with bounded concurrency |
 | `stripFrontmatter(markdown)` | Strip YAML frontmatter |
 | `countWords(text)` | Word count helper |
@@ -115,17 +150,25 @@ Each station's handler is `src/stations/<CODE>__<name>/station.js`. Other files 
 `code`:
 
 ```javascript
-// src/stations/EX1__fetch_data/station.js
-import { defineStation, attachDocument } from '@assemblyline/lib-factory';
+// src/stations/EX1__count_words/station.js
+import { defineStation, countWords, renderLocal } from '@assemblyline/lib-factory';
 import { z } from 'zod';
 
 export default defineStation({
   code: 'EX1',
-  configSchema: z.object({ account_id: z.string() }),
-  async execute(config, { work_record }) {
-    const data = await fetchSomething(config.account_id);
-    await attachDocument(work_record.id, 'Raw data', JSON.stringify(data, null, 2));
-    return { row_count: data.length };
+  configSchema: z.object({
+    batch_size: z.number().int().positive().default(10),
+    concurrency: z.number().int().positive().default(1),
+  }),
+  async execute(config, ctx) {
+    const { results, counts } = await ctx.eachWorkpiece(async (wp) => {
+      const words = countWords(wp.readText('document.txt'));
+      if (words === 0) throw new Error('Empty document: nothing to count');
+      wp.writeJson('result.json', { words });
+      return { words };
+    });
+    await ctx.attachReport(renderLocal(import.meta.url, './report.md', { results }));
+    return { done_count: counts.done, failed_count: counts.failed };
   },
 });
 ```
@@ -151,7 +194,7 @@ A run first moves the station's `conveyor.from` bins into its `input/`, as the f
 session's conveyor would, then runs its handler. `--set key=value` can be repeated; the value
 is read as JSON (`true`, `2`, `"x"`) and otherwise kept as text. The station really runs:
 anything it calls or writes happens. It gets a task shaped like the Orchestrator's, with
-`local-` ids, so `attachDocument`, `attachReport` and the other attach calls write to
+`local-` ids, and a context whose `ctx.attachReport` and other attach calls write to
 `temp/work_records/local-wr-…/` and never call the Orchestrator. The output is saved to
 `temp/<CODE>.json`. `.env` is loaded from the factory root.
 

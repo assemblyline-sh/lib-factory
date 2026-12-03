@@ -3,31 +3,28 @@
 Attaches a supporting markdown document to a work record. Each call adds one document.
 
 ```javascript
-import { attachDocument } from '@assemblyline/lib-factory';
-
-await attachDocument(
-  work_record_id,  // Target work record: context.work_record.id
+await ctx.attachDocument(
   title,           // Title shown in the Orchestrator (e.g. 'Totals check: INV-1001')
   content          // Markdown content
 );
 ```
 
+It is a call on the station context, bound to the run's work record; the lib doesn't export it.
+
 ## Usage in a station
 
 ```javascript
 // src/stations/IN1__check/station.js
-import { defineStation, attachDocument, renderLocal } from '@assemblyline/lib-factory';
+import { defineStation, renderLocal } from '@assemblyline/lib-factory';
 
 export default defineStation({
   code: 'IN1',
   // ...
-  execute: async (config, context) => {
-    const { work_record } = context;
-
+  execute: async (config, ctx) => {
     // ... do the check ...
 
     const doc = renderLocal(import.meta.url, './totals-check.md', { invoice, lines_total });
-    await attachDocument(work_record.id, `Totals check: ${invoice.number}`, doc);
+    await ctx.attachDocument(`Totals check: ${invoice.number}`, doc);
 
     return { checked: 1 };
   },
@@ -37,7 +34,7 @@ export default defineStation({
 ## Behavior
 
 1. Writes a local copy to `temp/work_records/{work_record_id}/{sanitized_title}.md`.
-2. For a local run (a `local-` work record id, see `isLocalRun`), stops there and returns `true`.
+2. For a local run (`factory stations run`, which builds the handler with `{ local: true }`), stops there and returns `true`.
 3. Otherwise POSTs `{ work_record_id, title, content }` to `/api/factory/attach-document`. The Orchestrator stores a new document each time. All three fields are required; a missing one is rejected.
 4. Returns `true` if the Orchestrator accepted it, `false` otherwise. A failed request is logged, never thrown.
 
