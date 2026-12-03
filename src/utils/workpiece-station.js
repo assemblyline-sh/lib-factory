@@ -7,6 +7,21 @@ import { logEvent } from './workpiece-log.js';
 const STATIONS_DIR = path.join(process.cwd(), 'temp', 'stations');
 
 /**
+ * Thrown by a station when the station itself is broken (expired credentials, a service
+ * down), not the workpiece. The batch stops, the workpiece being worked on stays in
+ * `input/`, and the run fails as retryable.
+ */
+export class StopError extends Error {
+  /** @param {string} message */
+  constructor(message) {
+    super(message);
+    this.name = 'StopError';
+  }
+}
+
+const SUB_BIN = /^[A-Za-z0-9_-]+$/;
+
+/**
  * @template T
  * @typedef {{ status: 'ok', value: T } | { status: 'failed', error: Error }} RunResult
  */
@@ -19,11 +34,13 @@ const STATIONS_DIR = path.join(process.cwd(), 'temp', 'stations');
  *      start always reprocesses from input, never resumes doing/)
  *   2. Emit station_started to doing/log.jsonl
  *   3. Call body(wp_doing) — mutates the doing-bin working copy, returns value
- *   4a. Success: emit station_complete, doing → output (replacing any prior
- *       partial), input → done (replacing any prior done copy — a manual
- *       retry re-processes a workpiece already sitting in done/)
+ *   4a. Success: emit station_complete, doing → output, or output/<sub_bin> when
+ *       body returns `{ sub_bin }` (replacing any prior partial), input → done
+ *       (replacing any prior done copy — a manual retry re-processes a workpiece
+ *       already sitting in done/)
  *   4b. Failure: emit station_failed, input → failed (pristine), overlay log
  *       from doing, write error.txt, rm -rf doing
+ *   4c. StopError: rm -rf doing, leave input as it was, rethrow
  *
  * @template T
  * @param {object} args
@@ -36,7 +53,6 @@ const STATIONS_DIR = path.join(process.cwd(), 'temp', 'stations');
 export async function processWorkpiece({ station, workpiece_id, work_record_id, body }) {
   const wp_input  = path.join(bin(station, 'input'),  workpiece_id);
   const wp_doing  = path.join(bin(station, 'doing'),  workpiece_id);
-  const wp_output = path.join(bin(station, 'output'), workpiece_id);
   const wp_done   = path.join(bin(station, 'done'),   workpiece_id);
   const wp_failed = path.join(bin(station, 'failed'), workpiece_id);
 
@@ -48,7 +64,15 @@ export async function processWorkpiece({ station, workpiece_id, work_record_id, 
 
   try {
     const value = await body(wp_doing);
-    logEvent(wp_doing, station, work_record_id, 'station_complete');
+    const sub_bin = value && typeof value === 'object' ? /** @type {any} */ (value).sub_bin : undefined;
+    if (sub_bin !== undefined && (typeof sub_bin !== 'string' || !SUB_BIN.test(sub_bin))) {
+      throw new Error(`Invalid sub_bin ${JSON.stringify(sub_bin)}: use letters, digits, _ and -`);
+    }
+    logEvent(wp_doing, station, work_record_id, 'station_complete', sub_bin ? { sub_bin } : {});
+
+    const wp_output = sub_bin
+      ? path.join(bin(station, 'output', sub_bin), workpiece_id)
+      : path.join(bin(station, 'output'), workpiece_id);
 
     if (fs.existsSync(wp_output)) {
       fs.rmSync(wp_output, { recursive: true, force: true });
@@ -62,6 +86,10 @@ export async function processWorkpiece({ station, workpiece_id, work_record_id, 
 
     return { status: 'ok', value };
   } catch (err) {
+    if (err instanceof StopError) {
+      fs.rmSync(wp_doing, { recursive: true, force: true });
+      throw err;
+    }
     logEvent(wp_doing, station, work_record_id, 'station_failed');
     promoteToFailed({ wp_input, wp_doing, wp_failed, err });
     return { status: 'failed', error: err };

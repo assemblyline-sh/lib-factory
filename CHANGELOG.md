@@ -12,6 +12,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ctx.attachDocument(title, content)`, `ctx.attachFile(title, filepath)` and
   `ctx.attachWorkpieces(workpieces)`, each bound to the run's work record. The imported
   `attachX(work_record_id, …)` forms still work until every factory has moved.
+- `ctx.eachWorkpiece(fn)`: takes up to `config.batch_size` workpieces from the station's
+  `input/`, runs `fn(wp)` on each under the doing-bin contract with up to
+  `config.concurrency` at once, moves each to `output/`, or `output/<sub_bin>/` when `fn`
+  returns `{ sub_bin }`, and reports every workpiece to the run once. Returns
+  `{ results, counts }`. A station declares `batch_size` and `concurrency` in its
+  `configSchema`; without them `eachWorkpiece` throws.
+- `wp` gives `id`, `dir`, `readJson`, `writeJson`, `readText`, `writeText` and `log`.
+- `StopError`: thrown by a station that is itself broken (expired credentials). The batch
+  stops, the workpiece stays in `input/`, what finished is reported, and the run fails as
+  retryable. Any other error fails only its workpiece.
 
 ## [0.43.0] - 2026-12-03
 

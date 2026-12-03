@@ -40,7 +40,7 @@ export { bin, workRecordFile } from './factoryPaths.js';
 export { listWorkpieces } from './files.js';
 
 // Workpiece helpers (5-bin doing-bin contract)
-export { processWorkpiece } from './utils/workpiece-station.js';
+export { processWorkpiece, StopError } from './utils/workpiece-station.js';
 export { logEvent } from './utils/workpiece-log.js';
 
 // General station-authoring helpers
