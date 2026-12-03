@@ -1,119 +1,155 @@
 # Simplify 5: The lib runs the workpiece loop
 
-## Status: NOT STARTED
-## Priority: P2: 57 stations repeat the same 40 lines around a 20-line core
+## Status: IN PROGRESS
+## Priority: P2: 53 stations repeat the same 40 lines around a 20-line core
 ## Bet: assembly-line-public
 
-A station that works through workpieces gives `each(wp, ctx)` and returns an outcome. The lib
-does the rest: list the input, batch, run with concurrency, apply the doing-bin contract,
-route to `output/<outcome>/`, attach workpiece results, and render the report. Part of
+A station that works through workpieces calls `ctx.eachWorkpiece(fn)` from its `execute`.
+The lib takes the batch, runs it with concurrency under the doing-bin contract, routes each
+workpiece to `output/<outcome>/`, and reports the workpieces. Everything a station attaches to
+its run moves onto `ctx` too, so no station passes a work record id. Part of
 [the spine](spine.md); after stage 4.
 
 ---
 
 ## Problem Statement
 
-57 step files call `processWorkpiece`, and almost all wrap it in the same code. Take
-`EM1_01_classify_email.js`: its classification is about 20 lines inside about 150. The
-repeated code:
+53 stations call `processWorkpiece` (alex 22, alex-mac 11, chisel 6, vrudhijain 6, tech 4,
+actual 2, srga 1, template 1). Almost all wrap it in the same code; in
+`factory-template`'s `EX1` the work is 4 lines inside 45. The repeated code:
 
-1. **List the input.** 39 files use `fs.readdirSync(bin(S,'input'))` instead of `listWorkpieces`.
+1. **List the input.** 39 use `fs.readdirSync(bin(S,'input'))` instead of `listWorkpieces`.
 2. **Batch.** Sort and slice to `batch_size`.
-3. **Run in a pool.** `pooled(pending, concurrency, …)` with `processWorkpiece({ station, workpiece_id, work_record_id, body })`.
-4. **Route.** Move the result from `output/` into `output/<outcome>/`:
-   - 6 files use factory-alex's `routeToOutcome`;
-   - 5 inline it with `renameSync`;
-   - chisel and vrudhijain `BK-DI1` hand-roll the whole doing-bin contract.
+3. **Run in a pool.** 27 use `pooled(pending, concurrency, …)` around `processWorkpiece`.
+4. **Route.** 9 in factory-alex move the result from `output/` into `output/<outcome>/`
+   (`routeToOutcome` or an inline `renameSync`); chisel and vrudhijain `BK-DI1` hand-roll the
+   whole doing-bin contract.
 5. **Attach results.** Build a `{ id: 'done' | 'failed' }` map for `attachWorkpieces`.
 6. **Report.** Count results by status and `attachReport(renderLocal(…, './report.md', …))`.
 
 Each copy is a place to get the doing-bin contract or the counts subtly wrong.
 
-## Proposed Solution
+Separately, every attach call repeats the run's id: `attachReport(work_record.id, md)` in 95
+files, `attachWorkpieces` in 90, `attachDocument` in 6, `attachFile` in 1 (counts include
+srga's 7 `src/shared/*/handler.js`). Local runs work by the lib spotting `local-` ids.
+
+## Decisions
+
+1. **Keep `execute`; add `ctx.eachWorkpiece(fn)`** (decided 2026-12-03). Not an `each` key
+   with `setup`/`after` hooks: work before and after the loop stays plain code in `execute`,
+   so there are no hooks to invent and a station reads top to bottom. Every station keeps
+   one shape, `execute(config, ctx)`.
+2. **`processWorkpiece` moves one layer down,** unchanged: `eachWorkpiece` calls it per
+   workpiece, and the contract phase stops exporting it. `pooled` stops being exported unless
+   an `execute` station still uses it for something other than workpieces.
+3. **Attaching moves onto `ctx`** (decided 2026-12-03), in this stage but its own phases and
+   commits: `ctx.attachReport(md)`, `ctx.attachDocument(title, md)`, `ctx.attachFile(title,
+   path)`. `ctx` is built per run, so these close over the work record; a local run hands in
+   a `ctx` that writes to `temp/work_records/` instead of checking for `local-` ids. Helpers
+   that attach from deep inside (`SV1`'s `fetchData`) take `ctx` instead of the id.
+   `attachWorkpieces` leaves station code: `eachWorkpiece` calls it. Line-heads keep
+   reporting the workpieces they create as `ctx.attachWorkpieces` until stage 6's `seed()`.
+   The imported `attachX(work_record_id, …)` forms are removed in the contract phase.
+
+### Still to settle
+
+4. **The run's status when workpieces fail.** Proposal: the run completes and reports the
+   failed count. A station-level error (expired credentials) needs a way to stop the loop,
+   leave the current workpiece in `input/` and fail the run as retryable, so a whole batch
+   doesn't land in `failed/` for one broken token.
+5. **The shape of `wp`:** proposal `id`, `dir`, `readJson`, `writeJson`, `readText`,
+   `writeText`, `log(event)`; anything else via `path.join(wp.dir, …)`.
+6. **The return value:** `outcome` routes to `output/<outcome>/` (none means `output/`) and
+   is the count key; other fields become the workpiece's row in `results`. `EM4` and others
+   return `status` for this today.
+7. **The report.** `eachWorkpiece` returns `{ results, counts }`; stations keep their
+   `report.md` and render it themselves. Offer a `defaultReport(results, counts)` for
+   stations whose report nobody reads? Depends on who reads run reports.
+8. **`batch_size` and `concurrency`:** lib defaults merged into the station's config schema;
+   concurrency defaults to 1, so serial stations stay serial.
+
+## Proposed shape
 
 ```js
 export default defineStation({
-  code: 'EM1',
-  configSchema: z.object({ ignore_senders: z.array(z.string()).default([]) }),
-  async each(wp, ctx) {
-    const pointer = wp.readJson('pointer.json');
-    // …decide…
-    wp.writeJson('classification.json', record);
-    return { outcome: 'transaction', confidence, reasoning };
+  code: 'JB2',
+  configSchema: z.object({ resume_root: z.string() }),     // + batch_size, concurrency
+  async execute(config, ctx) {
+    const profile = loadProfile(config.resume_root);         // before: plain code
+
+    const { results, counts } = await ctx.eachWorkpiece(async (wp) => {
+      const pointer = wp.readJson('pointer.json');
+      // …score against profile…
+      wp.writeJson('score.json', score);
+      return { outcome: 'fit', score: score.total };
+    });
+
+    await ctx.attachReport(renderLocal(import.meta.url, './report.md', { results, counts }));
+    return counts;                                           // after: plain code
   },
 });
 ```
 
-- **`wp`:** the workpiece in `doing/`. It gives `id`, `dir`, `readJson`, `writeJson`,
-  `readText`, `writeText` and `log(event)`, the last wrapping `logEvent`.
-- **The return value:**
-  - `outcome` (a string) routes the workpiece to `output/<outcome>/`; none means `output/`.
-  - Other fields become the workpiece's row in the results.
-  - Throwing fails the workpiece, as today.
-- **Lib-owned config keys:** `batch_size` and `concurrency`, with lib defaults.
-- **Report:**
-  - With a `report.md` beside `station.js`, it is rendered with `{ results, counts, pending_count }`.
-  - Without one, the lib renders a default table: counts by outcome, then the failures.
-- **Other stations** (line-heads, aggregates) keep `execute(config, ctx)`.
-- **`processWorkpiece`** becomes internal.
-
-## Decisions to settle first
-
-1. **The run's status when workpieces fail.** Today each step decides. Proposal: the run
-   completes and reports the failed count; only an error outside `each` fails the run.
-2. **The shape of `wp`:** helpers on it, or a plain path plus imports? Helpers remove the
-   `path.join` noise, but they're a new API to learn.
-3. **Run-level work.** Some stations do setup or teardown around the loop. Allow `before` and
-   `after` hooks, or require an `execute` station for those? Look at which of the 57 need it
-   before adding hooks.
-4. **The report template variables.** Fixed names (`results`, `counts`) mean all 57
-   `report.md` files are rewritten to them.
-
 ## Second-order impacts
 
-- **One batch size.** Stage 3 drops the conveyor's batch (it moves everything) and makes every
-  station cap its own batch. With the lib owning the loop, the station's `batch_size` becomes a
-  lib-owned key with a default, so a station can't take all of `input/` by mistake.
-- **Concurrency default** changes behaviour for stations that ran serially. Default to 1
-  unless set.
-- **Report text changes** for every per-workpiece station; reviewers of run reports will see it.
-- **`attachWorkpieces` is called by the lib**, so a station can no longer report a workpiece it
-  didn't process. Check the 89 callers for any that do: line-heads report seeded workpieces,
-  and stage 6 covers them.
-- **`MI0_01_take_in_mail`** is a line-head that calls `processWorkpiece`. Decide its shape here
-  or in stage 6.
+- **One batch size.** Stage 3 made every station cap its own batch; with the lib owning the
+  loop, `batch_size` gets a default so a station can't take all of `input/` by mistake.
+- **Concurrency default** stays 1; the 27 `pooled` stations set it.
+- **`attachWorkpieces` is called by the lib**, so a station can't report a workpiece it
+  didn't process. Line-heads report seeded workpieces (decision 3; stage 6).
+- **`MI0__take_in_mail`** (alex, srga) is a line-head that calls `processWorkpiece`. Decide
+  its shape here or in stage 6.
+- **`factory stations run`** must give the local `ctx` both `eachWorkpiece` and the attach
+  functions from the first release.
+- **Reruns get safer:** `eachWorkpiece` only takes what is still in `input/`.
 
 ## Implementation Phases
 
-### Phase 1: Decide ❌
-- [ ] Settle the four decisions; survey the 57 files for setup and teardown and for custom routing.
+Each phase is its own commit in each repo it touches.
 
-### Phase 2: Expand ❌
-- [ ] lib: `each` on `defineStation`, the `wp` helper, routing, the default report, the
-      lib-owned `batch_size` and `concurrency`; `execute` keeps working. Tests. Release.
+### Phase 1: Decide ⏳
+- [x] Decisions 1–3.
+- [ ] Decisions 4–8; survey the 53 for custom routing, run-level work and who reads reports.
 
-### Phase 3: Migrate every factory ❌
-- [ ] Rewrite each per-workpiece station to `each`, and its `report.md` to the fixed
-      variables. Restart, run each line once, and compare the reports with the last run's.
-- [ ] Factories: template, actual, alex (with `job-bins.js`'s `routeToOutcome` deleted),
-      alex-mac, chisel (with `BK-DI1`), srga, tech, vrudhijain (with `BK-DI1`).
+### Phase 2: Expand: attaching on ctx ❌
+- [ ] lib: `ctx.attachReport`, `attachDocument`, `attachFile`, `attachWorkpieces`; the
+      local runner hands in a disk-writing `ctx`. Imported forms still work. Tests.
 
-### Phase 4: Contract ❌
-- [ ] lib: stop exporting `processWorkpiece`; keep `pooled` only if an `execute` station still uses it.
+### Phase 3: Expand: `ctx.eachWorkpiece` ❌
+- [ ] lib: `eachWorkpiece`, the `wp` helper, routing, lib-owned `batch_size` and
+      `concurrency`, the station-level stop. Tests. Release (one release for phases 2–3).
 
-### Phase 5: Docs and tools ❌
-- [ ] Site: rewrite `guides/process-workpieces`; update `handle-failures`, `hold-work`,
-      `step-errors`, `run-command-line-tools`, `report-a-run`, `report-templates`; method
-      `doing-bin`, `batches`, `verdicts` where they show code.
+### Phase 4: Migrate every factory to `ctx.attach*` ❌
+- [ ] One commit per factory: every `attachX(work_record.id, …)` becomes `ctx.attachX(…)`,
+      helpers take `ctx`. Factories: template, actual, alex, alex-mac, chisel, srga
+      (`src/shared/`), tech, vrudhijain.
+
+### Phase 5: Migrate every per-workpiece station to `eachWorkpiece` ❌
+- [ ] One commit per factory: the loop becomes `ctx.eachWorkpiece`; factory-alex's
+      `routeToOutcome` (`job-bins.js`) is deleted; chisel and vrudhijain `BK-DI1` drop their
+      hand-rolled contract. Restart, run each line once, compare reports with the last run's.
+
+### Phase 6: Contract ❌
+- [ ] lib: stop exporting `processWorkpiece`, `attachReport`, `attachDocument`, `attachFile`,
+      `attachWorkpieces` (and `pooled` if unused); drop the `local-` id check. Release, bump.
+
+### Phase 7: Docs and tools ❌
+- [ ] Site: `guides/process-workpieces`, `handle-failures`, `hold-work`, `station-errors`,
+      `run-command-line-tools`, `report-a-run`, `report-templates`; method `doing-bin`,
+      `batches`, `verdicts` where they show code.
 - [ ] lib README and CLAUDE.md; factory-template CLAUDE.md; skills.
-- [ ] Grep `processWorkpiece`, `pooled(`, `attachWorkpieces(` in factory code: no hits in `each` stations.
+- [ ] Grep factory code for `processWorkpiece`, `pooled(`, `attach\w+\(work_record`: no hits.
 
-### Phase 6: Release and checkpoint ❌
-- [ ] Every line runs end to end; failed workpieces land in `failed/` with `error.txt`; routed
-      workpieces reach the next station.
+### Phase 8: Checkpoint ❌
+- [ ] Every line runs end to end; failed workpieces land in `failed/` with `error.txt`;
+      routed workpieces reach the next station.
 - [ ] Decision record; delete this WIP.
 
 ## Related Files
 
-- lib: `src/utils/workpiece-station.js`, `src/utils/pooled.js`, `src/utils/workpiece-log.js`, `src/files.js`, `src/renderLocal.js`, `src/orchestrator.js`
-- factories: `factory-alex/src/utils/job-bins.js`, `BK-DI1_01_classify_segment.js` in chisel and vrudhijain, `factory-template/src/steps/EX1__count_words/`
+- lib: `src/define-station.js` (builds `ctx`), `src/utils/workpiece-station.js`,
+  `src/utils/pooled.js`, `src/utils/workpiece-log.js`, `src/files.js`, `src/renderLocal.js`,
+  `src/orchestrator.js`, `src/local-run.js`
+- factories: `factory-alex/src/utils/job-bins.js`, `BK-DI1__classify_segment` in chisel and
+  vrudhijain, `factory-template/src/stations/EX1__count_words/station.js`,
+  `factory-alex/src/stations/SV1__fetch_and_check/station.js`

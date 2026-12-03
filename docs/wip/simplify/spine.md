@@ -40,7 +40,7 @@ between them. Each cleanup has its own WIP; this file only sequences and links t
 | 2 | Remove scenarios ✅ (0.38.0) | [decision D2](../../decisions/0002-remove-scenarios.md) | Small and independent. Removes a config source that stages 4 and 7 would otherwise have to migrate. |
 | 3 | Conveyor becomes a station field ✅ (0.40.0) | [decision D3](../../decisions/0003-conveyor-as-station-field.md) | Takes `move_files` out of the `steps` array, so after it every station has exactly one real step, and stage 4 becomes a rename, not a merge. |
 | 4 | Remove steps ✅ (0.43.0) | [decision D4](../../decisions/0004-a-station-is-one-handler.md) | Needs 3. A station has one handler and one config; the work record replaces the step queue. |
-| 5 | The lib runs the workpiece loop | [5-lib-runs-workpiece-loop.md](5-lib-runs-workpiece-loop.md) | After 4, so 57 files are rewritten once, in the station shape. |
+| 5 | The lib runs the workpiece loop; attaching moves onto ctx | [5-lib-runs-workpiece-loop.md](5-lib-runs-workpiece-loop.md) | After 4, so 57 files are rewritten once, in the station shape. |
 | 6 | The lib owns line-head intake | [6-lib-owns-intake.md](6-lib-owns-intake.md) | After 4 for the same reason (28 files). Independent of 5. |
 | 7 | Station definitions live in code | [7-definitions-in-code.md](7-definitions-in-code.md) | Needs 4: one handler per station makes a station and its file the same thing. |
 | 8 | The factory session schedules its own runs ⚠️ not agreed | [8-session-owns-scheduling.md](8-session-owns-scheduling.md) | Needs 4 and 7. Not agreed (Alex, 2026-12-02): runs must stay triggerable from the orchestrator by API and webhook. Stage 4 makes the work-record claim the long-term dispatch path; revisit 8 after 7. |
@@ -49,7 +49,7 @@ between them. Each cleanup has its own WIP; this file only sequences and links t
 1 dead code ─┐
 2 scenarios ─┤   independent, quick
              ▼
-3 conveyor ──► 4 steps ──┬─► 5 each()        ─┐
+3 conveyor ──► 4 steps ──┬─► 5 eachWorkpiece ─┐
                          ├─► 6 seed()         ├─► (stop here and still be consistent)
                          └─► 7 definitions in code ──► 8 scheduling
 ```
@@ -64,7 +64,7 @@ code first, because they make 7's move of station files into code smaller.
 | 2 | Today's model, minus dead exports and scenarios. |
 | 3 | Station JSON with `conveyor: { from }`; a `steps` array of one step. |
 | 4 | Station JSON with one `config`; one handler file per station, keyed by station code. |
-| 5 | The handler is `each(wp) → outcome` for workpiece stations, `run(ctx)` for the rest. |
+| 5 | `execute(config, ctx)` calls `ctx.eachWorkpiece(wp => outcome)`; attaching is `ctx.attachReport(…)`. |
 | 6 | Line-heads call `ctx.seed()`. |
 | 7 | One `station.js` per station holds everything; no `.orchestrator/` folder. |
 | 8 | The orchestrator is the record and the remote control; the session runs cron and watch. |
