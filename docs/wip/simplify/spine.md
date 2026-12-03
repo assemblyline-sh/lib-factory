@@ -64,7 +64,7 @@ code first, because they make 7's move of station files into code smaller.
 | 2 | Today's model, minus dead exports and scenarios. |
 | 3 | Station JSON with `conveyor: { from }`; a `steps` array of one step. |
 | 4 | Station JSON with one `config`; one handler file per station, keyed by station code. |
-| 5 | `execute(config, ctx)` calls `ctx.eachWorkpiece(wp => outcome)`; attaching is `ctx.attachReport(…)`. |
+| 5 | `execute(config, ctx)` calls `ctx.eachWorkpiece(wp => ({ sub_bin }))`; attaching is `ctx.attachReport(…)`. |
 | 6 | Line-heads call `ctx.seed()`. |
 | 7 | One `station.js` per station holds everything; no `.orchestrator/` folder. |
 | 8 | The orchestrator is the record and the remote control; the session runs cron and watch. |

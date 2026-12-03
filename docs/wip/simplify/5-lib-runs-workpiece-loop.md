@@ -5,8 +5,8 @@
 ## Bet: assembly-line-public
 
 A station that works through workpieces calls `ctx.eachWorkpiece(fn)` from its `execute`.
-The lib takes the batch, runs it with concurrency under the doing-bin contract, routes each
-workpiece to `output/<outcome>/`, and reports the workpieces. Everything a station attaches to
+The lib takes the batch, runs it with concurrency under the doing-bin contract, moves each
+workpiece to `output/<sub_bin>/`, and reports the workpieces. Everything a station attaches to
 its run moves onto `ctx` too, so no station passes a work record id. Part of
 [the spine](spine.md); after stage 4.
 
@@ -21,7 +21,7 @@ actual 2, srga 1, template 1). Almost all wrap it in the same code; in
 1. **List the input.** 39 use `fs.readdirSync(bin(S,'input'))` instead of `listWorkpieces`.
 2. **Batch.** Sort and slice to `batch_size`.
 3. **Run in a pool.** 27 use `pooled(pending, concurrency, …)` around `processWorkpiece`.
-4. **Route.** 9 in factory-alex move the result from `output/` into `output/<outcome>/`
+4. **Route.** 9 in factory-alex move the result from `output/` into `output/<sub-bin>/`
    (`routeToOutcome` or an inline `renameSync`); chisel and vrudhijain `BK-DI1` hand-roll the
    whole doing-bin contract.
 5. **Attach results.** Build a `{ id: 'done' | 'failed' }` map for `attachWorkpieces`.
@@ -52,29 +52,39 @@ srga's 7 `src/shared/*/handler.js`). Local runs work by the lib spotting `local-
    calls it once per run, after the batch, with every workpiece in one map.
    The imported `attachX(work_record_id, …)` forms are removed in the contract phase.
 
-### Still to settle
-
-4. **The run's status when workpieces fail.** Proposal: the run completes and reports the
-   failed count. A station-level error (expired credentials) needs a way to stop the loop,
-   leave the current workpiece in `input/` and fail the run as retryable, so a whole batch
-   doesn't land in `failed/` for one broken token.
-5. **The shape of `wp`:** proposal `id`, `dir`, `readJson`, `writeJson`, `readText`,
-   `writeText`, `log(event)`; anything else via `path.join(wp.dir, …)`.
-6. **The return value:** `outcome` routes to `output/<outcome>/` (none means `output/`) and
-   is the count key; other fields become the workpiece's row in `results`. `EM4` and others
-   return `status` for this today.
-7. **The report.** `eachWorkpiece` returns `{ results, counts }`; stations keep their
-   `report.md` and render it themselves. Offer a `defaultReport(results, counts)` for
-   stations whose report nobody reads? Depends on who reads run reports.
-8. **`batch_size` and `concurrency`:** lib defaults merged into the station's config schema;
-   concurrency defaults to 1, so serial stations stay serial.
+4. **Failed workpieces don't fail the run** (decided 2026-12-03). The run completes and
+   reports the failed count; each failed workpiece is in `failed/` with `error.txt`. A station
+   that is itself broken (expired credentials) throws a stop error: the batch stops, the
+   current workpiece stays in `input/`, and the run fails as retryable. Any other error
+   fails only its workpiece. The error's name is settled in phase 3.
+5. **`wp` has small helpers** (decided 2026-12-03): `id`, `dir`, `readJson`, `writeJson`,
+   `readText`, `writeText` (names relative to `wp.dir`) and `log(event)`. Anything else uses
+   `path.join(wp.dir, …)`.
+6. **The handler returns `{ sub_bin, …fields }`** (decided 2026-12-03). The lib moves the
+   workpiece to `output/<sub_bin>/`; no `sub_bin` means `output/`. "Sub-bin" is the method's
+   word for these folders. The other fields become the workpiece's row in `results`;
+   `counts` is keyed by `sub_bin` (and `failed`). Stations that return `status` or `outcome`
+   for this today rename it.
+7. **Stations build their own report** (decided 2026-12-03). Each keeps its `report.md`,
+   rewritten to the `{ results, counts }` shape, and attaches it with `ctx.attachReport`.
+   No lib default report.
+8. **Stations declare `batch_size` and `concurrency`** in their own `configSchema`
+   (decided 2026-12-03). `eachWorkpiece` reads both from the config and throws if either is
+   missing; the lib adds no defaults.
+9. **`MI0__take_in_mail` uses `eachWorkpiece`** (decided 2026-12-03): it creates workpieces
+   in its `input/` as now, then calls `ctx.eachWorkpiece` like any station. Nothing waits
+   for stage 6.
 
 ## Proposed shape
 
 ```js
 export default defineStation({
   code: 'JB2',
-  configSchema: z.object({ resume_root: z.string() }),     // + batch_size, concurrency
+  configSchema: z.object({
+    resume_root: z.string(),
+    batch_size: z.number().int().positive().default(10),
+    concurrency: z.number().int().positive().default(1),
+  }),
   async execute(config, ctx) {
     const profile = loadProfile(config.resume_root);         // before: plain code
 
@@ -82,7 +92,7 @@ export default defineStation({
       const pointer = wp.readJson('pointer.json');
       // …score against profile…
       wp.writeJson('score.json', score);
-      return { outcome: 'fit', score: score.total };
+      return { sub_bin: 'fit', score: score.total };   // → output/fit/
     });
 
     await ctx.attachReport(renderLocal(import.meta.url, './report.md', { results, counts }));
@@ -93,13 +103,10 @@ export default defineStation({
 
 ## Second-order impacts
 
-- **One batch size.** Stage 3 made every station cap its own batch; with the lib owning the
-  loop, `batch_size` gets a default so a station can't take all of `input/` by mistake.
-- **Concurrency default** stays 1; the 27 `pooled` stations set it.
+- **Every per-workpiece station declares `batch_size` and `concurrency`**; those that run
+  serially today declare `concurrency` with default 1.
 - **`eachWorkpiece` calls `attachWorkpieces` once per run**, as stations do today; a
   crash mid-batch reports none of the batch, as today.
-- **`MI0__take_in_mail`** (alex, srga) is a line-head that calls `processWorkpiece`. Decide
-  its shape here or in stage 6.
 - **`factory stations run`** must give the local `ctx` both `eachWorkpiece` and the attach
   functions from the first release.
 - **Reruns get safer:** `eachWorkpiece` only takes what is still in `input/`.
@@ -108,17 +115,16 @@ export default defineStation({
 
 Each phase is its own commit in each repo it touches.
 
-### Phase 1: Decide ⏳
-- [x] Decisions 1–3.
-- [ ] Decisions 4–8; survey the 53 for custom routing, run-level work and who reads reports.
+### Phase 1: Decide ✅
+- [x] Decisions 1–9.
 
 ### Phase 2: Expand: attaching on ctx ❌
 - [ ] lib: `ctx.attachReport`, `attachDocument`, `attachFile`, `attachWorkpieces`; the
       local runner hands in a disk-writing `ctx`. Imported forms still work. Tests.
 
 ### Phase 3: Expand: `ctx.eachWorkpiece` ❌
-- [ ] lib: `eachWorkpiece`, the `wp` helper, routing, lib-owned `batch_size` and
-      `concurrency`, the station-level stop. Tests. Release (one release for phases 2–3).
+- [ ] lib: `eachWorkpiece`, the `wp` helper, `sub_bin` routing, `batch_size` and
+      `concurrency` read from config, the stop error. Tests. Release (one release for phases 2–3).
 
 ### Phase 4: Migrate every factory to `ctx.attach*` ❌
 - [ ] One commit per factory: every `attachX(work_record.id, …)` becomes `ctx.attachX(…)`,
