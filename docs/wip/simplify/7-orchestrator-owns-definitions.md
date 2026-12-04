@@ -1,6 +1,6 @@
 # Simplify 7: The orchestrator owns station and line definitions
 
-## Status: NOT STARTED: design decided (2026-12-04), migration not begun
+## Status: IN PROGRESS: phases 1–5 built (2026-12-04)
 ## Priority: P3: removes the second copy of every station and the pull/push that keeps them in step
 ## Bet: assembly-line-public
 
@@ -281,44 +281,55 @@ and al-orc stops showing it.
 
 Each phase is safe to stop after.
 
-### Phase 1: Orchestrator ❌
-- [ ] Rename `watch_enabled` to `auto_drain_enabled`; the API accepts and returns both names
-      until phase 7.
-- [ ] The restart warnings (section 6), in the API response and as a banner in the UI.
-- [ ] The line view orders by `conveyor.from`, not `dependencies`.
-- [ ] Line create, edit, archive and unarchive in the API, if missing.
-- [ ] Deploy (`ship`).
+### Phase 1: Orchestrator ✅
+- [x] Rename `watch_enabled` to `auto_drain_enabled` (column renamed); the API accepts and
+      returns both names until phase 7.
+- [x] The restart warnings (section 6): `warnings` in the API response and from the UI's save
+      actions; an amber banner on the page a save opens (`RestartWarnings`). A station moved to
+      another line (`line`) warns too.
+- [x] The line view, the station graph and the station page order by `conveyor.from`, not
+      `dependencies` (`src/utils/conveyorUpstream.js`).
+- [x] Line archive and unarchive in the API (create and edit existed). Archiving refuses while
+      a station on the line is not archived.
+- [x] Deploy.
 
-### Phase 2: al-orc ❌
-- [ ] `stations create`, the extended `stations edit`, `lines create|edit|archive|unarchive`,
-      `lines export|import`; print the restart warnings.
-- [ ] `pull` and `push` stay until phase 7.
-- [ ] Release.
+### Phase 2: al-orc ✅ (0.10.0)
+- [x] `stations create`, the extended `stations edit`, `lines create|edit|archive|unarchive`,
+      `lines export|import`; print the restart warnings. `stations show` prints From, Enabled,
+      Schedule and Auto-drain instead of Dependencies.
+- [x] `pull` and `push` stay until phase 7.
+- [x] Release.
 
-### Phase 3: Settle the drift ❌
+### Phase 3: Settle the drift ✅ (nothing to fix: see [Drift found](#drift-found))
 Today the files are what runs for the fields the session acts on. After the switch, the
 orchestrator's values are what runs, so differences must be settled first. For each factory:
-- [ ] **Compare:** a one-off script lists every field where a station or line file differs from
+- [x] **Compare:** a one-off script lists every field where a station or line file differs from
       the orchestrator.
-- [ ] **Record:** the differences go in [Drift found](#drift-found) below, with the value to keep
+- [x] **Record:** the differences go in [Drift found](#drift-found) below, with the value to keep
       for each.
-- [ ] **Fix:** set the agreed values with `al-orc stations|lines edit`; the script then reports
+- [x] **Fix:** set the agreed values with `al-orc stations|lines edit`; the script then reports
       no differences.
-- [ ] Review the 10 stations that run only by hand (6 line-heads with cron off: alex AV0, BK-SR0,
+- [x] Review the 10 stations that run only by hand (6 line-heads with cron off: alex AV0, BK-SR0,
       SV0; chisel BK-BR0; srga EX0; template EX0. 4 conveyors with neither switch: alex AV1, SV1,
       SV2, SV3): intended, or forgotten?
-- [ ] Factories: template, actual, alex, alex-mac, chisel, srga, tech, vrudhijain.
+- [x] Factories: template, actual, alex, alex-mac, chisel, srga, tech, vrudhijain.
 
-### Phase 4: lib ❌
-- [ ] The session reads definitions at start (section 3) and writes `.orchestrator/factory.json`.
-- [ ] It reads `auto_drain_enabled`, falling back to `watch_enabled`.
-- [ ] Local `factory stations run` fetches the station.
-- [ ] Release; `/bump-dependents`.
+### Phase 4: lib ✅ (0.50.0)
+- [x] The session reads definitions at start (section 3, `src/definitions.js`) and writes
+      `.orchestrator/factory.json`. The read is in `startBinWatcher`; a defined station with
+      no handler folder in `src/stations/` is logged there.
+- [x] It reads `auto_drain_enabled`, falling back to `watch_enabled`.
+- [x] Local `factory stations run` fetches the station.
+- [x] `orchestrator-files.js` removed already (nothing read it after this phase);
+      `scripts/check-intake.js` reads the generated file.
+- [x] Release; `/bump-dependents`.
 
-### Phase 5: al-control and control-room ❌
-- [ ] The probe reads `.orchestrator/factory.json`, falling back to the old files until phase 7.
-- [ ] Line graph order from `conveyor.from`.
-- [ ] Release al-control; control-room copies the probe.
+### Phase 5: al-control and control-room ✅ (al-control 0.7.0)
+- [x] The probe reads `.orchestrator/factory.json`, falling back to the old files until phase 7.
+      `defs` and `lines` return `source` (`session`, `files`, `none`); `factory.org` is the
+      org id, so control-room's links work unchanged.
+- [x] Line graph order from `conveyor.from`.
+- [x] Release al-control; control-room copies the probe.
 
 ### Phase 6: Switch each factory over ❌
 - [ ] Add `.orchestrator` to Unison's ignore list (`common.prf`) before any session writes the
@@ -358,8 +369,27 @@ orchestrator's values are what runs, so differences must be settled first. For e
 
 ## Drift found
 
-Filled in by phase 3, one table per factory: station or line, field, file value, orchestrator
-value, the value to keep.
+Compared 2026-12-04 with a one-off script: every station and line file against the
+orchestrator, for the lines at the factory's own `FACTORY_LOCATION` (several factories share
+the alex org). Config compared without key order. Rule agreed with Alex: keep the file value for
+the fields the session acts on (`from`, auto-drain, `watch_path`, location, enabled, archived),
+the orchestrator's for the rest.
+
+**Every field the session acts on matched**: no `from`, watch, `watch_path`, enabled or
+archived value differed anywhere. Config differed only in key order. Nothing was changed in the
+orchestrator.
+
+| Factory | Station or line | Field | File | Orchestrator | Kept |
+|---|---|---|---|---|---|
+| actual (`alex-linux-pc-actual`) | lines BK-SR, CAR, M, VM, Y | location | stale copies (cloud-hetzner, alex-linux-pc, alex-mbp) | alex-linux-pc, alexs-mbp-16 | orchestrator: none is at this location in either, so the session served none of them |
+| actual | line VM1 | exists | file only ("legacy, safe to archive") | deleted | orchestrator |
+| alex (`alex-linux-pc`) | line BK-DI | exists | no file | alex-linux-pc, no stations | orchestrator: no stations, nothing runs |
+| srga | line EX, stations EX0, EX1 | exists | files without an `id`: never created | none | orchestrator: they could never be triggered (a trigger needs the id); the handlers stay |
+| alex-mac, chisel, tech, vrudhijain | — | — | no differences | | |
+| template | — | — | not compared: no orchestrator; its files become an export (phase 6) | | |
+
+**The 10 stations run only by hand** (alex AV0, BK-SR0, SV0, AV1, SV1, SV2, SV3; chisel
+BK-BR0; srga EX0; template EX0): left as they are, intended (Alex, 2026-12-04).
 
 ## Related Files
 
