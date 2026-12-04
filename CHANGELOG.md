@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.51.1] - 2026-12-04
+
+### Fixed
+- `factory stations run --help` says the config comes from the Orchestrator, not the old
+  station file.
+
 ## [0.51.0] - 2026-12-04
 
 Simplify stage 7, contract. Needs the Orchestrator from 2026-12-04, which returns only

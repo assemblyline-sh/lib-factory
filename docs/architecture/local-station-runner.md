@@ -33,9 +33,9 @@ the Orchestrator.
 
 ## Config and conveyor
 
-- The config is the `config` of the station's file in `.orchestrator/stations/`, or nothing
-  (`--empty`). Without `--empty`, a missing station file is an error, and so is one from
-  before 0.41 (with `steps`). Each `--set key=value` then replaces one top-level key, its
+- The config is the station's `config` as the Orchestrator holds it (`GET
+  /api/v1/stations/<CODE>`), or nothing (`--empty`). Without `--empty`, a station the
+  Orchestrator doesn't define is an error. Each `--set key=value` then replaces one top-level key, its
   value read as JSON, else as text. `al-orc stations run --set` is spelt the same.
 - The config is passed as is, like a factory session does, and validated by the station's
   `configSchema`.

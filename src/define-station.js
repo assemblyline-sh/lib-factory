@@ -19,8 +19,8 @@
  * });
  * ```
  *
- * The station's name, description, trigger and config live in its station file
- * (`.orchestrator/stations/<CODE>__<name>.json`); the handler is found by `code`.
+ * The station's name, description, triggers and config live in the Orchestrator, which the
+ * factory session reads at start; the handler is found by `code`.
  */
 
 import { attachDocument, attachFile, attachReport, attachWorkpieces } from './orchestrator.js';
