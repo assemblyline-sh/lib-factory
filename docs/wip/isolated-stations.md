@@ -1,6 +1,6 @@
 # Isolated stations: a station's run in its own process
 
-## Status: IN PROGRESS (~70%)
+## Status: IN PROGRESS (~80%)
 ## Priority: P3: one station's CPU work or crash can stall or kill every station in its session; nothing has failed from it yet
 ## Bet: assembly-line-public
 
@@ -97,9 +97,12 @@ The key need: stations don't block other stations.
 - [x] Release 0.49.0, tag, push, `npm publish`; `/bump-dependents`: every factory on 0.49.0
       (2026-12-04). No restart needed until a station sets `isolate`.
 
-### Phase 3: First station ❌
-- [ ] Pick a candidate with Alex (the `gh`-calling stations in `factory-alex-mac`, or a heavy
-      parser), set `isolate: true`, restart, and watch a day of runs.
+### Phase 3: First station 🔄
+- [x] BL1 in `factory-alex-mac` (calls `gh` with `execFileSync` for each item) sets
+      `isolate: true`; the Mac session restarted on 0.49.0 (2026-12-04).
+- [ ] Watch its first runs: BL1 follows BL0's daily cron (00:30 UTC), when BL0's output reaches
+      BL1's `input/`. Look for `--- wr:<id> start (isolated)` in `pm2 logs factory-alex-mac`,
+      a completed work record, and the other stations' runs carrying on meanwhile.
 - [ ] Note the cost per run actually seen, and whether to make isolation the default.
 
 ## Related Files
