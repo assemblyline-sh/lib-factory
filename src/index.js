@@ -50,8 +50,8 @@ export { logEvent } from './utils/workpiece-log.js';
 export { pooled } from './utils/pooled.js';
 export { stripFrontmatter, countWords } from './utils/markdown.js';
 
-// Watch-triggered stations (event-driven alternative/addition to cron — see
-// Stations.watch_enabled): bin-watch for conveyors, intake watch for
+// Auto-drain stations (event-driven alternative/addition to cron — see
+// Stations.auto_drain_enabled): bin-watch for conveyors, intake watch for
 // line-heads. startBinWatcher() starts both.
 export { startBinWatcher } from './bin-watcher.js';
 

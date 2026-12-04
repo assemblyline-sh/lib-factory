@@ -35,7 +35,6 @@ import { orchestratorUrl } from './utils/orchestrator-url.js';
  * @property {boolean} [is_enabled]
  * @property {boolean} [schedule_enabled]
  * @property {boolean} [auto_drain_enabled]
- * @property {boolean} [watch_enabled] - The old name of auto_drain_enabled, until the orchestrator drops it
  * @property {string|null} [archived_at]
  */
 
@@ -163,5 +162,5 @@ export function resetDefinitions() {
  * @returns {boolean}
  */
 export function isAutoDrain(station) {
-  return (station.auto_drain_enabled ?? station.watch_enabled) === true;
+  return station.auto_drain_enabled === true;
 }

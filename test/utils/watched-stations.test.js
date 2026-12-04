@@ -22,10 +22,8 @@ describe('resolveWatchedStations', () => {
     ]);
   });
 
-  it('still reads the old name, watch_enabled; the new name wins', () => {
-    const from = { from: 'CAR0/output' };
-    assert.equal(resolveWatchedStations([station('CAR1', { watch_enabled: true, conveyor: from })]).length, 1);
-    assert.equal(resolveWatchedStations([station('CAR1', { watch_enabled: true, auto_drain_enabled: false, conveyor: from })]).length, 0);
+  it('does not read the old name, watch_enabled', () => {
+    assert.deepEqual(resolveWatchedStations([station('CAR1', { watch_enabled: true, conveyor: { from: 'CAR0/output' } })]), []);
   });
 
   it('skips stations with auto-drain off or unset', () => {

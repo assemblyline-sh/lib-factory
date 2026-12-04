@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.51.0] - 2026-12-04
+
+Simplify stage 7, contract. Needs the Orchestrator from 2026-12-04, which returns only
+`auto_drain_enabled`.
+
+### Removed (breaking)
+- `watch_enabled` is no longer read: a station runs on its own only with `auto_drain_enabled`.
+
 ## [0.50.0] - 2026-12-04
 
 The Orchestrator owns station and line definitions (simplify stage 7). Needs the
