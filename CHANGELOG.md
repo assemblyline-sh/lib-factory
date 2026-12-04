@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-04
+
+The contract of simplify stage 6: a line head creates workpieces with `ctx.seed`. Every
+factory in the workspace moved in 0.47.
+
+### Removed (breaking)
+- `ctx.attachWorkpieces`: `ctx.seed` and `ctx.eachWorkpiece` report their workpieces to the
+  run themselves.
+
 ## [0.47.1] - 2026-12-04
 
 ### Fixed

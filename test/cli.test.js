@@ -120,7 +120,7 @@ describe('factory stations run', () => {
     assert.equal(greeting, 'Hello, station');
     assert.match(work_record_id, /^local-wr-/);
     const wr = path.join(root, 'temp', 'work_records', work_record_id);
-    assert.deepEqual(fs.readdirSync(wr).sort(), ['Greeting.md', 'report.md', 'workpieces.json']);
+    assert.deepEqual(fs.readdirSync(wr).sort(), ['Greeting.md', 'report.md']);
   });
 
   it('runs with --empty, and --set adds keys to it', () => {

@@ -55,7 +55,6 @@ describe('runStationLocally', () => {
     const wr = path.join('temp', 'work_records', output.work_record_id);
     assert.equal(read(path.join(wr, 'Greeting.md')), 'Hello, world');
     assert.equal(read(path.join(wr, 'report.md')), '# Greeted world');
-    assert.deepEqual(JSON.parse(read(path.join(wr, 'workpieces.json'))), { world: 'done' });
     assert.equal(fetch_calls, 0);
   });
 

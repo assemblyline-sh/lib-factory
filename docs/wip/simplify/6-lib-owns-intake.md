@@ -1,6 +1,6 @@
 # Simplify 6: The lib owns line-head intake
 
-## Status: IN PROGRESS (2026-12-04), phase 4 next
+## Status: IN PROGRESS (2026-12-04): phase 4 waits for alex-mac (the Mac); phase 6 next
 ## Priority: P3: 22 line heads each reimplement a dedup registry; a bug in one re-seeds old work
 ## Bet: assembly-line-public
 
@@ -157,13 +157,21 @@ export default defineStation({
   MI0's `mail-registry.jsonl` takes `--id-from-key` (its seeded lines named the workpiece by the
   key; its cursor becomes `cursor.json`; its upload lines drop).
 
-### Phase 4: Migrate every factory ❌
+### Phase 4: Migrate every factory 🔶 (all but alex-mac)
 - [ ] For each line head: rewrite to `ctx.seed`; stop it, migrate its registry on its host,
       check, deploy, run once live.
 - [ ] template (EX0 first), actual (TA0, TU0 + cursor), alex (EM0, JR0, SI0–SI2, SV0, BK-SR0,
       JB0a–d, AV0, TC0; `email-intake.js` and `job-intake.js` deleted), alex-mac, chisel,
       srga (EX0, DP0, MI0 split, AG0, PB0), tech (TD0 `schedule.jsonl`, TF0; `lib/registry.js`
       folded in), vrudhijain (BK-DI0, BK-EM0, LS0, OD0).
+
+Live on alex-linux-pc (2026-12-04): template, tech, actual, chisel, vrudhijain, srga, alex.
+Each line head ran once: about 0 new (TF0 1 seen; TA0 216 seen; DP 62 + 9 seen; MI-CT0 1
+seeded and uploaded by MI-CT1; EM0 2 seeded as em-7237/7238; JB0a 6). Not run, manual and
+idle since July: alex SV0 (14 to seed) and BK-SR0 (46). srga's old MI-xx0/output (503 + 49
+finished workpieces) moved to `MI-xx0/before-split/`, out of MI1's conveyor. alex-mac's code
+is committed (8ac9a24); its Mac step: stop, `npm install`, migrate AR0 (`--key source_path`),
+CAR0/M0/Y0 (`--key url`), VM0 (`--key unique_id`), check, start.
 
 Progress (2026-12-04):
 - Code rewritten in every factory (uncommitted until the bump to 0.47.1); tests pass in each.
@@ -187,9 +195,9 @@ Found on the way:
 - BK-DI0's report lost "same as bkdi-N" and the to-date count; a station may read its own
   registry (only the lib writes it), so these can come back.
 
-### Phase 5: Contract ❌
-- [ ] `ctx.attachWorkpieces` off ctx; factory registry helpers deleted; grep
-      `intake-registry.jsonl` in factory code (only the lib remains). Release (major).
+### Phase 5: Contract ✅
+- [x] `ctx.attachWorkpieces` off ctx; factory registry helpers deleted; no factory calls it.
+      Release 0.48.0 (breaking); the user publishes; factories bump to it.
 
 ### Phase 6: Docs and tools ❌
 - [ ] Site: `method/line-head-registry` (three fields, `dedup_key`, `reason`, the bookmark,

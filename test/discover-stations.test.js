@@ -92,7 +92,6 @@ describe('defineStation and createStationHandler', () => {
         code: 'X1',
         execute: async (_config, ctx) => {
           await ctx.attachDocument('Notes', '# notes');
-          await ctx.attachWorkpieces({ wp1: 'done' });
           await ctx.attachReport('# report');
           return {};
         },
@@ -105,7 +104,6 @@ describe('defineStation and createStationHandler', () => {
     }
     assert.deepEqual(posts.map((p) => [p.url.split('/api/factory/')[1], p.body.work_record_id]), [
       ['attach-document', 'wr_9'],
-      ['attach-workpieces', 'wr_9'],
       ['attach-report', 'wr_9'],
     ]);
   });

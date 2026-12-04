@@ -38,7 +38,6 @@ import { createSeed } from './seed.js';
  * @property {(content: string) => Promise<boolean>} attachReport - Attach the run's summary report (markdown)
  * @property {(title: string, content: string) => Promise<boolean>} attachDocument - Attach a supporting markdown document
  * @property {(title: string, filepath: string) => Promise<boolean>} attachFile - Attach a file from disk
- * @property {(workpieces: Record<string, 'done' | 'failed'>) => Promise<boolean>} attachWorkpieces - Report each workpiece's outcome
  * @property {import('./each-workpiece.js').EachWorkpiece} eachWorkpiece - Work through a batch of `input/`; reads `config.batch_size` and `config.concurrency`
  * @property {import('./seed.js').Seed} seed - A line head creates a workpiece in its `output/`; the lib keeps the intake registry and reports what was seeded
  * @property {import('./seed.js').Cursor} cursor - A line head's bookmark in its source, saved when the run ends cleanly
@@ -69,7 +68,6 @@ export function createStationContext({ work_record, org_id, code, config, local 
     attachReport: (content) => attachReport(id, content, local),
     attachDocument: (title, content) => attachDocument(id, title, content, local),
     attachFile: (title, filepath) => attachFile(id, title, filepath, local),
-    attachWorkpieces: attachRunWorkpieces,
     eachWorkpiece: createEachWorkpiece({ code, work_record_id: id, config, attachWorkpieces: attachRunWorkpieces }),
     seed,
     cursor,
