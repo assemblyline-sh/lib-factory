@@ -125,6 +125,11 @@ describe('ctx.seed', () => {
     assert.deepEqual(await seed({ dedup_key: 'b', workpiece_prefix: 'em' }, async () => assert.fail()), { status: 'limit' });
   });
 
+  it('takes a named id with a space (voice memos)', async () => {
+    const { seed } = make();
+    assert.equal((await seed({ dedup_key: 'u1', workpiece_id: '20190705 211052-72858775' }, async () => {})).status, 'seeded');
+  });
+
   it('a named id without dedup_key keeps no registry; an id already in output/ fails', async () => {
     const { seed } = make();
     assert.deepEqual(await seed({ workpiece_id: '2026-12-04' }, async () => {}), { status: 'seeded', workpiece_id: '2026-12-04' });
@@ -177,6 +182,8 @@ describe('ctx.seed', () => {
     const { seed } = make();
     assert.throws(() => seed({ dedup_key: 'a' }, async () => {}), /one of workpiece_prefix or workpiece_id/);
     assert.throws(() => seed({ workpiece_prefix: 'em' }, async () => {}), /needs a dedup_key/);
+    assert.throws(() => seed({ workpiece_id: '../x' }, async () => {}), /invalid workpiece name/);
+    assert.throws(() => seed({ workpiece_id: '.x' }, async () => {}), /invalid workpiece name/);
     assert.throws(() => make({ max_seed_per_run: 0 }).seed({ dedup_key: "a", workpiece_prefix: "em" }, async () => {}), /max_seed_per_run/);
   });
 });

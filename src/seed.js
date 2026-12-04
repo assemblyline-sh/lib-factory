@@ -119,7 +119,8 @@ function checkOptions(code, options) {
     throw new Error(`[${code}] ctx.seed: dedup_key must be a non-empty string`);
   }
   const name = workpiece_id ?? workpiece_prefix;
-  if (typeof name !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.-]*$/.test(name)) {
+  // A folder name in output/: not empty, no path separator, not a dot folder (those are hidden).
+  if (typeof name !== 'string' || !name || name.startsWith('.') || /[/\\]/.test(name)) {
     throw new Error(`[${code}] ctx.seed: invalid workpiece name ${JSON.stringify(name)}`);
   }
 }
