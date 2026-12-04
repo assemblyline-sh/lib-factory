@@ -1,6 +1,6 @@
 # Isolated stations: a station's run in its own process
 
-## Status: NOT STARTED
+## Status: IN PROGRESS (~50%)
 ## Priority: P3: one station's CPU work or crash can stall or kill every station in its session; nothing has failed from it yet
 ## Bet: assembly-line-public
 
@@ -79,21 +79,22 @@ The key need: stations don't block other stations.
 
 ## Implementation Phases
 
-### Phase 1: Lib ❌
-- [ ] `defineStation`: accept `isolate`; JSDoc on `StationDefinition`.
-- [ ] `discoverStations`: keep the absolute file path.
-- [ ] The runner script, and the fork path in `executeTask`.
-- [ ] The session id reaches the child's attach calls.
-- [ ] Tests:
+### Phase 1: Lib ✅
+- [x] `defineStation`: accept `isolate`; JSDoc on `StationDefinition`.
+- [x] `discoverStations`: keep the absolute file path.
+- [x] The runner script (`src/isolated-run-child.js`), and the fork path in `executeTask`.
+- [x] The session id reaches the child's attach calls.
+- [x] Tests (`test/factory.test.js`; the CPU test fails with `isolate` off):
   - an isolated station that hogs the CPU doesn't delay another station's run;
   - a crash in an isolated run is reported as a retryable failure;
   - attach calls from the child carry the session id;
   - a station without `isolate` runs in-process as before.
 
-### Phase 2: Docs and release ❌
-- [ ] README (defining a station), CLAUDE.md (package structure), `docs/architecture/` where it
+### Phase 2: Docs and release 🔄
+- [x] README (defining a station), CLAUDE.md (package structure), `docs/architecture/` where it
       describes executing a task.
-- [ ] CHANGELOG; release 0.49.0, tag, push, `npm publish`; `/bump-dependents`.
+- [x] CHANGELOG (Unreleased).
+- [ ] Release 0.49.0, tag, push, `npm publish`; `/bump-dependents`.
 
 ### Phase 3: First station ❌
 - [ ] Pick a candidate with Alex (the `gh`-calling stations in `factory-alex-mac`, or a heavy

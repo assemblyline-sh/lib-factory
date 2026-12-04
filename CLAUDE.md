@@ -59,6 +59,8 @@ src/
 ├── validate-env.js           # Fail-fast env validation
 ├── orchestrator.js           # The attach calls; internal, a station uses ctx.attachX
 ├── define-station.js         # defineStation, createStationHandler, the station context (ctx)
+├── isolated-run.js           # runIsolated — an `isolate: true` station's run in a child process
+├── isolated-run-child.js     # The child: imports the station, runs its handler, replies, exits
 ├── each-workpiece.js         # ctx.eachWorkpiece — a batch of input/ under the doing-bin contract
 ├── seed.js                   # ctx.seed, ctx.cursor — a line head creates workpieces; the lib keeps the intake registry
 ├── discover-stations.js      # discoverStations — by code, from src/stations/

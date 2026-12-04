@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `isolate: true` on `defineStation`: the factory session runs each run of the station in its
+  own child process, so its CPU work or a crash can't stall or end the session and other
+  stations. Opt-in; a station without it runs in-process as before.
+- `discoverStations` sets `_path`, the station file's absolute path.
+
 ## [0.48.0] - 2026-12-04
 
 The contract of simplify stage 6: a line head creates workpieces with `ctx.seed`. Every

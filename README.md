@@ -35,7 +35,7 @@ Path conventions are relative to `process.cwd()` (the factory repo root):
 | Function | Description |
 |---|---|
 | `startFactory({ stations, callerUrl })` | Start a factory session: the poll, run, report loop |
-| `defineStation({ code, configSchema, execute })` | Define a station's handler; `configSchema` (Zod) validates and defaults its config |
+| `defineStation({ code, configSchema, execute, isolate })` | Define a station's handler; `configSchema` (Zod) validates and defaults its config; `isolate: true` runs each run in its own process |
 | `discoverStations(dir)` | Find `<dir>/<CODE>__<name>/station.js` handlers, keyed by code (a path or a file URL) |
 | `createStationHandler(definition)` | The handler a session calls with a task; for tests that run a station with a config |
 
@@ -217,6 +217,26 @@ export default defineStation({
   },
 });
 ```
+
+### Isolated stations
+
+A factory session runs every station in one Node process, so a station that keeps the CPU
+busy (parsing a large file in JavaScript, a synchronous `execFileSync`) pauses the session
+while it computes: other stations, the poll and its heartbeat, the conveyor and the watchers.
+A crash in one station ends the session.
+
+A station that sets `isolate: true` runs each run in its own child process:
+
+```javascript
+export default defineStation({ code: 'PD1', isolate: true, async execute(config, ctx) { … } });
+```
+
+The session still claims the run and reports it; the child imports the station, runs the
+same handler with the same `ctx`, and exits. Its CPU work blocks only itself, and a crash ends
+only the run, reported as a retryable failure (`Isolated run ended without a result (exit
+code 3)`). Each isolated run starts Node and imports the station's dependencies (a few hundred
+ms), and module-level caches start empty on every run. Local runs (`factory stations run`)
+always run in-process.
 
 The station's name, description, trigger, conveyor and `config` live in its station file,
 `.orchestrator/stations/<CODE>__<name>.json`. A station file from before 0.41, with `steps` in

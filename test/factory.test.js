@@ -2,6 +2,10 @@
 import { describe, it, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { makeFixtureFactory, removeFixtureFactory } from './helpers/fixture-factory.js';
+import { discoverStations } from '../src/discover-stations.js';
 
 /**
  * startFactory against a fake orchestrator over real HTTP. The fake claims like the
@@ -36,7 +40,7 @@ const until = async (/** @type {() => boolean} */ check, ms = 2000) => {
  */
 function startFakeOrchestrator(runs) {
   const queue = runs.map((r) => ({ ...r, status: 'pending' }));
-  /** @type {Array<{ path: string, exclude_stations: string|null, body?: any }>} */
+  /** @type {Array<{ path: string, exclude_stations: string|null, session: string|null, body?: any }>} */
   const requests = [];
   let close_session = false;
 
@@ -46,7 +50,8 @@ function startFakeOrchestrator(runs) {
     req.on('end', () => {
       const body = raw ? JSON.parse(raw) : undefined;
       const exclude_stations = /** @type {string|undefined} */ (req.headers['x-exclude-stations']) ?? null;
-      requests.push({ path: req.url || '', exclude_stations, body });
+      const session = /** @type {string|undefined} */ (req.headers['x-factory-session']) ?? null;
+      requests.push({ path: req.url || '', exclude_stations, session, body });
       const send = (/** @type {any} */ obj) => {
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify(obj));
@@ -76,6 +81,7 @@ function startFakeOrchestrator(runs) {
         return send({ success: true });
       }
       if (req.url === '/api/factory/disconnect') return send({ success: true });
+      if (req.url?.startsWith('/api/factory/attach-')) return send({ success: true });
       res.writeHead(404); res.end();
     });
   });
@@ -320,6 +326,134 @@ describe('startFactory — stopping', () => {
 
     // process.exit is mocked, so the loop is still polling: end it.
     exit_mock.mock.mockImplementation((code) => { throw new Exit(code); });
+    fake.closeSession();
+    await assert.rejects(session, (e) => e instanceof Exit && e.code === 0);
+  });
+});
+
+describe('startFactory — isolate: true runs the station in its own process', () => {
+  /** @type {string} */
+  let root;
+  /** @type {string} */
+  let cwd;
+  beforeEach(() => {
+    root = makeFixtureFactory();
+    cwd = process.cwd();
+    process.chdir(root);
+  });
+  afterEach(() => {
+    process.chdir(cwd);
+    removeFixtureFactory(root);
+  });
+
+  /** @param {string} folder @param {string} body */
+  const writeStation = (folder, body) => {
+    const dir = path.join(root, 'src', 'stations', folder);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'station.js'), `import { defineStation } from '@assemblyline/lib-factory';\n${body}\n`);
+  };
+  const discover = () => discoverStations(path.join(root, 'src', 'stations'));
+
+  it("keeps the session polling and other stations running while an isolated station hogs the CPU", async () => {
+    writeStation('HV1__heavy', `export default defineStation({
+      code: 'HV1',
+      isolate: true,
+      execute: async () => {
+        const end = Date.now() + 1500;
+        while (Date.now() < end) {}
+        return { pid: process.pid };
+      },
+    });`);
+    fake = await startFakeOrchestrator([
+      { id: 'wr_heavy', code: 'HV1' },
+      { id: 'wr_light', code: 'A1', config: { name: 'Ada' } },
+    ]);
+    setEnv(fake.url);
+    const stations = await discover();
+    const { startFactory } = await importFactory();
+    const session = startFactory({ stations });
+
+    await until(() => fake.queue.find((r) => r.id === 'wr_light').status === 'completed', 1000);
+    assert.equal(fake.queue.find((r) => r.id === 'wr_heavy').status, 'claimed', 'the heavy run is still going');
+
+    await until(() => fake.queue.find((r) => r.id === 'wr_heavy').status === 'completed', 5000);
+    const complete = fake.requests.find((r) => r.path === '/api/factory/complete' && r.body.work_record_id === 'wr_heavy');
+    assert.notEqual(complete.body.output.pid, process.pid, 'it ran in another process');
+
+    fake.closeSession();
+    await assert.rejects(session, (e) => e instanceof Exit && e.code === 0);
+  });
+
+  it('reports a crash in an isolated run as a retryable failure, and the session keeps going', async () => {
+    writeStation('CR1__crash', `export default defineStation({
+      code: 'CR1',
+      isolate: true,
+      execute: async () => { process.exit(3); },
+    });`);
+    fake = await startFakeOrchestrator([
+      { id: 'wr_crash', code: 'CR1' },
+      { id: 'wr_after', code: 'A1', config: { name: 'Ada' } },
+    ]);
+    setEnv(fake.url);
+    const stations = await discover();
+    const { startFactory } = await importFactory();
+    const session = startFactory({ stations });
+
+    await until(() => fake.queue.every((r) => r.status !== 'pending' && r.status !== 'claimed'), 5000);
+    assert.equal(fake.queue.find((r) => r.id === 'wr_after').status, 'completed');
+    const failed = fake.requests.find((r) => r.path === '/api/factory/failed');
+    assert.deepEqual(failed.body, {
+      work_record_id: 'wr_crash',
+      error: 'Isolated run ended without a result (exit code 3)',
+      retryable: true,
+    });
+
+    fake.closeSession();
+    await assert.rejects(session, (e) => e instanceof Exit && e.code === 0);
+  });
+
+  it("reports a thrown error with its message, as an in-process run does", async () => {
+    writeStation('TH1__throw', `export default defineStation({
+      code: 'TH1',
+      isolate: true,
+      execute: async () => { throw new Error('yt-dlp failed'); },
+    });`);
+    fake = await startFakeOrchestrator([{ id: 'wr_1', code: 'TH1' }]);
+    setEnv(fake.url);
+    const stations = await discover();
+    const { startFactory } = await importFactory();
+    const session = startFactory({ stations });
+
+    await until(() => fake.queue[0].status === 'failed', 5000);
+    const failed = fake.requests.find((r) => r.path === '/api/factory/failed');
+    assert.deepEqual(failed.body, { work_record_id: 'wr_1', error: 'yt-dlp failed', retryable: true });
+
+    fake.closeSession();
+    await assert.rejects(session, (e) => e instanceof Exit && e.code === 0);
+  });
+
+  it("runs the station's handler with its config, and its attach calls carry the session id", async () => {
+    writeStation('IS1__greet', `export default defineStation({
+      code: 'IS1',
+      isolate: true,
+      execute: async (config, ctx) => {
+        await ctx.attachReport('# Greeted ' + config.name);
+        return { greeting: 'Hello, ' + config.name, work_record_id: ctx.work_record.id };
+      },
+    });`);
+    fake = await startFakeOrchestrator([{ id: 'wr_1', code: 'IS1', config: { name: 'Ada' } }]);
+    setEnv(fake.url);
+    const stations = await discover();
+    const { startFactory } = await importFactory();
+    const session = startFactory({ stations });
+
+    await until(() => fake.queue[0].status === 'completed', 5000);
+    const complete = fake.requests.find((r) => r.path === '/api/factory/complete');
+    assert.deepEqual(complete.body.output, { greeting: 'Hello, Ada', work_record_id: 'wr_1' });
+    const attach = fake.requests.find((r) => r.path === '/api/factory/attach-report');
+    assert.equal(attach.body.content, '# Greeted Ada');
+    assert.equal(attach.session, 'sess_1');
+
     fake.closeSession();
     await assert.rejects(session, (e) => e instanceof Exit && e.code === 0);
   });

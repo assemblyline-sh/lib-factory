@@ -9,6 +9,7 @@ import { buildUserAgent } from './utils/build-user-agent.js';
 import { cleanupOrphanedDoing } from './utils/workpiece-station.js';
 import { orchestratorUrl } from './utils/orchestrator-url.js';
 import { createStationHandler } from './define-station.js';
+import { runIsolated } from './isolated-run.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -27,6 +28,14 @@ let has_location_conflict = false;
 /** Get the current session ID (for use by orchestrator.js helpers) */
 export function getSessionId() {
   return session_id;
+}
+
+/**
+ * Set the session ID in an isolated run's child process, so its attach calls send it
+ * @param {string | null} id
+ */
+export function setSessionId(id) {
+  session_id = id;
 }
 
 /**
@@ -206,20 +215,21 @@ async function reportDisconnect() {
 }
 
 /**
- * Execute a task with its station's handler, found by code.
+ * Execute a task with its station's handler, found by code: in this process, or in a child
+ * process when the station sets `isolate: true`.
  * @param {any} task
  * @param {Record<string, any>} stations - Station handlers by code
  */
 async function executeTask(task, stations) {
   const { work_record } = task;
 
-  console.log(`--- wr:${work_record.id} start`);
-
   const label = task.station?.code ?? 'unknown';
   const definition = stations[label];
-  const handler = definition ? createStationHandler(definition) : null;
+  const isolated = Boolean(definition?.isolate);
 
-  if (!handler) {
+  console.log(`--- wr:${work_record.id} start${isolated ? ' (isolated)' : ''}`);
+
+  if (!definition) {
     console.error(`[Factory] wr:${work_record.id} No handler for station: ${label}`);
     console.log(`--- wr:${work_record.id} failed`);
     await reportFailed(work_record.id, `Unknown station: ${label}`, false);
@@ -227,7 +237,9 @@ async function executeTask(task, stations) {
   }
 
   try {
-    const output = await handler(task);
+    const output = isolated
+      ? await runIsolated(task, definition._path, session_id)
+      : await createStationHandler(definition)(task);
     console.log(`--- wr:${work_record.id} done`);
     await reportComplete(work_record.id, output);
   } catch (error) {

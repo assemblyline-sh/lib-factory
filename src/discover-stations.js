@@ -14,7 +14,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { isStationDefinition } from './define-station.js';
 
 /**
- * @typedef {import('./define-station.js').StationDefinition<any, any> & { _file: string }} DiscoveredStation
+ * @typedef {import('./define-station.js').StationDefinition<any, any> & { _file: string, _path: string }} DiscoveredStation
  */
 
 /**
@@ -49,7 +49,7 @@ export async function discoverStations(stations_dir) {
     if (stations[station.code]) {
       throw new Error(`Two stations with code '${station.code}': ${stations[station.code]._file} and ${path.join(folder, 'station.js')}`);
     }
-    stations[station.code] = Object.assign(station, { _file: path.join(folder, 'station.js') });
+    stations[station.code] = Object.assign(station, { _file: path.join(folder, 'station.js'), _path: file });
   }
 
   console.log(`[Factory] Discovered ${Object.keys(stations).length} stations`);

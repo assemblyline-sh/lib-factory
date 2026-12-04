@@ -24,6 +24,7 @@ describe('discoverStations', () => {
     const stations = await discoverStations(path.join(root, 'src', 'stations'));
     assert.deepEqual(Object.keys(stations), ['A1', 'B1', 'C1']);
     assert.equal(stations.C1._file, path.join('C1__count', 'station.js'));
+    assert.equal(stations.C1._path, path.join(root, 'src', 'stations', 'C1__count', 'station.js'));
   });
 
   it('accepts a file URL', async () => {
@@ -56,6 +57,11 @@ describe('defineStation and createStationHandler', () => {
     assert.throws(() => defineStation(/** @type {any} */ ({ execute: async () => ({}) })), /code is required/);
     assert.throws(() => defineStation(/** @type {any} */ ({ code: 'X1' })), /execute must be a function/);
     assert.ok(isStationDefinition(defineStation({ code: 'X1', execute: async () => ({}) })));
+  });
+
+  it('runs in-process unless the station sets isolate', () => {
+    assert.equal(defineStation({ code: 'X1', execute: async () => ({}) }).isolate, false);
+    assert.equal(defineStation({ code: 'X1', isolate: true, execute: async () => ({}) }).isolate, true);
   });
 
   it('validates the config, applies defaults and passes the context', async () => {

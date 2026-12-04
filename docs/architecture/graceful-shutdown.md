@@ -6,7 +6,8 @@ restart).
 ## Behavior
 
 1. POST `/api/factory/disconnect`, which frees the location for the next session
-2. Exits. Tasks still running stop with the process
+2. Exits. Tasks still running stop with the process; an isolated station's child process
+   exits when it loses its connection to the session
 
 The next session empties every `doing/` bin at boot, so a workpiece whose run was cut
 off is redone from `input/` by the station's next run. The run itself stays `running` on

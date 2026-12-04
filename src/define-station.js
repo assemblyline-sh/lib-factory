@@ -82,6 +82,7 @@ export function createStationContext({ work_record, org_id, code, config, local 
  * @property {import('zod').ZodType<TConfig>} [configSchema] - Validates and defaults the config
  * @property {(config: TConfig, context: StationContext) => Promise<TOutput>} execute - What the station does; its return value is the run's output
  * @property {boolean} [enabled] - Whether the station is discovered (default: true)
+ * @property {boolean} [isolate] - Run each run in its own child process, so the station's CPU work or a crash can't stall or end the factory session and other stations (default: false)
  * @property {boolean} [__isStationDefinition] - Internal marker
  */
 
@@ -93,10 +94,10 @@ export function createStationContext({ work_record, org_id, code, config, local 
  * @returns {StationDefinition<TConfig, TOutput>}
  */
 export function defineStation(definition) {
-  const { code, configSchema, execute, enabled = true } = definition;
+  const { code, configSchema, execute, enabled = true, isolate = false } = definition;
   if (!code) throw new Error('defineStation: code is required');
   if (typeof execute !== 'function') throw new Error('defineStation: execute must be a function');
-  return { code, configSchema, execute, enabled, __isStationDefinition: true };
+  return { code, configSchema, execute, enabled, isolate, __isStationDefinition: true };
 }
 
 /**

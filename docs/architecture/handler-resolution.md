@@ -29,7 +29,7 @@ order, and only its `station.js` is imported:
 | `enabled: false` | `[Factory] Skipping disabled station: <code>` |
 | Folder code (before `__`) isn't the handler's `code` | Throws `<file>: code '<code>' doesn't match its folder '<folder>'` |
 | Code already registered | Throws `Two stations with code '<code>': …` |
-| Otherwise | `stations[code] = definition`, with `_file` set to `<folder>/station.js` |
+| Otherwise | `stations[code] = definition`, with `_file` set to `<folder>/station.js` and `_path` to its absolute path |
 
 It ends with `[Factory] Discovered N stations`. Other files in a station's folder (templates,
 prompts, helpers) are not imported. A handler shared by two stations lives in `src/shared/`,
@@ -45,6 +45,14 @@ logged as `[<code>] Config:`, and passed to `execute` (`executeTask` in `src/fac
 |---|---|
 | No handler for the code | Logs `[Factory] wr:<id> No handler for station: <code>`, reports the run failed with `Unknown station: <code>` and `retryable: false`, so it fails without retries |
 | A handler | Calls `handler(task)`. A return value is reported to `/api/factory/complete`; a throw (an invalid config included) is logged as `[Factory] wr:<id> [<code>] error: <message>` and reported to `/api/factory/failed` with `retryable: true` |
+
+A station with `isolate: true` runs in a child process instead (`runIsolated` in
+`src/isolated-run.js`): the child imports `_path`, runs the same `createStationHandler`
+handler with the session's id, so attach calls carry `X-Factory-Session`, sends back the
+output or the error message, and exits. The start line reads `--- wr:<id> start (isolated)`. A
+child that ends without replying (a crash, `process.exit`, out of memory) is reported to
+`/api/factory/failed` as `Isolated run ended without a result (exit code <n>)` or `(signal
+<name>)`, with `retryable: true`. A child exits when its session does.
 
 Every thrown error is reported as retryable: the orchestrator queues the run again, up to 3
 times, and `execute` runs again from the start. An `error.retryable` property is not read.
