@@ -1,6 +1,6 @@
 # Simplify 7: The orchestrator owns station and line definitions
 
-## Status: IN PROGRESS: phases 1–7 built; 7's releases wait on npm (2026-12-04)
+## Status: IN PROGRESS: phases 1–8 done; the checkpoint waits on npm publishes (2026-12-05)
 ## Priority: P3: removes the second copy of every station and the pull/push that keeps them in step
 ## Bet: assembly-line-public
 
@@ -360,26 +360,30 @@ orchestrator's values are what runs, so differences must be settled first. For e
 - [ ] npm publish lib 0.51.1, al-orc 0.11.0 and al-control 0.8.0 (needs Alex's OTP), then
       bump every factory to 0.51.1 and restart the sessions.
 
-### Phase 8: Docs and skills ❌
-- [ ] Site: `concepts`, `quickstart`, `guides/factory-repo`, `trigger-stations`,
-      `connect-stations`, `run-a-factory-session`, `ai-agents`; method pages that show station
-      JSON (`bins`, `pull-dont-push`, `cut-lines`, `splitting-work`).
-- [ ] Orchestrator docs: `objects/station`, the station and line endpoints, the API quick start.
-- [ ] READMEs and CLAUDE.md files:
-  - al-orc, al-control, control-room;
-  - the lib's README and CLAUDE.md;
-  - the workspace CLAUDE.md;
-  - factory-template's and every factory's CLAUDE.md.
-- [ ] skills: `migrate-worker-to-factory` (`SKILL.md`, `cutover`).
-- [ ] Grep for `stations pull`, `stations push`, `watch_enabled`, `dependencies`,
-      `.orchestrator/stations`, `factory.json`: no stale hits.
+### Phase 8: Docs and skills ✅
+- [x] Site (`apps/assemblyline.sh` 4b36855d): concepts, quickstart, index, ai-agents, the
+      guides (factory-repo retitled "Lay out a factory repo and define its lines",
+      trigger-stations, connect-stations, hold-work, test-a-station, write-a-station,
+      debug-a-run, environment-and-secrets, run-a-factory-session, handle-failures),
+      `method/cut-lines`; `docs/positioning/claims.md`.
+- [x] Orchestrator: `content/docs` (station object, create, update, list, get, archive, API
+      quick start), the architecture notes (the push-chain walkthrough removed; glossary
+      "Definition"), the empty lines page.
+- [x] READMEs, CLAUDE.md files and comments: lib, al-orc, al-control, control-room,
+      factory-template and every factory.
+- [x] skills: `migrate-worker-to-factory` builds al-orc import and edit commands from the
+      worker's files (`scripts/build-definitions.sh`) and lands on lib-factory 0.51.2.
+- [x] Grep across the workspace: the remaining hits are the API's refusal of the old fields,
+      migrations, the migration scripts and skill that read old files as input, and history.
 
 ### Phase 9: Checkpoint ❌
 - [ ] Every session starts from the orchestrator.
 - [ ] A change that needs a restart warns, and shows up after the restart.
 - [ ] al-control and control-room show the right lines.
 - [ ] The orchestrator's smoke check is green.
-- [ ] Decision record; delete this WIP.
+- [x] Decision record: [D7](../../decisions/0007-the-orchestrator-owns-definitions.md).
+- [ ] Publish lib-factory 0.51.2, al-orc 0.11.0, al-control 0.8.0; bump every factory to
+      0.51.2, restart, one run end to end; then delete this WIP and mark spine row 7 done.
 
 ## Drift found
 
