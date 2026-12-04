@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.49.0] - 2026-12-04
+
+Isolated stations. Additive: a 0.48 station runs as before.
+
 ### Added
 - `isolate: true` on `defineStation`: the factory session runs each run of the station in its
   own child process, so its CPU work or a crash can't stall or end the session and other
