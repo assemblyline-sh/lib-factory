@@ -39,6 +39,14 @@ describe('resolveWatchedStations', () => {
     assert.match(warn.mock.calls[0].arguments[0], /CAR1 has auto_drain_enabled but neither a conveyor nor a config watch_path/);
   });
 
+  it('skips a disabled or archived auto-drain station', () => {
+    const from = { from: 'CAR0/output' };
+    assert.deepEqual(resolveWatchedStations([
+      station('CAR1', { auto_drain_enabled: true, conveyor: from, is_enabled: false }),
+      station('CAR2', { auto_drain_enabled: true, conveyor: from, archived_at: '2026-12-01T00:00:00Z' }),
+    ]), []);
+  });
+
   it('leaves an auto-drain line-head with a watch_path to the intake watcher', () => {
     assert.deepEqual(resolveWatchedStations([station('CAR0', { auto_drain_enabled: true, config: { watch_path: '/inbox.txt' } })]), []);
   });
@@ -54,6 +62,13 @@ describe('resolveIntakeWatchedStations', () => {
   it('resolves a relative watch_path against the factory root', () => {
     const [watched] = resolveIntakeWatchedStations([station('M0', { auto_drain_enabled: true, config: { watch_path: 'inbox' } })], '/srv/factory');
     assert.equal(watched.watch_path, path.join('/srv/factory', 'inbox'));
+  });
+
+  it('skips a disabled or archived line-head', () => {
+    assert.deepEqual(resolveIntakeWatchedStations([
+      station('CAR0', { auto_drain_enabled: true, is_enabled: false, config: { watch_path: '/x' } }),
+      station('M0', { auto_drain_enabled: true, archived_at: '2026-12-01T00:00:00Z', config: { watch_path: '/y' } }),
+    ]), []);
   });
 
   it('skips conveyors and stations without auto-drain', () => {

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.51.2] - 2026-12-04
+
+### Fixed
+- The bin and intake watchers skip a station that is turned off (`is_enabled: false`) or
+  archived, even with `auto_drain_enabled` on, as the conveyor already did. They tried to run
+  it every 10 s.
+
 ## [0.51.1] - 2026-12-04
 
 ### Fixed

@@ -33,6 +33,16 @@ import { isAutoDrain } from '../definitions.js';
  */
 
 /**
+ * A station nothing should run: turned off (`is_enabled: false`) or archived.
+ *
+ * @param {StationDefinition} station
+ * @returns {boolean}
+ */
+function isClosed(station) {
+  return station.is_enabled === false || Boolean(station.archived_at);
+}
+
+/**
  * The bins a station's `conveyor.from` names, as a list.
  *
  * @param {StationDefinition} station
@@ -56,14 +66,15 @@ export function resolveConveyorStations(stations) {
   for (const station of stations) {
     const from = conveyorFrom(station);
     if (from.length === 0) continue;
-    if (station.is_enabled === false || station.archived_at) continue;
+    if (isClosed(station)) continue;
     result.push({ station: station.short_code, from });
   }
   return result;
 }
 
 /**
- * Auto-drain stations with a conveyor: the bin watcher triggers them when `input/` has work.
+ * Auto-drain stations with a conveyor, enabled and not archived: the bin watcher triggers
+ * them when `input/` has work.
  * An auto-drain station with neither a conveyor nor a `watch_path` has nothing to watch: it is
  * logged and skipped.
  *
@@ -73,7 +84,7 @@ export function resolveConveyorStations(stations) {
 export function resolveWatchedStations(stations) {
   const watched = [];
   for (const station of stations) {
-    if (!isAutoDrain(station)) continue;
+    if (!isAutoDrain(station) || isClosed(station)) continue;
     if (station.conveyor) {
       watched.push({ station: station.short_code, station_id: station.id });
       continue;
@@ -99,7 +110,7 @@ export function resolveWatchedStations(stations) {
 export function resolveIntakeWatchedStations(stations, root = process.cwd()) {
   const watched = [];
   for (const station of stations) {
-    if (!isAutoDrain(station)) continue;
+    if (!isAutoDrain(station) || isClosed(station)) continue;
     if (station.conveyor) continue;
     const watch_path = station.config?.watch_path;
     if (!watch_path) continue;
