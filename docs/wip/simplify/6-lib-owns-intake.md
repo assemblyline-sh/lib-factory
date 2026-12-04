@@ -1,118 +1,183 @@
 # Simplify 6: The lib owns line-head intake
 
-## Status: NOT STARTED
-## Priority: P3: 28 line-heads each reimplement a dedup registry; a bug in one re-seeds old work
+## Status: DECIDED (2026-12-04), phase 2 next
+## Priority: P3: 22 line heads each reimplement a dedup registry; a bug in one re-seeds old work
 ## Bet: assembly-line-public
 
-A line-head calls `ctx.seed(key, write)` for each item it finds. The lib keeps the intake
-registry: it skips keys already seen, assigns the workpiece id, creates the workpiece in
-`output/`, then records the key. Part of [the spine](spine.md); after stage 4.
+Every line head creates its workpieces with `ctx.seed`. The lib keeps the intake registry: it
+skips keys already seen, picks or numbers the workpiece id, builds the folder out of sight,
+writes `pointer.json`, moves the folder into `output/`, records the key, and reports what the
+run created. Part of [the spine](spine.md); after stage 4.
 
 ---
 
 ## Problem Statement
 
 The method's [line-head registry](https://assemblyline.sh/docs/method/line-head-registry) is
-written out again in every line-head:
+written out again in every line head (surveyed 2026-12-04):
 
-- **28 step files** read or write `temp/stations/<S>/intake-registry.jsonl`, and 14 define
-  their own `loadRegistry`/`readRegistry`.
-- **4 more helpers do the same job:** factory-actual `intake-registry.js`, factory-alex
+- **41 line heads.** 22 keep a registry (`intake-registry.jsonl`, or `mail-registry.jsonl` in
+  srga MI0 and vrudhijain BK-EM0); the other 19 create one snapshot or report per run.
+- **4 helpers do the same job:** factory-actual `intake-registry.js`, factory-alex
   `email-intake.js` and `job-intake.js`, factory-tech `lib/registry.js`.
-- **Ids are allocated in about 10 ways.** Sequential `<prefix>-<N>` (max N + 1) is
-  reimplemented for `em-`, `jr-`, `si-`, `arc-`, `car-`, `mus-`, `yt-`, `bkdi-` and `mail-`.
-  Others use natural keys (a statement id, a filename) or a hash or date.
-- **The write order.** Each one writes `pointer.json` before appending to the registry, the
-  crash-safe order, and each one has to get that right.
+- **Ids are allocated in about 10 ways:** `<prefix>-<N>` counters (`em-`, `jr-`, `si-`, `car-`,
+  `mail-`…), the source's id, a random id, a date.
+- **Every line head reports by hand:** 30 files build a `{ id: 'done' }` map for
+  `ctx.attachWorkpieces`; since stage 5 they are its only callers.
+- **Registry lines carry copies of the pointer** (subjects, senders, amounts) that no code
+  reads, and some carry other jobs: MI0's cursor and upload records, TD0's schedule.
 
-## Proposed Solution
+## Decisions (2026-12-04)
+
+1. **The registry line is three fields: `workpiece_id`, `dedup_key`, `seeded_at`** (plus
+   `reason` on a skip). The registry does one job, preventing duplicates. The station builds
+   `dedup_key` from the item, any string, so a two-part key is `"${repo}#${n}"`.
+2. **A skip is a return value.** The station's code returns `{ skip: '<reason>' }`; the lib
+   drops the folder and records `{ workpiece_id: null, dedup_key, seeded_at, reason }`. No
+   number is used up. Dedup runs first, so a rejected item is judged once.
+3. **Every line head uses `ctx.seed`,** with a registry or without. Without `dedup_key` the lib
+   skips the registry and still builds the folder, writes the pointer and reports it.
+4. **The id: `workpiece_prefix` or `workpiece_id`.** `workpiece_prefix: 'em'` → the lib numbers
+   `em-<N>` from the highest N in the registry (needs a `dedup_key`). `workpiece_id` → the
+   station names it (source id, date, random). An id already in `output/` fails the call.
+   `workpiece_id` is the field's name everywhere; no `wp_` names.
+5. **The lib reports what was seeded.** After `execute` ends (also on a throw), one
+   `attachWorkpieces` call with every workpiece seeded in the run, as `done`. Skipped, seen and
+   failed items aren't attached. **`ctx.attachWorkpieces` leaves ctx** (reverses stage 5's
+   decision 3); `eachWorkpiece` and `seed` call it inside the lib. `ctx.seed` returns
+   `{ status: 'seeded', workpiece_id } | { status: 'skipped', reason } | { status: 'seen' }
+   | { status: 'failed', error } | { status: 'limit' }` for the station's own report.
+6. **The lib writes `pointer.json`:** `{ workpiece_id, dedup_key, seeded_at, ...pointer }`, from
+   the `pointer` option. The pointer is a superset of the registry line; big or sensitive
+   fields never reach the registry. A station that writes `pointer.json` itself fails.
+7. **SI seeds one workpiece per email** (as srga MI0 does): SI0 puts the email's statement PDFs
+   in one workpiece, SI1 uploads each (skipping one already in `upload-result.json`), SI2 files
+   the email. SI2's sibling lookup and its read of SI0's registry go. The per-PDF work is one
+   upload; verification is already its own line (SV), fed through the statements app.
+8. **`max_seed_per_run` is optional and the lib enforces it.** Declared in the station's
+   `configSchema`; once that many are seeded, `ctx.seed` returns `{ status: 'limit' }` and does
+   nothing. Skips and seen items don't count. The 4 `limit` settings (how many emails to list)
+   stay as they are.
+9. **A throw fails the item, `StopError` stops the run.** An ordinary error: the lib removes
+   the half-built folder, records nothing, returns `failed`; the next run retries it. A
+   permanent problem the station can see is a `skip`. `StopError`: the rest isn't tried, what
+   was seeded is reported, the run fails as retryable.
+10. **No dry-run mode in the lib.** The migration has its own one-off script (phase 3).
+11. **`ctx.cursor` keeps a line head's bookmark:** `ctx.cursor.get()` / `ctx.cursor.set(value)`,
+    stored in `temp/stations/<CODE>/cursor.json`, any JSON value. The lib saves it only when the
+    run ends with no throw and no failed seed, so the next run re-reads a window with a failure
+    in it instead of skipping past it. Users: srga MI0, actual TU0 (`watermark.json`).
+12. **srga MI0 splits in two:** MI-CT0 and MI-HV0 seed (`ctx.seed`, `ctx.cursor`); new MI-CT1 and
+    MI-HV1 upload the attachments with `ctx.eachWorkpiece`, keeping "attachment → document" in
+    the workpiece's `upload-result.json`.
+13. **TD0 (factory-tech) is a schedule, not intake:** `ctx.seed` with only `workpiece_id`; its
+    diary of when each pair was last seeded moves from `intake-registry.jsonl` to its own
+    `schedule.jsonl`, lines unchanged.
+
+**A constraint for the future webhook:** an item pushed by a webhook goes through the same
+`ctx.seed` as a polled one, so it gets the same dedup. A webhook to a line head without a
+registry is only a trigger.
+
+### Rules that follow (not separate decisions)
+
+- **The folder is built out of sight:** under a dot name (`.em-7202/`, which `listWorkpieces`
+  skips), renamed into `output/` when the station's code returns. Stage 3's settle guard stays
+  for folders copied in by hand.
+- **Seeds run one at a time;** calls made in parallel queue. No line head seeds in parallel.
+- **A line head with `ctx.cursor` must give a `dedup_key`,** so a window read again after a
+  failure finds its items `seen`. TU0 gains a registry (empty at the switch; its cursor keeps
+  older items out).
+- **The lib logs** `workpiece_created` in each workpiece's `log.jsonl` and, at the end of the run,
+  `[CODE] N seeded, M skipped, K seen, F failed` (and `limit reached`).
+- **The registry stays at** `temp/stations/<CODE>/intake-registry.jsonl`. Later stations may read
+  it (vrudhijain BK-EM0 looks up BK-DI0's by `sha256`, now its `dedup_key`); only the lib writes it.
+- Out of scope: JB3's and JR2's `task-registry.jsonl` (not line heads).
+
+## The station, after
 
 ```js
 export default defineStation({
   code: 'EM0',
+  configSchema: z.object({
+    max_seed_per_run: z.number().int().positive().default(50),
+  }),
   async execute(config, ctx) {
+    const results = [];
     for (const msg of await listEmails(config)) {
-      await ctx.seed(msg.message_id, { prefix: 'em' }, async (wp) => {
-        wp.writeJson('pointer.json', { … });
-        wp.writeText('body.md', body);
-      });
+      results.push(await ctx.seed({
+        dedup_key: msg.message_id,
+        workpiece_prefix: 'em',
+        pointer: { message_id: msg.message_id, subject: msg.subject, from_addr: msg.from_addr },
+      }, async (wp) => {
+        if (isNewsletter(msg)) return { skip: 'newsletter' };
+        wp.writeText('body.md', await fetchBody(msg));
+      }));
     }
+    const seeded = results.filter((r) => r.status === 'seeded');
+    await ctx.attachReport(renderLocal(import.meta.url, './report.md', { seeded }));
+    return { seeded_count: seeded.length };
   },
 });
 ```
 
-- **`key`:** what dedup is keyed on. `prefix` allocates `<prefix>-<N>`; `{ id }` uses a
-  natural id instead.
-- **Seeding order:**
-  1. If the key is in the registry, return `{ skipped: true }`.
-  2. Create `output/<id>/` and call `write`.
-  3. Append `{ key, id, at }` to the registry.
-  4. Count the workpiece as seeded for the run's report.
-- **On failure** inside `write`, remove the partial folder and record nothing.
-
-## Decisions to settle first
-
-1. **Registry format.** One line format (`{ key, id, at, …extra }`) for all. Today's files
-   differ per factory, so this needs a one-time migration of the files on disk.
-2. **Extra fields.** Some registries store more than the key and id (a statement period, a
-   URL). Allow `extra` on the line, or keep that data in the workpiece?
-3. **The seed limit.** Many line-heads take `max_seed_per_run`. Make it a lib-owned key like
-   `batch_size`?
-4. **`MI0` in srga**, a line-head that runs items through `ctx.eachWorkpiece` (stage 5), and intake
-   watch (`watch_path`): any change to how line-heads that drain a folder are written?
-
 ## Second-order impacts
 
-- **Seeding becomes atomic.** `ctx.seed` builds each workpiece under a dot name (`.em-123/`,
-  which `listWorkpieces` skips) and renames it into `output/` when `write` returns, so the
-  conveyor never sees a half-written folder. Stage 3's settle guard (skip a folder changed in
-  the last 5 s) covered this until now; keep it for folders copied in by hand.
-- **A one-way door: re-seeding.** If a migrated registry loses or misreads a key, the
-  line-head seeds that item again. Old emails would be reclassified, Todoist tasks duplicated,
-  statements re-uploaded.
-  - Migrate each registry with a script that keeps the old file beside the new one.
-  - Before the first live run, compare what each station *would* seed (a dry-run mode on
-    `ctx.seed`) against zero.
-- **Workpiece ids must not change** for items already in flight. Allocation continues from the
-  max N in the migrated registry.
-- **Registries in `temp/`** are on each factory's host, so migrate them on each host
-  (alex-linux-pc, the Mac, the Ather laptop and the client hosts).
+- **A one-way door: re-seeding.** The migration rewrites every registry line to three fields.
+  If a key is lost or built differently by the new code, the line head seeds that item again
+  (old emails reclassified, tasks duplicated, statements re-uploaded). Guards in phase 3.
+- **Workpiece ids don't change** for work in flight: counters continue from the max N in the
+  migrated registry.
+- **Registries are on each factory's host** (alex-linux-pc, the Mac, client hosts): migrate each
+  where it lives, with the line head stopped.
+- **Two new stations** (srga MI-CT1, MI-HV1) on the orchestrator; SI's line changes behaviour
+  (one failed PDF fails the email's workpiece).
 
 ## Implementation Phases
 
-### Phase 1: Decide ❌
-- [ ] Settle the four decisions; catalogue every registry's current line format.
+### Phase 1: Decide ✅
+- [x] Decisions 1–13 (2026-12-04).
 
-### Phase 2: Expand ❌
-- [ ] lib: `ctx.seed` with the dry-run mode, the registry reader and writer, id allocation.
-      Tests, including a crash between `write` and the registry append. Release.
-- [ ] A migration script: old registry → new format, keeping a backup.
+### Phase 2: Expand: the lib ❌
+- [ ] `ctx.seed` (registry read and append, counters, out-of-sight build, pointer, skip, limit,
+      failed, `StopError`, one at a time) and `ctx.cursor`; the run attaches what was seeded.
+- [ ] Tests, including a crash between the rename and the registry append, and a cursor that
+      doesn't move after a failed seed. Release (minor); the user publishes.
 
-### Phase 3: Migrate every factory ❌
-- [ ] For each line-head:
-  1. Rewrite it to `ctx.seed`.
-  2. Migrate its registry on its host.
-  3. Do a dry run; it must say "0 new" against the current source.
-  4. Run it live once.
-- [ ] Factories: template, actual, alex (`email-intake.js` and `job-intake.js` deleted),
-      alex-mac, chisel, srga, tech (`lib/registry.js` deleted), vrudhijain.
+### Phase 3: The migration script ❌
+- [ ] One-off: rewrite a registry to `{ workpiece_id, dedup_key, seeded_at[, reason] }` from the
+      station's old key field, keep `intake-registry.jsonl.bak`; check every line has a
+      `dedup_key` and the line count matches.
+- [ ] Check before going live: run the station's `execute` with a stand-in ctx whose `seed`
+      only looks keys up (the two BK-DI0s against a copy of their inbox); it must say about
+      0 new. Deleted with this WIP.
 
-### Phase 4: Contract ❌
-- [ ] Delete the factory registry helpers; grep `intake-registry.jsonl` in factory code (only
-      the lib remains).
+### Phase 4: Migrate every factory ❌
+- [ ] For each line head: rewrite to `ctx.seed`; stop it, migrate its registry on its host,
+      check, deploy, run once live.
+- [ ] template (EX0 first), actual (TA0, TU0 + cursor), alex (EM0, JR0, SI0–SI2, SV0, BK-SR0,
+      JB0a–d, AV0, TC0; `email-intake.js` and `job-intake.js` deleted), alex-mac, chisel,
+      srga (EX0, DP0, MI0 split, AG0, PB0), tech (TD0 `schedule.jsonl`, TF0; `lib/registry.js`
+      folded in), vrudhijain (BK-DI0, BK-EM0, LS0, OD0).
 
-### Phase 5: Docs and tools ❌
-- [ ] Site: method `line-head-registry` (link to `ctx.seed`), `splitting-work`, `goal-state`;
-      `guides/process-workpieces` or a new "write a line-head" guide; the `trigger-stations`
-      intake watch section.
+### Phase 5: Contract ❌
+- [ ] `ctx.attachWorkpieces` off ctx; factory registry helpers deleted; grep
+      `intake-registry.jsonl` in factory code (only the lib remains). Release (major).
+
+### Phase 6: Docs and tools ❌
+- [ ] Site: `method/line-head-registry` (three fields, `dedup_key`, `reason`, the bookmark,
+      `ctx.seed`), `pull-dont-push#the-line-head`, `splitting-work`, `goal-state`;
+      `guides/process-workpieces#a-line-head-creates-workpieces`; `trigger-stations` intake watch.
 - [ ] lib README and CLAUDE.md; factory-template (EX0 is the example).
 - [ ] skills: `migrate-worker-to-factory` (`run-plan`, `cutover`, `troubleshooting`, `scan-worker.sh`).
 
-### Phase 6: Release and checkpoint ❌
+### Phase 7: Checkpoint ❌
 - [ ] A week of line-head runs with no duplicate seeds and no missed items.
-- [ ] Decision record; delete this WIP.
+- [ ] Decision record D6; delete this WIP.
 
 ## Related Files
 
-- factories: `factory-actual/src/utils/intake-registry.js`, `factory-alex/src/utils/email-intake.js`, `factory-alex/src/utils/job-intake.js`, `factory-tech/src/lib/registry.js`, every `*0__*` line-head step
+- lib: `src/define-station.js` (ctx), `src/each-workpiece.js` (the pattern `ctx.seed` follows)
+- factories: `factory-actual/src/utils/intake-registry.js`, `factory-alex/src/utils/email-intake.js`,
+  `factory-alex/src/utils/job-intake.js`, `factory-tech/src/lib/registry.js`, every `*0__*` station,
+  `factory-srga/src/shared/{DP0,MI0}__*/handler.js`
 - site: `apps/assemblyline.sh/content/docs/method/line-head-registry.mdx`
