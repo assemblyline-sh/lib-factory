@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-04
+
+The Orchestrator owns station and line definitions (simplify stage 7). Needs the
+Orchestrator from 2026-12-04 (auto_drain_enabled) and nothing in the factory: the station and
+line files are no longer read.
+
+### Changed (breaking)
+- The factory session reads its lines (`GET /api/v1/lines?location=`) and their stations from
+  the Orchestrator when `startBinWatcher` starts, retrying until it answers, instead of
+  reading `.orchestrator/lines/` and `.orchestrator/stations/`. It writes what it read to
+  `.orchestrator/factory.json`, a generated file: add `.orchestrator/` to `.gitignore`.
+- `factory stations run` reads the station's config and conveyor from the Orchestrator.
+- `watch_enabled` is read as `auto_drain_enabled`, falling back to the old name.
+- An auto-drain station with neither a conveyor nor a `watch_path` is logged and skipped,
+  instead of stopping the session; a location with no lines logs a warning.
+- `scripts/check-intake.js` takes the station's config from `.orchestrator/factory.json`.
+
+### Added
+- A defined station with no handler in `src/stations/` is logged at start.
+
+### Removed
+- `src/utils/orchestrator-files.js` and the station-file check for `steps`.
+
 ## [0.49.0] - 2026-12-04
 
 Isolated stations. Additive: a 0.48 station runs as before.

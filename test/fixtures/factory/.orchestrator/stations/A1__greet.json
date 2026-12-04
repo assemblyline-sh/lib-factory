@@ -1,9 +1,0 @@
-{
-  "id": "st-a1",
-  "short_code": "A1",
-  "line": "A",
-  "name": "greet",
-  "config": {
-    "name": "station"
-  }
-}

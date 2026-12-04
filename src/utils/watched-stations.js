@@ -1,24 +1,21 @@
+// @ts-check
 /**
- * Resolves which stations a factory session should bin-watch trigger, by reading the
- * calling factory's own .orchestrator/ files directly (the same files
- * `al-orc lines/stations pull` keep in sync with the orchestrator).
+ * Which stations the factory session conveys into and triggers, from the definitions it read
+ * from the orchestrator at start (`loadDefinitions`): the stations on the lines at this
+ * session's location, not archived.
  *
- * A line owns its location (orchestrator D3): `.orchestrator/lines/*.json`
- * carries `{ code, location }`, and every station file names its line by code.
- * A station is "at this location" when its line's location equals
- * `process.env.FACTORY_LOCATION`. A single factory repo may hold lines at several
- * locations, and a factory session only ever executes tasks for its own — so it
- * must not bin-watch-trigger stations meant for a different one.
- *
- * Eligibility to be watched is `watch_enabled === true` on the station itself —
- * a real orchestrator-side column (Stations.watch_enabled), not a hardcoded list.
- * A station with a `conveyor` is triggered when its `input/` has work (the conveyor fills
- * it: resolveConveyorStations); a line-head with a `watch_path` is intake-watched
- * (resolveIntakeWatchedStations).
+ * - **Conveyor:** an enabled station with a `conveyor` gets workpieces moved into its `input/`.
+ * - **Auto-drain** (`auto_drain_enabled`): the session triggers a run whenever work is waiting,
+ *   in `input/` for a station with a conveyor (the bin watcher), in the inbox
+ *   (`config.watch_path`) for a line-head (the intake watcher).
  */
 
 import path from 'node:path';
-import { readJsonDir, linesDir, stationsDir, assertStationFormat } from './orchestrator-files.js';
+import { isAutoDrain } from '../definitions.js';
+
+/**
+ * @typedef {import('../definitions.js').StationDefinition} StationDefinition
+ */
 
 /**
  * @typedef {object} WatchedStation
@@ -36,151 +33,82 @@ import { readJsonDir, linesDir, stationsDir, assertStationFormat } from './orche
  */
 
 /**
- * Codes of the lines served by this factory session's location.
- *
- * A missing `.orchestrator/lines/` is an error, not "no lines": every station
- * needs a line to be routable, so a repo without line files has not been
- * pulled since lines became an object. Fail at boot rather than silently
- * watch nothing.
- *
- * @returns {Promise<Set<string>>}
- */
-async function readLocalLineCodes() {
-  const lines_dir = linesDir(process.cwd());
-  const factory_location = process.env.FACTORY_LOCATION;
-
-  let lines;
-  try {
-    lines = await readJsonDir(lines_dir);
-  } catch (err) {
-    if (err.code !== 'ENOENT') throw err;
-    throw new Error(
-      `watched-stations: ${lines_dir} does not exist. Lines own their location — ` +
-        'run `al-orc lines pull --all && al-orc stations pull --all` in this repo.',
-    );
-  }
-
-  const codes = new Set();
-  for (const { file, config } of lines) {
-    if (!config.code) throw new Error(`watched-stations: line file ${file} has no code`);
-    if (config.location === factory_location) codes.add(config.code);
-  }
-  return codes;
-}
-
-/**
- * Read every station JSON whose line is served by this factory session's location.
- * @returns {Promise<{ file: string, config: object }[]>}
- */
-async function readLocationStations() {
-  const stations_dir = stationsDir(process.cwd());
-  const local_line_codes = await readLocalLineCodes();
-  const stations = await readJsonDir(stations_dir);
-
-  const result = [];
-  for (const { file, config } of stations) {
-    if (!config.line) {
-      throw new Error(`watched-stations: station "${config.short_code}" (${file}) has no line`);
-    }
-    if (!local_line_codes.has(config.line)) continue;
-    assertStationFormat(config, file);
-    result.push({ file, config });
-  }
-  return result;
-}
-
-/**
  * The bins a station's `conveyor.from` names, as a list.
  *
- * @param {any} config - A station file's contents.
+ * @param {StationDefinition} station
  * @returns {string[]}
  */
-function conveyorFrom(config) {
-  const from = config.conveyor?.from;
+function conveyorFrom(station) {
+  const from = station.conveyor?.from;
   if (!from) return [];
   return Array.isArray(from) ? from : [from];
 }
 
 /**
- * Stations at this location whose conveyor the session runs: enabled, not archived, with a
- * `conveyor`. A disabled station is closed, so nothing moves into it.
+ * Stations whose conveyor the session runs: enabled, not archived, with a `conveyor`. A
+ * disabled station is closed, so nothing moves into it.
  *
- * @returns {Promise<import('../conveyor.js').ConveyorStation[]>}
+ * @param {StationDefinition[]} stations
+ * @returns {import('../conveyor.js').ConveyorStation[]}
  */
-export async function resolveConveyorStations() {
-  const stations = await readLocationStations();
+export function resolveConveyorStations(stations) {
   const result = [];
-  for (const { file, config } of stations) {
-    const from = conveyorFrom(config);
+  for (const station of stations) {
+    const from = conveyorFrom(station);
     if (from.length === 0) continue;
-    if (config.is_enabled === false || config.archived_at) continue;
-    result.push({ station: config.short_code, from });
+    if (station.is_enabled === false || station.archived_at) continue;
+    result.push({ station: station.short_code, from });
   }
   return result;
 }
 
 /**
- * @returns {Promise<WatchedStation[]>}
+ * Auto-drain stations with a conveyor: the bin watcher triggers them when `input/` has work.
+ * An auto-drain station with neither a conveyor nor a `watch_path` has nothing to watch: it is
+ * logged and skipped.
+ *
+ * @param {StationDefinition[]} stations
+ * @returns {WatchedStation[]}
  */
-export async function resolveWatchedStations() {
-  const stations = await readLocationStations();
+export function resolveWatchedStations(stations) {
   const watched = [];
-
-  for (const { file, config } of stations) {
-    if (config.watch_enabled !== true) continue;
-
-    if (!config.id) {
-      throw new Error(`watched-stations: station "${config.short_code}" (${file}) has no id — push it live first`);
-    }
-
-    if (config.conveyor) {
-      watched.push({ station: config.short_code, station_id: config.id });
+  for (const station of stations) {
+    if (!isAutoDrain(station)) continue;
+    if (station.conveyor) {
+      watched.push({ station: station.short_code, station_id: station.id });
       continue;
     }
-
     // A line-head watching its inbox belongs to the intake watcher.
-    if (config.config?.watch_path) continue;
-    throw new Error(
-      `watched-stations: station "${config.short_code}" (${file}) has watch_enabled but neither a conveyor nor a config watch_path to watch`,
+    if (station.config?.watch_path) continue;
+    console.warn(
+      `[bin-watcher] ${station.short_code} has auto_drain_enabled but neither a conveyor nor a config watch_path: nothing to watch`,
     );
   }
-
   return watched;
 }
 
 /**
- * Line-heads to intake-watch: `watch_enabled` stations with no `conveyor` whose config
- * carries a `watch_path` — the inbox folder or file
- * the line-head drains. A relative `watch_path` resolves against the factory
- * root, the same way stations resolve their own paths.
+ * Line-heads to intake-watch: auto-drain stations with no `conveyor` whose config carries a
+ * `watch_path`, the inbox folder or file the line-head drains. A relative `watch_path` resolves
+ * against the factory root, the same way stations resolve their own paths.
  *
- * Stations without a `watch_path` are left to resolveWatchedStations(), which
- * also raises the boot error for a `watch_enabled` station with neither.
- *
- * @returns {Promise<IntakeWatchedStation[]>}
+ * @param {StationDefinition[]} stations
+ * @param {string} [root] - Factory root
+ * @returns {IntakeWatchedStation[]}
  */
-export async function resolveIntakeWatchedStations() {
-  const stations = await readLocationStations();
+export function resolveIntakeWatchedStations(stations, root = process.cwd()) {
   const watched = [];
-
-  for (const { file, config } of stations) {
-    if (config.watch_enabled !== true) continue;
-
-    if (config.conveyor) continue;
-    const watch_path = config.config?.watch_path;
+  for (const station of stations) {
+    if (!isAutoDrain(station)) continue;
+    if (station.conveyor) continue;
+    const watch_path = station.config?.watch_path;
     if (!watch_path) continue;
-
-    if (!config.id) {
-      throw new Error(`watched-stations: station "${config.short_code}" (${file}) has no id — push it live first`);
-    }
-
     watched.push({
-      station: config.short_code,
-      station_id: config.id,
-      watch_path: path.resolve(process.cwd(), watch_path),
+      station: station.short_code,
+      station_id: station.id,
+      watch_path: path.resolve(root, watch_path),
     });
   }
-
   return watched;
 }
 
@@ -188,44 +116,41 @@ export async function resolveIntakeWatchedStations() {
  * Upstream station codes that a station's conveyor pulls from: the first segment of each
  * `conveyor.from` bin.
  *
- * @param {any} config - A station file's contents.
+ * @param {StationDefinition} station
  * @returns {string[]}
  */
-function conveyorSources(config) {
-  return conveyorFrom(config).map((b) => b.split('/')[0]).filter(Boolean);
+function conveyorSources(station) {
+  return conveyorFrom(station).map((b) => b.split('/')[0]).filter(Boolean);
 }
 
 /**
- * Short_codes of stations that nothing will ever trigger: enabled, not
- * archived, with NEITHER `schedule_enabled` NOR `watch_enabled`, and either
+ * Short_codes of stations that nothing will ever trigger: enabled, not archived, with NEITHER
+ * `schedule_enabled` NOR auto-drain, and either
  *
- *   - a conveyor (`conveyor.from`) — structurally eligible for bin-watch.
- *     This is the gap that let BK-SR sit fully dormant and unnoticed; or
- *   - a line-head that feeds a conveyor on this location — the gap that left
- *     BK-DI0 with no trigger at all.
+ *   - a conveyor (`conveyor.from`): structurally eligible for auto-drain. This is the gap that
+ *     let BK-SR sit fully dormant and unnoticed; or
+ *   - a line-head that feeds a conveyor on this location: the gap that left BK-DI0 with no
+ *     trigger at all.
  *
- * A station that feeds nothing and pulls nothing (a single-station line run by
- * hand) is not flagged. Disabled and archived stations are not flagged either
- * — those are already unambiguous.
+ * A station that feeds nothing and pulls nothing (a single-station line run by hand) is not
+ * flagged. Disabled and archived stations are not flagged either. Informational only.
  *
- * Informational only — this never throws, just reports.
- *
- * @returns {Promise<string[]>}
+ * @param {StationDefinition[]} stations
+ * @returns {string[]}
  */
-export async function findUntriggeredStations() {
-  const stations = await readLocationStations();
-  const feeding = new Set(stations.flatMap(({ config }) => conveyorSources(config)));
+export function findUntriggeredStations(stations) {
+  const feeding = new Set(stations.flatMap(conveyorSources));
   const untriggered = [];
 
-  for (const { config } of stations) {
-    if (config.is_enabled === false) continue;
-    if (config.archived_at) continue;
-    if (config.schedule_enabled === true || config.watch_enabled === true) continue;
+  for (const station of stations) {
+    if (station.is_enabled === false) continue;
+    if (station.archived_at) continue;
+    if (station.schedule_enabled === true || isAutoDrain(station)) continue;
 
-    const is_conveyor = Boolean(config.conveyor);
-    if (!is_conveyor && !feeding.has(config.short_code)) continue;
+    const is_conveyor = Boolean(station.conveyor);
+    if (!is_conveyor && !feeding.has(station.short_code)) continue;
 
-    untriggered.push(config.short_code);
+    untriggered.push(station.short_code);
   }
 
   return untriggered;

@@ -1,521 +1,109 @@
-import { describe, it, beforeEach, afterEach } from 'node:test';
+import { describe, it, mock, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
-import os from 'node:os';
 
 const { resolveWatchedStations, resolveIntakeWatchedStations, resolveConveyorStations, findUntriggeredStations } = await import(
   '../../src/utils/watched-stations.js'
 );
 
-let tmp_dir;
-let original_cwd;
-let original_location;
-
 /**
- * @param {string} filename
- * @param {object} config
- */
-function writeStationFile(filename, config) {
-  const dir = path.join(tmp_dir, '.orchestrator', 'stations');
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, filename), JSON.stringify(config));
-}
-
-/**
+ * A station as the orchestrator returns it, already kept to this session's lines.
  * @param {string} code
- * @param {string} location
+ * @param {object} [fields]
  */
-function writeLineFile(code, location) {
-  const dir = path.join(tmp_dir, '.orchestrator', 'lines');
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, `${code}.json`), JSON.stringify({ code, name: code, location }));
-}
+const station = (code, fields = {}) => ({ id: `${code.toLowerCase()}id`, short_code: code, line: code.replace(/\d.*$/, ''), name: code, config: {}, conveyor: null, ...fields });
 
-/** The lines every test starts from: two at this factory session's location, one elsewhere. */
-function writeDefaultLines() {
-  writeLineFile('CAR', 'box-1');
-  writeLineFile('AV', 'box-1');
-  writeLineFile('M', 'box-1');
-  writeLineFile('BK-SR', 'box-1');
-  writeLineFile('VM', 'box');
-}
+afterEach(() => mock.restoreAll());
 
 describe('resolveWatchedStations', () => {
-  beforeEach(() => {
-    tmp_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'watched-stations-'));
-    original_cwd = process.cwd();
-    original_location = process.env.FACTORY_LOCATION;
-    process.chdir(tmp_dir);
-    process.env.FACTORY_LOCATION = 'box-1';
-    writeDefaultLines();
-  });
-
-  afterEach(() => {
-    process.chdir(original_cwd);
-    if (original_location === undefined) delete process.env.FACTORY_LOCATION;
-    else process.env.FACTORY_LOCATION = original_location;
-    fs.rmSync(tmp_dir, { recursive: true, force: true });
-  });
-
-  it('watches a watch_enabled conveyor station at this location', async () => {
-    writeStationFile('CAR1__capture_listing.json', {
-      id: 'maaopXWtoU7I',
-      short_code: 'CAR1',
-      line: 'CAR',
-      watch_enabled: true,
-      conveyor: { from: 'CAR0/output' },
-      config: {},
-    });
-
-    const watched = await resolveWatchedStations();
-
-    assert.deepEqual(watched, [
-      { station: 'CAR1', station_id: 'maaopXWtoU7I' },
+  it('watches an auto-drain conveyor station, by its id', () => {
+    assert.deepEqual(resolveWatchedStations([station('CAR1', { auto_drain_enabled: true, conveyor: { from: 'CAR0/output' } })]), [
+      { station: 'CAR1', station_id: 'car1id' },
     ]);
   });
 
-  it('skips stations with watch_enabled false or unset', async () => {
-    writeStationFile('AV1__verify_balance.json', {
-      id: 'av1id',
-      short_code: 'AV1',
-      line: 'AV',
-      watch_enabled: false,
-      conveyor: { from: 'AV0/output' },
-      config: {},
-    });
-    writeStationFile('M0__discover_urls.json', {
-      id: 'm0id',
-      short_code: 'M0',
-      line: 'M',
-      config: {},
-    });
-
-    const watched = await resolveWatchedStations();
-
-    assert.deepEqual(watched, []);
+  it('still reads the old name, watch_enabled; the new name wins', () => {
+    const from = { from: 'CAR0/output' };
+    assert.equal(resolveWatchedStations([station('CAR1', { watch_enabled: true, conveyor: from })]).length, 1);
+    assert.equal(resolveWatchedStations([station('CAR1', { watch_enabled: true, auto_drain_enabled: false, conveyor: from })]).length, 0);
   });
 
-  it('skips watch_enabled stations whose line is at a different location', async () => {
-    writeStationFile('VM2__extract_apple_transcript.json', {
-      id: 'vm2id',
-      short_code: 'VM2',
-      line: 'VM',
-      watch_enabled: true,
-      conveyor: { from: 'VM0/output' },
-      config: {},
-    });
-
-    const watched = await resolveWatchedStations();
-
-    assert.deepEqual(watched, []);
+  it('skips stations with auto-drain off or unset', () => {
+    assert.deepEqual(resolveWatchedStations([
+      station('AV1', { auto_drain_enabled: false, conveyor: { from: 'AV0/output' } }),
+      station('M0'),
+    ]), []);
   });
 
-  it('throws when a watch_enabled station has no id (not pushed live yet)', async () => {
-    writeStationFile('CAR1__capture_listing.json', {
-      short_code: 'CAR1',
-      line: 'CAR',
-      watch_enabled: true,
-      conveyor: { from: 'CAR0/output' },
-      config: {},
-    });
-
-    await assert.rejects(() => resolveWatchedStations(), /has no id — push it live first/);
+  it('warns about, and skips, an auto-drain station with neither a conveyor nor a watch_path', () => {
+    const warn = mock.method(console, 'warn', () => {});
+    assert.deepEqual(resolveWatchedStations([station('CAR1', { auto_drain_enabled: true })]), []);
+    assert.match(warn.mock.calls[0].arguments[0], /CAR1 has auto_drain_enabled but neither a conveyor nor a config watch_path/);
   });
 
-  it('throws when .orchestrator/lines/ is missing — the repo has not been pulled since lines became an object', async () => {
-    fs.rmSync(path.join(tmp_dir, '.orchestrator', 'lines'), { recursive: true, force: true });
-    writeStationFile('CAR1__capture_listing.json', {
-      id: 'maaopXWtoU7I',
-      short_code: 'CAR1',
-      line: 'CAR',
-      watch_enabled: true,
-      conveyor: { from: 'CAR0/output' },
-      config: {},
-    });
-
-    await assert.rejects(() => resolveWatchedStations(), /lines pull --all/);
-  });
-
-  it('throws when a station has no line', async () => {
-    writeStationFile('CAR1__capture_listing.json', {
-      id: 'maaopXWtoU7I',
-      short_code: 'CAR1',
-      watch_enabled: true,
-      conveyor: { from: 'CAR0/output' },
-      config: {},
-    });
-
-    await assert.rejects(() => resolveWatchedStations(), /has no line/);
-  });
-
-  it('skips a station whose line has no local line file (not served here)', async () => {
-    writeStationFile('ZZ1__unknown.json', {
-      id: 'zz1id',
-      short_code: 'ZZ1',
-      line: 'ZZ',
-      watch_enabled: true,
-      conveyor: { from: 'ZZ0/output' },
-      config: {},
-    });
-
-    assert.deepEqual(await resolveWatchedStations(), []);
-  });
-
-  it('throws when a watch_enabled station has neither a conveyor nor a watch_path', async () => {
-    writeStationFile('CAR1__capture_listing.json', {
-      id: 'maaopXWtoU7I',
-      short_code: 'CAR1',
-      line: 'CAR',
-      watch_enabled: true,
-      config: {},
-    });
-
-    await assert.rejects(
-      () => resolveWatchedStations(),
-      /neither a conveyor nor a config watch_path/,
-    );
-  });
-
-  it('leaves a watch_enabled line-head with a watch_path to the intake watcher', async () => {
-    writeStationFile('CAR0__discover_urls.json', {
-      id: 'car0id',
-      short_code: 'CAR0',
-      line: 'CAR',
-      watch_enabled: true,
-      config: { watch_path: '/inbox/inbox.txt' },
-    });
-
-    assert.deepEqual(await resolveWatchedStations(), []);
+  it('leaves an auto-drain line-head with a watch_path to the intake watcher', () => {
+    assert.deepEqual(resolveWatchedStations([station('CAR0', { auto_drain_enabled: true, config: { watch_path: '/inbox.txt' } })]), []);
   });
 });
 
 describe('resolveIntakeWatchedStations', () => {
-  beforeEach(() => {
-    tmp_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'watched-stations-'));
-    original_cwd = process.cwd();
-    original_location = process.env.FACTORY_LOCATION;
-    process.chdir(tmp_dir);
-    process.env.FACTORY_LOCATION = 'box-1';
-    writeDefaultLines();
-  });
-
-  afterEach(() => {
-    process.chdir(original_cwd);
-    if (original_location === undefined) delete process.env.FACTORY_LOCATION;
-    else process.env.FACTORY_LOCATION = original_location;
-    fs.rmSync(tmp_dir, { recursive: true, force: true });
-  });
-
-  it('returns a watch_enabled line-head with its absolute watch_path', async () => {
-    writeStationFile('CAR0__discover_urls.json', {
-      id: 'car0id',
-      short_code: 'CAR0',
-      line: 'CAR',
-      watch_enabled: true,
-      config: { watch_path: '/home/acme/intake/inbox.txt' },
-    });
-
-    assert.deepEqual(await resolveIntakeWatchedStations(), [
-      { station: 'CAR0', station_id: 'car0id', watch_path: '/home/acme/intake/inbox.txt' },
+  it('returns an auto-drain line-head with its absolute watch_path', () => {
+    assert.deepEqual(resolveIntakeWatchedStations([station('CAR0', { auto_drain_enabled: true, config: { watch_path: '/inbox/inbox.txt' } })]), [
+      { station: 'CAR0', station_id: 'car0id', watch_path: '/inbox/inbox.txt' },
     ]);
   });
 
-  it('refuses a station file from before 0.41, with steps in place of config', async () => {
-    writeStationFile('CAR0__discover_urls.json', {
-      id: 'car0id',
-      short_code: 'CAR0',
-      line: 'CAR',
-      watch_enabled: true,
-      steps: [{ slug: 'CAR0_01_discover_urls', config: { watch_path: '/home/acme/intake/inbox.txt' } }],
-    });
-
-    await assert.rejects(resolveIntakeWatchedStations(), /has "steps", the station file format before lib-factory 0\.41/);
+  it('resolves a relative watch_path against the factory root', () => {
+    const [watched] = resolveIntakeWatchedStations([station('M0', { auto_drain_enabled: true, config: { watch_path: 'inbox' } })], '/srv/factory');
+    assert.equal(watched.watch_path, path.join('/srv/factory', 'inbox'));
   });
 
-  it('resolves a relative watch_path against the factory root', async () => {
-    writeStationFile('M0__discover_urls.json', {
-      id: 'm0id',
-      short_code: 'M0',
-      line: 'M',
-      watch_enabled: true,
-      config: { watch_path: 'temp/inbox' },
-    });
-
-    const [watched] = await resolveIntakeWatchedStations();
-
-    assert.equal(watched.watch_path, path.join(process.cwd(), 'temp/inbox'));
+  it('skips conveyors and stations without auto-drain', () => {
+    assert.deepEqual(resolveIntakeWatchedStations([
+      station('CAR1', { auto_drain_enabled: true, conveyor: { from: 'CAR0/output' }, config: { watch_path: '/x' } }),
+      station('M0', { config: { watch_path: '/y' } }),
+    ]), []);
   });
+});
 
-  it('skips conveyors, stations without watch_enabled, and stations at another location', async () => {
-    writeStationFile('CAR1__capture_listing.json', {
-      id: 'car1id',
-      short_code: 'CAR1',
-      line: 'CAR',
-      watch_enabled: true,
-      conveyor: { from: 'CAR0/output' },
-      config: {},
-    });
-    writeStationFile('M0__discover_urls.json', {
-      id: 'm0id',
-      short_code: 'M0',
-      line: 'M',
-      schedule_enabled: true,
-      config: { watch_path: '/inbox.txt' },
-    });
-    writeStationFile('VM0__discover.json', {
-      id: 'vm0id',
-      short_code: 'VM0',
-      line: 'VM',
-      watch_enabled: true,
-      config: { watch_path: '/memos' },
-    });
-
-    assert.deepEqual(await resolveIntakeWatchedStations(), []);
-  });
-
-  it('throws when a watched line-head has no id (not pushed live yet)', async () => {
-    writeStationFile('CAR0__discover_urls.json', {
-      short_code: 'CAR0',
-      line: 'CAR',
-      watch_enabled: true,
-      config: { watch_path: '/inbox.txt' },
-    });
-
-    await assert.rejects(() => resolveIntakeWatchedStations(), /has no id — push it live first/);
+describe('resolveConveyorStations', () => {
+  it('lists each enabled, unarchived station with its from bins, whatever its auto-drain', () => {
+    assert.deepEqual(resolveConveyorStations([
+      station('JB1', { conveyor: { from: ['JB0a/output', 'JB0b/output'] } }),
+      station('CAR1', { conveyor: { from: 'CAR0/output' }, auto_drain_enabled: true }),
+      station('AV1', { conveyor: { from: 'AV0/output' }, is_enabled: false }),
+      station('SV1', { conveyor: { from: 'SV0/output' }, archived_at: '2026-12-01T00:00:00Z' }),
+      station('M0'),
+    ]), [
+      { station: 'JB1', from: ['JB0a/output', 'JB0b/output'] },
+      { station: 'CAR1', from: ['CAR0/output'] },
+    ]);
   });
 });
 
 describe('findUntriggeredStations', () => {
-  beforeEach(() => {
-    tmp_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'watched-stations-'));
-    original_cwd = process.cwd();
-    original_location = process.env.FACTORY_LOCATION;
-    process.chdir(tmp_dir);
-    process.env.FACTORY_LOCATION = 'box-1';
-    writeDefaultLines();
+  it('flags a conveyor station with neither a schedule nor auto-drain, and the line-head it pulls from', () => {
+    assert.deepEqual(findUntriggeredStations([
+      station('BK-SR0'),
+      station('BK-SR1', { conveyor: { from: 'BK-SR0/output' } }),
+    ]), ['BK-SR0', 'BK-SR1']);
   });
 
-  afterEach(() => {
-    process.chdir(original_cwd);
-    if (original_location === undefined) delete process.env.FACTORY_LOCATION;
-    else process.env.FACTORY_LOCATION = original_location;
-    fs.rmSync(tmp_dir, { recursive: true, force: true });
+  it('finds the line-head through a list of from bins too', () => {
+    assert.deepEqual(findUntriggeredStations([
+      station('JB0a', { schedule_enabled: true }),
+      station('JB0b'),
+      station('JB1', { auto_drain_enabled: true, conveyor: { from: ['JB0a/output', 'JB0b/output'] } }),
+    ]), ['JB0b']);
   });
 
-  it('flags a conveyor station with neither schedule_enabled nor watch_enabled', async () => {
-    writeStationFile('BK-SR1__check_and_propose.json', {
-      id: 'bksr1id',
-      short_code: 'BK-SR1',
-      line: 'BK-SR',
-      is_enabled: true,
-      schedule_enabled: false,
-      conveyor: { from: 'BK-SR0/output' },
-      config: {},
-    });
-
-    const unwatched = await findUntriggeredStations();
-
-    assert.deepEqual(unwatched, ['BK-SR1']);
-  });
-
-  it('does not flag a station with schedule_enabled true', async () => {
-    writeStationFile('M1__capture_audio.json', {
-      id: 'm1id',
-      short_code: 'M1',
-      line: 'M',
-      schedule_enabled: true,
-      conveyor: { from: 'M0/output' },
-      config: {},
-    });
-
-    assert.deepEqual(await findUntriggeredStations(), []);
-  });
-
-  it('does not flag a station with watch_enabled true', async () => {
-    writeStationFile('CAR1__capture_listing.json', {
-      id: 'car1id',
-      short_code: 'CAR1',
-      line: 'CAR',
-      schedule_enabled: false,
-      watch_enabled: true,
-      conveyor: { from: 'CAR0/output' },
-      config: {},
-    });
-
-    assert.deepEqual(await findUntriggeredStations(), []);
-  });
-
-  it('flags a line-head that feeds a conveyor and has neither trigger', async () => {
-    writeStationFile('CAR0__discover_urls.json', {
-      id: 'car0id',
-      short_code: 'CAR0',
-      line: 'CAR',
-      schedule_enabled: false,
-      config: {},
-    });
-    writeStationFile('CAR1__capture_listing.json', {
-      id: 'car1id',
-      short_code: 'CAR1',
-      line: 'CAR',
-      watch_enabled: true,
-      conveyor: { from: 'CAR0/output' },
-      config: {},
-    });
-
-    assert.deepEqual(await findUntriggeredStations(), ['CAR0']);
-  });
-
-  it('finds the line-head through a list of from bins too', async () => {
-    writeStationFile('M0__discover_urls.json', {
-      id: 'm0id',
-      short_code: 'M0',
-      line: 'M',
-      config: {},
-    });
-    writeStationFile('M1__capture_audio.json', {
-      id: 'm1id',
-      short_code: 'M1',
-      line: 'M',
-      schedule_enabled: true,
-      conveyor: { from: ['M0/output'] },
-      config: {},
-    });
-
-    assert.deepEqual(await findUntriggeredStations(), ['M0']);
-  });
-
-  it('does not flag a standalone station that feeds no conveyor', async () => {
-    writeStationFile('AV0__verify.json', {
-      id: 'av0id',
-      short_code: 'AV0',
-      line: 'AV',
-      schedule_enabled: false,
-      config: {},
-    });
-
-    assert.deepEqual(await findUntriggeredStations(), []);
-  });
-
-  it('does not flag a line-head with a cron', async () => {
-    writeStationFile('CAR0__discover_urls.json', {
-      id: 'car0id',
-      short_code: 'CAR0',
-      line: 'CAR',
-      schedule_enabled: true,
-      config: {},
-    });
-
-    assert.deepEqual(await findUntriggeredStations(), []);
-  });
-
-  it('does not flag a station that is explicitly disabled or archived', async () => {
-    writeStationFile('AV1__verify_balance.json', {
-      id: 'av1id',
-      short_code: 'AV1',
-      line: 'AV',
-      is_enabled: false,
-      schedule_enabled: false,
-      conveyor: { from: 'AV0/output' },
-      config: {},
-    });
-    writeStationFile('SV1__fetch_and_check.json', {
-      id: 'sv1id',
-      short_code: 'SV1',
-      line: 'SV',
-      archived_at: '2026-01-01T00:00:00.000Z',
-      schedule_enabled: false,
-      conveyor: { from: 'SV0/output' },
-      config: {},
-    });
-
-    assert.deepEqual(await findUntriggeredStations(), []);
-  });
-
-  it('ignores stations at a different location', async () => {
-    writeStationFile('VM2__extract_apple_transcript.json', {
-      id: 'vm2id',
-      short_code: 'VM2',
-      line: 'VM',
-      schedule_enabled: false,
-      conveyor: { from: 'VM0/output' },
-      config: {},
-    });
-
-    assert.deepEqual(await findUntriggeredStations(), []);
-  });
-});
-
-describe('stations with a conveyor', () => {
-  beforeEach(() => {
-    tmp_dir = fs.mkdtempSync(path.join(os.tmpdir(), 'watched-stations-'));
-    original_cwd = process.cwd();
-    original_location = process.env.FACTORY_LOCATION;
-    process.chdir(tmp_dir);
-    process.env.FACTORY_LOCATION = 'box-1';
-    writeDefaultLines();
-  });
-
-  afterEach(() => {
-    process.chdir(original_cwd);
-    if (original_location === undefined) delete process.env.FACTORY_LOCATION;
-    else process.env.FACTORY_LOCATION = original_location;
-    fs.rmSync(tmp_dir, { recursive: true, force: true });
-  });
-
-  it('resolveConveyorStations lists each enabled station here with its from bins', async () => {
-    writeStationFile('CAR1__capture_listing.json', {
-      id: 'car1', short_code: 'CAR1', line: 'CAR', conveyor: { from: 'CAR0/output' }, config: {},
-    });
-    writeStationFile('M1__capture_audio.json', {
-      id: 'm1', short_code: 'M1', line: 'M', conveyor: { from: ['M0/output', 'M0/output/late'] }, config: {},
-    });
-    writeStationFile('AV1__verify.json', {
-      id: 'av1', short_code: 'AV1', line: 'AV', is_enabled: false, conveyor: { from: 'AV0/output' }, config: {},
-    });
-    writeStationFile('BK-SR1__check.json', {
-      id: 'sr1', short_code: 'BK-SR1', line: 'BK-SR', archived_at: '2026-11-01', conveyor: { from: 'BK-SR0/output' }, config: {},
-    });
-    writeStationFile('VM2__extract.json', {
-      id: 'vm2', short_code: 'VM2', line: 'VM', conveyor: { from: 'VM0/output' }, config: {},
-    });
-    writeStationFile('CAR0__discover.json', { id: 'car0', short_code: 'CAR0', line: 'CAR', config: {} });
-
-    const stations = await resolveConveyorStations();
-
-    assert.deepEqual(stations.sort((a, b) => a.station.localeCompare(b.station)), [
-      { station: 'CAR1', from: ['CAR0/output'] },
-      { station: 'M1', from: ['M0/output', 'M0/output/late'] },
-    ]);
-  });
-
-  it('a watch_enabled conveyor station is watched on its own input, with no source', async () => {
-    writeStationFile('CAR1__capture_listing.json', {
-      id: 'car1', short_code: 'CAR1', line: 'CAR', watch_enabled: true, conveyor: { from: 'CAR0/output' }, config: {},
-    });
-
-    assert.deepEqual(await resolveWatchedStations(), [
-      { station: 'CAR1', station_id: 'car1' },
-    ]);
-    assert.deepEqual(await resolveIntakeWatchedStations(), []);
-  });
-
-  it('refuses a station file with steps, as one with a move_files step was', async () => {
-    writeStationFile('CAR1__capture_listing.json', {
-      id: 'car1', short_code: 'CAR1', line: 'CAR', watch_enabled: true,
-      steps: [{ slug: 'lib-factory:move_files', config: { source_bin: 'CAR0/output', target_bin: 'CAR1/input' } }],
-    });
-
-    await assert.rejects(resolveConveyorStations(), /CAR1__capture_listing\.json: has "steps"/);
-    await assert.rejects(resolveWatchedStations(), /CAR1__capture_listing\.json: has "steps"/);
-  });
-
-  it('findUntriggeredStations flags an untriggered conveyor station and the line-head it pulls from', async () => {
-    writeStationFile('CAR0__discover.json', { id: 'car0', short_code: 'CAR0', line: 'CAR', config: {} });
-    writeStationFile('CAR1__capture_listing.json', {
-      id: 'car1', short_code: 'CAR1', line: 'CAR', conveyor: { from: 'CAR0/output' }, config: {},
-    });
-
-    assert.deepEqual((await findUntriggeredStations()).sort(), ['CAR0', 'CAR1']);
+  it('does not flag a scheduled, auto-drain, standalone, disabled or archived station', () => {
+    assert.deepEqual(findUntriggeredStations([
+      station('A1', { schedule_enabled: true, conveyor: { from: 'A0/output' } }),
+      station('B1', { auto_drain_enabled: true, conveyor: { from: 'B0/output' } }),
+      station('C0'),
+      station('D1', { is_enabled: false, conveyor: { from: 'D0/output' } }),
+      station('E1', { archived_at: '2026-12-01T00:00:00Z', conveyor: { from: 'E0/output' } }),
+    ]), []);
   });
 });

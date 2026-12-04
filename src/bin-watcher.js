@@ -6,7 +6,7 @@
  *
  * Runs concurrently with startFactory()'s own poll loop — both are
  * cooperative async loops in the same process; startBinWatcher() resolves
- * quickly (after one pass over the station files) and returns, it doesn't block.
+ * once the definitions are read from the orchestrator (loadDefinitions) and returns.
  */
 
 import { bin } from './factoryPaths.js';
@@ -15,6 +15,7 @@ import { resolveWatchedStations, resolveConveyorStations, findUntriggeredStation
 import { startIntakeWatcher } from './intake-watcher.js';
 import { startConveyor } from './conveyor.js';
 import { hasInFlightRun, triggerStationRun } from './utils/bin-watch-trigger.js';
+import { loadDefinitions, stationsWithoutHandler } from './definitions.js';
 
 const DEFAULT_INTERVAL_MS = 10_000;
 
@@ -58,12 +59,12 @@ export async function checkAndTrigger(watched) {
 }
 
 /**
- * Start the bin-watch loop: resolves the watch-list once, then re-checks it
- * on an interval. Also starts the conveyor (conveyor.js, every 2 s) for stations
- * with a `conveyor`, and the intake watcher (intake-watcher.js) for
- * watch_enabled line-heads, so a factory's entry point needs only this one
- * call. Warns once at startup about any conveyor, or line-head feeding one,
- * that's neither cron'd nor watch_enabled — see findUntriggeredStations().
+ * Start the bin-watch loop: reads the definitions from the orchestrator, resolves the
+ * watch-list once, then re-checks it on an interval. Also starts the conveyor (conveyor.js,
+ * every 2 s) for stations with a `conveyor`, and the intake watcher (intake-watcher.js) for
+ * auto-drain line-heads, so a factory's entry point needs only this one call. Warns once at
+ * startup about any conveyor, or line-head feeding one, that's neither cron'd nor auto-drain —
+ * see findUntriggeredStations().
  *
  * @param {object} [opts]
  * @param {number} [opts.intervalMs]
@@ -72,13 +73,17 @@ export async function checkAndTrigger(watched) {
  */
 export async function startBinWatcher(opts = {}) {
   const interval_ms = opts.intervalMs ?? DEFAULT_INTERVAL_MS;
-  const watched = await resolveWatchedStations();
-  const conveyor = startConveyor(await resolveConveyorStations(), { intervalMs: opts.conveyorIntervalMs });
+  const { stations } = await loadDefinitions();
+  for (const code of stationsWithoutHandler(stations, process.cwd())) {
+    console.warn(`[Factory] ${code} is defined but has no handler in src/stations/`);
+  }
+  const watched = resolveWatchedStations(stations);
+  const conveyor = startConveyor(resolveConveyorStations(stations), { intervalMs: opts.conveyorIntervalMs });
 
-  const untriggered = await findUntriggeredStations();
+  const untriggered = findUntriggeredStations(stations);
   if (untriggered.length > 0) {
     console.warn(
-      `[bin-watcher] ${untriggered.length} station(s) have neither schedule_enabled nor watch_enabled — nothing triggers them: ${untriggered.join(', ')}`,
+      `[bin-watcher] ${untriggered.length} station(s) have neither schedule_enabled nor auto_drain_enabled — nothing triggers them: ${untriggered.join(', ')}`,
     );
   }
 

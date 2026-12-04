@@ -6,7 +6,7 @@
 
 import path from 'node:path';
 import { discoverFactoryStations, runStationLocally } from '../local-run.js';
-import { findStation, assertStationFormat } from '../utils/orchestrator-files.js';
+import { orchestratorGet } from '../orchestrator.js';
 import { CliError } from './errors.js';
 
 /**
@@ -43,20 +43,10 @@ export async function runStation(root, code, flags) {
     throw new CliError(`Unknown station: ${code}\nRun "factory stations list" to see the stations in src/stations/`);
   }
 
-  const found = findStation(root, code);
   const overrides = parseSets(flags.set);
-  /** @type {object} */
-  let base = {};
-  let source = 'empty (--empty)';
-  if (!flags.empty) {
-    if (!found) {
-      throw new CliError(`No station file for ${code} in .orchestrator/stations/\nRun "al-orc stations pull ${code}", or pass --empty`);
-    }
-    assertStationFormat(found.station, found.filepath);
-    base = found.station.config ?? {};
-    source = `station file: ${path.basename(found.filepath)}`;
-  }
-  const config = { ...base, ...overrides };
+  const station = flags.empty ? null : await fetchStation(code);
+  const config = { ...(station?.config ?? {}), ...overrides };
+  const source = station ? 'orchestrator' : 'empty (--empty)';
 
   console.log(`Station: ${code}`);
   console.log(`Config: ${source}`);
@@ -65,7 +55,7 @@ export async function runStation(root, code, flags) {
   const { output, output_path, conveyed } = await runStationLocally({
     code,
     config,
-    conveyor_from: found?.station.conveyor?.from,
+    conveyor_from: station?.conveyor?.from,
     root,
     stations,
   });
@@ -81,6 +71,24 @@ export async function runStation(root, code, flags) {
   console.log('');
   console.log(`Output saved: ${path.relative(root, output_path)}`);
   console.log('Station completed successfully');
+}
+
+/**
+ * The station's definition from the orchestrator, so a local run gets the config a dispatched
+ * run would.
+ *
+ * @param {string} code
+ * @returns {Promise<{ config?: Record<string, any>, conveyor?: { from: string | string[] } | null }>}
+ */
+async function fetchStation(code) {
+  try {
+    return (await orchestratorGet(`/api/v1/stations/${encodeURIComponent(code)}`)).data;
+  } catch (err) {
+    if (/: 404 /.test(err.message)) {
+      throw new CliError(`${code} is not defined in the orchestrator\nCreate it with "al-orc stations create ${code} --line <LINE> --name …", or pass --empty`);
+    }
+    throw new CliError(`Could not read ${code} from the orchestrator: ${err.message}\nPass --empty to run without its config`);
+  }
 }
 
 /**

@@ -69,10 +69,10 @@ src/
 ├── factoryPaths.js           # bin(), workRecordDir(), workRecordFile()
 ├── files.js                  # moveWorkpiece(), listWorkpieces(), isWorkpieceDir()
 ├── conveyor.js               # conveyOnce, startConveyor — conveyor.from into input/
-├── bin-watcher.js            # startBinWatcher — starts the conveyor, triggers watch_enabled stations
-├── intake-watcher.js         # startIntakeWatcher — triggers watch_enabled line-heads
+├── definitions.js            # loadDefinitions — this location's lines and stations from the orchestrator, at start; writes .orchestrator/factory.json
+├── bin-watcher.js            # startBinWatcher — starts the conveyor, triggers auto_drain_enabled stations
+├── intake-watcher.js         # startIntakeWatcher — triggers auto_drain_enabled line-heads
 └── utils/
-    ├── orchestrator-files.js # Readers for .orchestrator/ stations and lines
     ├── watched-stations.js   # Stations this session's location watches
     ├── bin-watch-trigger.js  # In-flight check + station run trigger
     ├── workpiece-station.js  # Internal: one workpiece's doing-bin run (for eachWorkpiece), StopError, cleanupOrphanedDoing

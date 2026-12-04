@@ -15,6 +15,7 @@ import { existsSync } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 import { resolveIntakeWatchedStations } from './utils/watched-stations.js';
 import { hasInFlightRun, triggerStationRun } from './utils/bin-watch-trigger.js';
+import { loadDefinitions } from './definitions.js';
 
 const DEFAULT_INTERVAL_MS = 10_000;
 
@@ -74,7 +75,7 @@ export async function checkAndTriggerIntake(watched) {
  */
 export async function startIntakeWatcher(opts = {}) {
   const interval_ms = opts.intervalMs ?? DEFAULT_INTERVAL_MS;
-  const watched = await resolveIntakeWatchedStations();
+  const watched = resolveIntakeWatchedStations((await loadDefinitions()).stations);
 
   for (const { station, watch_path } of watched) {
     if (!existsSync(watch_path)) {

@@ -41,27 +41,35 @@ Path conventions are relative to `process.cwd()` (the factory repo root):
 
 ### Conveyor and Station Triggering
 
-A station names the bins it takes work from in its station file:
+A station names the bins it takes work from in its `conveyor`, set in the Orchestrator
+(`al-orc stations edit EM2 --from EM1/output/transaction`):
 
 ```json
 { "short_code": "EM2", "conveyor": { "from": "EM1/output/transaction" }, "config": { … } }
 { "short_code": "JB1", "conveyor": { "from": ["JB0a/output", "JB0b/output"] }, "config": { … } }
 ```
 
-Start `startBinWatcher()` alongside `startFactory()`. It reads the factory's local
-`.orchestrator/` files for this session's location and runs:
+Start `startBinWatcher()` alongside `startFactory()`. When it starts, it reads the lines at
+this session's location (`FACTORY_LOCATION`) and their stations from the Orchestrator, retrying
+until it answers, writes them to `.orchestrator/factory.json`, and runs:
 
 - **the conveyor**, every 2 s: each finished workpiece in a `from` bin moves into the
   station's `input/`, with no work record and no batch size. A workpiece changed in the last
   5 s waits; one that fails to move is logged on itself and the rest move; each move appends
   a `conveyed` line, with `from`, to its `log.jsonl`. Disabled and archived stations get
   nothing.
-- **the triggers**, every 10 s, for `watch_enabled` stations with no run in flight: a
+- **the triggers**, every 10 s, for `auto_drain_enabled` stations with no run in flight: a
   station with a conveyor starts when its `input/` holds a workpiece; a line-head starts
   when its config's `watch_path` (an inbox folder or file of raw input) is non-empty.
 
-It warns at boot about stations nothing triggers, and refuses to start while a station file
-at its location still has `steps` (the format before 0.41).
+It warns at boot about stations nothing triggers and stations with no handler in
+`src/stations/`. Definitions are read once: a change to `from`, `auto_drain_enabled`, a
+line-head's `watch_path`, a line's location, or a new or archived station takes effect when the
+session restarts (the Orchestrator warns so when it is saved). Config, cron and `is_enabled`
+are the Orchestrator's and take effect at once.
+
+`.orchestrator/factory.json` is generated, like `.next`: add `.orchestrator/` to the factory's
+`.gitignore`. al-control and control-room read it to show the location's lines.
 
 ### The station context
 
@@ -238,10 +246,8 @@ code 3)`). Each isolated run starts Node and imports the station's dependencies 
 ms), and module-level caches start empty on every run. Local runs (`factory stations run`)
 always run in-process.
 
-The station's name, description, trigger, conveyor and `config` live in its station file,
-`.orchestrator/stations/<CODE>__<name>.json`. A station file from before 0.41, with `steps` in
-place of `config`, is refused: run `scripts/migrate-to-stations.js` from this repo in the
-factory's root, then push its stations.
+The station's name, description, triggers, conveyor and `config` live in the Orchestrator;
+change them in its UI or with `al-orc stations edit`.
 
 ## Run a station locally
 
@@ -250,12 +256,13 @@ and it always matches the lib-factory version the repo pins. Run it from the fac
 
 ```bash
 npx factory stations list
-npx factory stations run EX1                       # with the config in its station file
+npx factory stations run EX1                       # with its config from the Orchestrator
 npx factory stations run EX1 --set dry_run=true    # change a key for this run
 npx factory stations run EX1 --empty               # no config
 ```
 
-A run first moves the station's `conveyor.from` bins into its `input/`, as the factory
+A run reads the station's config and conveyor from the Orchestrator (the factory's `.env` has
+the key), so it uses the config a dispatched run would. It first moves the station's `conveyor.from` bins into its `input/`, as the factory
 session's conveyor would, then runs its handler. `--set key=value` can be repeated; the value
 is read as JSON (`true`, `2`, `"x"`) and otherwise kept as text. The station really runs:
 anything it calls or writes happens. It gets a task shaped like the Orchestrator's, with

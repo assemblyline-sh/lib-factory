@@ -1,9 +1,0 @@
-{
-  "id": "st-b1",
-  "short_code": "B1",
-  "line": "A",
-  "name": "shout",
-  "config": {
-    "text": "hello, world"
-  }
-}

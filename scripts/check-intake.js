@@ -17,7 +17,6 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { discoverStations } from '../src/discover-stations.js';
-import { findStation } from '../src/utils/orchestrator-files.js';
 import { readRegistry } from '../src/seed.js';
 import fs from 'node:fs';
 
@@ -40,7 +39,12 @@ args.forEach((a, i) => {
 const stations = await discoverStations(pathToFileURL(path.join(root, 'src', 'stations') + '/'));
 const station = stations[code];
 if (!station) throw new Error(`Unknown station: ${code}`);
-const raw = { ...(findStation(root, code)?.station.config ?? {}), ...sets };
+// The config the session read from the orchestrator at its last start.
+const factory_file = path.join(root, '.orchestrator', 'factory.json');
+const defined = fs.existsSync(factory_file)
+  ? JSON.parse(fs.readFileSync(factory_file, 'utf8')).stations.find((/** @type {any} */ s) => s.short_code === code)
+  : null;
+const raw = { ...(defined?.config ?? {}), ...sets };
 const config = station.configSchema ? station.configSchema.parse(raw) : raw;
 
 const dir = path.join(root, 'temp', 'stations', code);
