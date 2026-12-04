@@ -7,6 +7,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-04
+
+The lib owns line-head intake (simplify stage 6, expand). Additive: a 0.46 station runs as
+before.
+
+### Added
+- `ctx.seed(options, fn)`: a line head creates a workpiece in its `output/`. The lib keeps the
+  intake registry (`temp/stations/<CODE>/intake-registry.jsonl`, one
+  `{ workpiece_id, dedup_key, seeded_at }` line per item, plus `reason` on a skip), skips a
+  `dedup_key` it has seen, numbers `<workpiece_prefix>-<N>` or takes `workpiece_id`, builds the
+  folder out of sight (`output/.<id>/`), writes `pointer.json` from the `pointer` option, and
+  renames it into `output/`. `fn` returning `{ skip: '<reason>' }` records the key without a
+  workpiece. A throw fails that item (retried next run); a `StopError` is rethrown. Seeds run
+  one at a time. Returns `{ status: 'seeded' | 'skipped' | 'seen' | 'failed' | 'limit', … }`.
+- `config.max_seed_per_run`, when the station declares it: `ctx.seed` returns
+  `{ status: 'limit' }` once that many are seeded.
+- `ctx.cursor.get()` / `ctx.cursor.set(value)`: a line head's bookmark, in
+  `temp/stations/<CODE>/cursor.json`, saved only when the run ends with no throw and no failed
+  seed.
+- When `execute` ends, even with a throw, the run reports every seeded workpiece as `done` and
+  logs `[CODE] N seeded, M skipped, K seen, F failed`.
+- Types: `SeedOptions`, `SeedResult`, `Cursor`.
+
 ## [0.46.0] - 2026-12-03
 
 The contract of simplify stage 5: the step-era workpiece and attach API is gone. Every
