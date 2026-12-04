@@ -71,10 +71,13 @@ at its location still has `steps` (the format before 0.41).
 |---|---|
 | `work_record.id`, `org_id`, `station.code` | Which run this is |
 | `eachWorkpiece(fn)` | Work through a batch of the station's `input/` (below) |
+| `seed(options, fn)` | A line head creates a workpiece in its `output/`; the lib keeps its intake registry (below) |
+| `cursor.get()`, `cursor.set(value)` | A line head's bookmark in its source, saved when the run ends cleanly (below) |
 | `attachReport(content)` | Attach the run's summary report (markdown) |
 | `attachDocument(title, content)` | Attach a supporting markdown document |
 | `attachFile(title, filepath)` | Attach a file from disk (Excel, PDF, CSV, PNG, JPEG; up to 10 MB) |
-| `attachWorkpieces(workpieces)` | Report workpieces by id, `done` or `failed`: a line-head reports the ones it created. `eachWorkpiece` calls it for you |
+
+`eachWorkpiece` and `seed` report their workpieces to the run themselves.
 
 ### Working through workpieces
 
@@ -107,6 +110,48 @@ const { results, counts } = await ctx.eachWorkpiece(async (wp) => {
   `counts`, `{ done, failed, waiting, sub_bins: { x: n } }`. The station renders its own
   report from them.
 
+### Creating workpieces (a line head)
+
+```javascript
+for (const msg of await listEmails(config)) {
+  const result = await ctx.seed({
+    dedup_key: msg.message_id,          // what makes it "the same one"
+    workpiece_prefix: 'em',             // em-1, em-2…; or workpiece_id: '<named by the station>'
+    pointer: { subject: msg.subject },  // more fields for pointer.json
+  }, async (wp) => {
+    if (isNewsletter(msg)) return { skip: 'newsletter' };
+    wp.writeText('body.md', await fetchBody(msg));
+  });
+  // result: { status: 'seeded', workpiece_id } | { status: 'skipped', reason } | { status: 'seen' }
+  //       | { status: 'failed', error } | { status: 'limit' }
+}
+```
+
+- **The registry**, `temp/stations/<CODE>/intake-registry.jsonl`, has one line per item taken
+  in: `{ workpiece_id, dedup_key, seeded_at }`, plus `reason` and `workpiece_id: null` on a
+  skip. A `dedup_key` already in it returns `seen` without calling `fn`. Only the lib writes
+  it; another station may read it. Without `dedup_key`, nothing is recorded (one snapshot per
+  run, named by date).
+- **The id:** `workpiece_prefix` numbers `<prefix>-<N>`, one past the highest in the registry
+  (needs `dedup_key`); `workpiece_id` is the station's own. An id already in `output/` fails.
+- **The folder** is built out of sight in `output/.<id>/`; the lib writes `pointer.json`
+  (`{ workpiece_id, dedup_key, seeded_at, ...pointer }`; the station never writes it), logs
+  `workpiece_created`, renames it into `output/` and then appends the registry line.
+- **`fn` returning `{ skip: '<reason>' }`** drops the folder and records the key, so the item
+  is judged once. **A throw** drops the folder and records nothing: the next run tries it again.
+  **`throw new StopError(message)`** stops the run, which reports what was seeded and fails
+  as retryable.
+- **`config.max_seed_per_run`**, when the station declares it: once that many are seeded,
+  `seed` returns `limit` and does nothing. Skips and seen items don't count.
+- Seeds run one at a time. When `execute` ends, even with a throw, the run reports every
+  seeded workpiece as `done` and logs `[CODE] N seeded, M skipped, K seen, F failed`.
+
+`ctx.cursor` keeps where the line head got to in its source (a timestamp, a page token), in
+`temp/stations/<CODE>/cursor.json`. `get()` returns it (null at first); `set(value)` is saved
+only when the run ends with no throw and no failed seed, so a window with a failure in it is
+read again. A line head with a cursor gives every seed a `dedup_key`, so items read again are
+`seen`.
+
 ### Template Rendering
 
 | Function | Description |
@@ -124,9 +169,9 @@ const { results, counts } = await ctx.eachWorkpiece(async (wp) => {
 
 | Function | Description |
 |---|---|
-| `StopError` | Throw it from `eachWorkpiece`'s `fn` when the station itself is broken |
+| `StopError` | Throw it from `eachWorkpiece`'s or `seed`'s `fn` when the station itself is broken |
 | `listWorkpieces(bin_dir)` | The workpiece folders in a bin (each holds a `pointer.json`) |
-| `logEvent(wp, station, work_record_id, event, details?)` | Append a `{ts, station, wr, event, ...details}` line to `{wp}/log.jsonl` (a line-head logging the workpieces it creates) |
+| `logEvent(wp, station, work_record_id, event, details?)` | Append a `{ts, station, wr, event, ...details}` line to `{wp}/log.jsonl` (`wp.log(event, details)` does it for the workpiece `fn` works on) |
 | `pooled(items, concurrency, fn)` | Run an async function over items with bounded concurrency |
 | `stripFrontmatter(markdown)` | Strip YAML frontmatter |
 | `countWords(text)` | Word count helper |

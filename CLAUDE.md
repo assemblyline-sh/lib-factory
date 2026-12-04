@@ -19,7 +19,8 @@ Guidance for Claude Code when working with this package.
 - **Orchestrator integration** — attaching documents, files, reports and workpiece outcomes
   to a run's work record, through the station context (`ctx.attachReport(…)`)
 - **Template rendering** — `renderLocal`: an EJS template next to the station
-- **Bins and workpieces** — station bin paths, `ctx.eachWorkpiece` (a batch of `input/`
+- **Bins and workpieces** — station bin paths, `ctx.seed` (a line head creates workpieces; the lib
+  keeps its intake registry), `ctx.eachWorkpiece` (a batch of `input/`
   under the 5-bin doing-bin contract), workpiece movement, `log.jsonl`
 - **Conveyor** — moves workpieces into a station's `input/` from the bins its
   `conveyor.from` names, every 2 s, in the factory session
@@ -48,7 +49,9 @@ bin/
 └── factory.js                # `factory` command (stations list/run)
 scripts/                      # One-off migrations, run in a factory's root (--dry-run first)
 ├── migrate-conveyor.js       # Stage 3: a move_files step 0 becomes conveyor.from
-└── migrate-to-stations.js    # Stage 4: src/steps → src/stations, steps → config
+├── migrate-to-stations.js    # Stage 4: src/steps → src/stations, steps → config
+├── migrate-intake-registry.js # Stage 6: an intake registry → { workpiece_id, dedup_key, seeded_at }
+└── check-intake.js           # Stage 6: a line head with a stand-in ctx.seed that only looks keys up
 src/
 ├── index.js                  # Main exports
 ├── cli/                      # The `factory` command: index (args), run-station
