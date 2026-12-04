@@ -1,6 +1,6 @@
 # Simplify 7: The orchestrator owns station and line definitions
 
-## Status: IN PROGRESS: phases 1–8 done; the checkpoint waits on npm publishes (2026-12-05)
+## Status: IN PROGRESS: phases 1–8 done; the checkpoint waits on the al-orc and al-control publishes and the restart-warning test (2026-12-05)
 ## Priority: P3: removes the second copy of every station and the pull/push that keeps them in step
 ## Bet: assembly-line-public
 
@@ -357,8 +357,10 @@ orchestrator's values are what runs, so differences must be settled first. For e
       ([ae-lp-factories.md](ae-lp-factories.md)).
 - [x] al-control 0.8.0: the probe reads only the generated `factory.json`; control-room has the
       copy and its Rust fixtures write `factory.json` (45 tests pass).
-- [ ] npm publish lib 0.51.1, al-orc 0.11.0 and al-control 0.8.0 (needs Alex's OTP), then
-      bump every factory to 0.51.1 and restart the sessions.
+- [x] lib 0.51.2 published (2026-12-05); every factory bumped to it and its session restarted
+      (phase 9).
+- [ ] npm publish al-orc 0.11.0 and al-control 0.8.0 (needs Alex's OTP): npm still has 0.10.0
+      and 0.7.0.
 
 ### Phase 8: Docs and skills ✅
 - [x] Site (`apps/assemblyline.sh` 4b36855d): concepts, quickstart, index, ai-agents, the
@@ -376,14 +378,25 @@ orchestrator's values are what runs, so differences must be settled first. For e
 - [x] Grep across the workspace: the remaining hits are the API's refusal of the old fields,
       migrations, the migration scripts and skill that read old files as input, and history.
 
-### Phase 9: Checkpoint ❌
-- [ ] Every session starts from the orchestrator.
-- [ ] A change that needs a restart warns, and shows up after the restart.
-- [ ] al-control and control-room show the right lines.
-- [ ] The orchestrator's smoke check is green.
+### Phase 9: Checkpoint 🔄
+- [x] Every session starts from the orchestrator: all 7 on 0.51.2 (2026-12-05) logged
+      `Definitions: N line(s)` and wrote `.orchestrator/factory.json` (actual 2/4, alex 9/33,
+      chisel 5/12, srga 8/19, tech 2/6, vrudhijain 4/11 on alex-linux-pc; alex-mac 7/18 on
+      alexs-mbp-16). Tests pass on alex-linux-pc (Node 22); alex-mac's whisper test still fails,
+      unrelated. factory-tech has no git remote: its bump commit is local only.
+- [ ] A change that needs a restart warns, and shows up after the restart. Not yet run: it means
+      editing a live station (e.g. `stations edit AV0 --enabled false`, restart, check
+      `factory.json`, revert); waits on Alex's go-ahead.
+- [x] al-control shows the right lines: `lines list` matches each session's counts. srga isn't in
+      al-control's host config (`~/.al/al-control/config.yml`). Control-room uses the same probe.
+- [x] The orchestrator: CI and Deploy Main green (2026-12-04); `/api/v1/me`, `lines`,
+      `stations`, `/`, `/login`, `/docs` answer 200.
+- [x] One run end to end on 0.51.2: srga `wr:frqlPXSGFvvT` (MI-CT0), vrudhijain
+      `wr:WtEGPP4YRnGy`; report and workpieces attached.
 - [x] Decision record: [D7](../../decisions/0007-the-orchestrator-owns-definitions.md).
-- [ ] Publish lib-factory 0.51.2, al-orc 0.11.0, al-control 0.8.0; bump every factory to
-      0.51.2, restart, one run end to end; then delete this WIP and mark spine row 7 done.
+- [x] lib-factory 0.51.2 published; every factory bumped to 0.51.2 and restarted.
+- [ ] Publish al-orc 0.11.0 and al-control 0.8.0; then delete this WIP and mark spine row 7
+      done.
 
 ## Drift found
 
