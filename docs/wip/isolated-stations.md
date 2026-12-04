@@ -1,6 +1,6 @@
 # Isolated stations: a station's run in its own process
 
-## Status: IN PROGRESS (~50%)
+## Status: IN PROGRESS (~70%)
 ## Priority: P3: one station's CPU work or crash can stall or kill every station in its session; nothing has failed from it yet
 ## Bet: assembly-line-public
 
@@ -90,11 +90,12 @@ The key need: stations don't block other stations.
   - attach calls from the child carry the session id;
   - a station without `isolate` runs in-process as before.
 
-### Phase 2: Docs and release 🔄
+### Phase 2: Docs and release ✅ (0.49.0)
 - [x] README (defining a station), CLAUDE.md (package structure), `docs/architecture/` where it
       describes executing a task.
 - [x] CHANGELOG (Unreleased).
-- [ ] Release 0.49.0, tag, push, `npm publish`; `/bump-dependents`.
+- [x] Release 0.49.0, tag, push, `npm publish`; `/bump-dependents`: every factory on 0.49.0
+      (2026-12-04). No restart needed until a station sets `isolate`.
 
 ### Phase 3: First station ❌
 - [ ] Pick a candidate with Alex (the `gh`-calling stations in `factory-alex-mac`, or a heavy
