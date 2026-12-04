@@ -1,6 +1,6 @@
 # Simplify 6: The lib owns line-head intake
 
-## Status: IN PROGRESS (2026-12-04): phase 4 waits for alex-mac (the Mac); phase 6 next
+## Status: IN PROGRESS (2026-12-04): phase 4 waits for alex-mac (the Mac); phase 7 (a week clean) next
 ## Priority: P3: 22 line heads each reimplement a dedup registry; a bug in one re-seeds old work
 ## Bet: assembly-line-public
 
@@ -199,12 +199,12 @@ Found on the way:
 - [x] `ctx.attachWorkpieces` off ctx; factory registry helpers deleted; no factory calls it.
       Release 0.48.0 (breaking); the user publishes; factories bump to it.
 
-### Phase 6: Docs and tools ❌
-- [ ] Site: `method/line-head-registry` (three fields, `dedup_key`, `reason`, the bookmark,
+### Phase 6: Docs and tools ✅
+- [x] Site (live 2026-12-04): `method/line-head-registry` (three fields, `dedup_key`, `reason`, the bookmark,
       `ctx.seed`), `pull-dont-push#the-line-head`, `splitting-work`, `goal-state`;
       `guides/process-workpieces#a-line-head-creates-workpieces`; `trigger-stations` intake watch.
-- [ ] lib README and CLAUDE.md; factory-template (EX0 is the example).
-- [ ] skills: `migrate-worker-to-factory` (`run-plan`, `cutover`, `troubleshooting`, `scan-worker.sh`).
+- [x] lib README and CLAUDE.md; factory-template (EX0 is the example).
+- [x] skills: `migrate-worker-to-factory` (`run-plan`, `cutover`, `troubleshooting`, `scan-worker.sh`).
 
 ### Phase 7: Checkpoint ❌
 - [ ] A week of line-head runs with no duplicate seeds and no missed items.
