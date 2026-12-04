@@ -24,7 +24,7 @@ import { logEvent } from './utils/workpiece-log.js';
  *
  * @typedef {object} Workpiece
  * @property {string} id - The workpiece's folder name
- * @property {string} dir - Its folder in `doing/`
+ * @property {string} dir - Its folder: in `doing/`, or for `ctx.seed` the one being built in `output/`
  * @property {(name: string) => any} readJson - Parse a JSON file in the folder
  * @property {(name: string, value: unknown) => void} writeJson - Write a JSON file in the folder
  * @property {(name: string) => string} readText - Read a text file in the folder
@@ -60,7 +60,7 @@ import { logEvent } from './utils/workpiece-log.js';
  * @param {string} args.dir
  * @returns {Workpiece}
  */
-function makeWorkpiece({ code, work_record_id, dir }) {
+export function makeWorkpiece({ code, work_record_id, dir }) {
   return {
     id: path.basename(dir),
     dir,

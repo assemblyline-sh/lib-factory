@@ -25,6 +25,7 @@
 
 import { attachDocument, attachFile, attachReport, attachWorkpieces } from './orchestrator.js';
 import { createEachWorkpiece } from './each-workpiece.js';
+import { createSeed } from './seed.js';
 
 /**
  * What a station's `execute` gets besides its config: which run this is, and the calls that
@@ -39,10 +40,14 @@ import { createEachWorkpiece } from './each-workpiece.js';
  * @property {(title: string, filepath: string) => Promise<boolean>} attachFile - Attach a file from disk
  * @property {(workpieces: Record<string, 'done' | 'failed'>) => Promise<boolean>} attachWorkpieces - Report each workpiece's outcome
  * @property {import('./each-workpiece.js').EachWorkpiece} eachWorkpiece - Work through a batch of `input/`; reads `config.batch_size` and `config.concurrency`
+ * @property {import('./seed.js').Seed} seed - A line head creates a workpiece in its `output/`; the lib keeps the intake registry and reports what was seeded
+ * @property {import('./seed.js').Cursor} cursor - A line head's bookmark in its source, saved when the run ends cleanly
  */
 
 /**
- * The context for one run. Each attach call is bound to the run's work record.
+ * The context for one run. Each attach call is bound to the run's work record. `finish` is the
+ * lib's, not the station's: the handler calls it when `execute` ends, to report what was seeded
+ * and save the cursor.
  *
  * @param {object} args
  * @param {{ id: string }} args.work_record
@@ -50,13 +55,14 @@ import { createEachWorkpiece } from './each-workpiece.js';
  * @param {string} args.code
  * @param {Record<string, any>} args.config - The run's validated config
  * @param {boolean} [args.local] - A local run (`factory stations run`): attachments stay on disk
- * @returns {StationContext}
+ * @returns {{ ctx: StationContext, finish: (args: { threw: boolean }) => Promise<void> }}
  */
 export function createStationContext({ work_record, org_id, code, config, local = false }) {
   const id = work_record.id;
   /** @param {Record<string, 'done' | 'failed'>} workpieces */
   const attachRunWorkpieces = (workpieces) => attachWorkpieces(id, workpieces, local);
-  return {
+  const { seed, cursor, finish } = createSeed({ code, work_record_id: id, config, attachWorkpieces: attachRunWorkpieces });
+  const ctx = {
     work_record,
     org_id,
     station: { code },
@@ -65,7 +71,10 @@ export function createStationContext({ work_record, org_id, code, config, local 
     attachFile: (title, filepath) => attachFile(id, title, filepath, local),
     attachWorkpieces: attachRunWorkpieces,
     eachWorkpiece: createEachWorkpiece({ code, work_record_id: id, config, attachWorkpieces: attachRunWorkpieces }),
+    seed,
+    cursor,
   };
+  return { ctx, finish };
 }
 
 /**
@@ -102,7 +111,8 @@ export function isStationDefinition(value) {
 
 /**
  * The handler a factory session calls with a task: validates the config with
- * `configSchema`, runs `execute`, and returns its output.
+ * `configSchema`, runs `execute`, and returns its output. When `execute` ends, even with a
+ * throw, the run reports what `ctx.seed` created.
  *
  * @param {StationDefinition<any, any>} definition
  * @param {{ local?: boolean }} [options] - `local`: a `factory stations run`; attachments stay on disk
@@ -126,6 +136,15 @@ export function createStationHandler(definition, { local = false } = {}) {
       config = result.data;
     }
 
-    return execute(config, createStationContext({ work_record, org_id, code, config, local }));
+    const { ctx, finish } = createStationContext({ work_record, org_id, code, config, local });
+    let threw = false;
+    try {
+      return await execute(config, ctx);
+    } catch (err) {
+      threw = true;
+      throw err;
+    } finally {
+      await finish({ threw });
+    }
   };
 }

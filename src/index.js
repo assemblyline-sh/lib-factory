@@ -21,6 +21,9 @@
  * @typedef {import('./define-station.js').StationContext} StationContext
  * @typedef {import('./each-workpiece.js').Workpiece} Workpiece
  * @typedef {import('./each-workpiece.js').WorkpieceResult} WorkpieceResult
+ * @typedef {import('./seed.js').SeedOptions} SeedOptions
+ * @typedef {import('./seed.js').SeedResult} SeedResult
+ * @typedef {import('./seed.js').Cursor} Cursor
  */
 
 // Factory session
