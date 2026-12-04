@@ -163,4 +163,4 @@ If any of these is in Assembly Line's future, the orchestrator must keep dispatc
 - orchestrator `src/utils/queue/startJobRunner.js`: the pg-boss schedules
 - orchestrator `src/jobs/`: `checkScheduledStations`, `executeStation`, `runScheduledStation`,
   `reapStuckStations`, `expireFactorySessions`
-- [8-session-owns-scheduling.md](8-session-owns-scheduling.md), [7-definitions-in-code.md](7-definitions-in-code.md), [spine.md](spine.md)
+- [8-session-owns-scheduling.md](8-session-owns-scheduling.md), [7-orchestrator-owns-definitions.md](7-orchestrator-owns-definitions.md), [spine.md](spine.md)

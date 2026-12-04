@@ -1,0 +1,375 @@
+# Simplify 7: The orchestrator owns station and line definitions
+
+## Status: NOT STARTED: design decided (2026-12-04), migration not begun
+## Priority: P3: removes the second copy of every station and the pull/push that keeps them in step
+## Bet: assembly-line-public
+
+Every station and line is defined twice today: in the orchestrator's database and in the
+factory repo's committed `.orchestrator/` files, kept in step by `al-orc pull` and `push`.
+After this stage the orchestrator is the only definition, like any other system of record:
+- **You change it** through its UI or `al-orc` commands.
+- **The factory session reads it** from the orchestrator when it starts.
+- **`.orchestrator/` becomes a generated runtime folder,** like `.next`: not committed, not
+  synced.
+
+`push` and `pull` go away. Part of [the spine](spine.md); needs stage 4.
+
+---
+
+## How we got here
+
+1. **January 2026: the orchestrator was a "process engine"** (engine.fobrix.com, built from
+   txn.fobrix.com). A process was a JSON array of reusable step types configured in the web
+   UI, so the database owned the definition.
+2. **22 Jan: custom workers.** Steps such as `alex/fetch_data` ran in a customer's repo, so part
+   of every definition lived in code from then on.
+3. **The generic model faded:** Items and `applies_to` (June), processes renamed stations
+   (June), scenarios (stage 2), the steps array (stage 4). The database row stayed the master
+   throughout.
+4. **July 2026: `fob-orc stations pull/push`** (al-orc `c1108d0`) put definitions into git as
+   `.orchestrator/stations/*.json`, editable by hand and by agents. It bridged two masters
+   without choosing one.
+5. **September 2026: lines became a table** (orchestrator D3), adding `.orchestrator/lines/`.
+6. **October 2026: `.orchestrator/worker.json`, later `factory.json`** (`orchestrator_url`,
+   `org`; fob-factory `90a8509`). Committed so the desktop app could link to the orchestrator
+   without reading `.env`, which holds secrets. The session never read it.
+
+## How it works today
+
+Which copy counts depends on the field:
+
+| Field | Read from | By |
+|---|---|---|
+| A dispatched run's config | database, frozen into the work record's `config_snapshot` | `executeStation.js` |
+| Cron: `schedule_cron`, `schedule_enabled`, `is_enabled` | database | the orchestrator's scheduler |
+| A line's `location`: which stations this session serves | `.orchestrator/lines/*.json` | `watched-stations.js` |
+| The conveyor: `conveyor.from`, `is_enabled`, `archived_at` | `.orchestrator/stations/*.json` | `resolveConveyorStations` |
+| Watching: `watch_enabled`, a line-head's `config.watch_path` | station files | `resolveWatchedStations`, `resolveIntakeWatchedStations` |
+| The station id the watchers trigger by | station files | the bin and intake watchers |
+| Config for a local `factory stations run` | station files | `src/cli/run-station.js` |
+| Lines and stations shown; orchestrator links | station, line and `factory.json` files | al-control `probe.js`, control-room (the same probe) |
+| Order within a line | `dependencies` | the orchestrator's line view, the probe's line graph |
+
+The session reads the files once, at start.
+
+## Problem Statement
+
+- **An edit in the orchestrator only partly takes effect** until someone pulls and restarts:
+  - Turn a station off: dispatch stops, but the conveyor keeps filling its `input/`.
+  - Change `from` or `watch_enabled`: the session keeps the old behaviour.
+  - Change a line-head's `watch_path`: runs use the new path, while the watcher checks the old one.
+  - Change a line's location: the old location's session keeps watching its stations.
+  - This has happened: on 2026-09-04 a location mismatch left eight factory-alex stations
+    invisible to the bin-watcher, with their queued runs unclaimable (orchestrator D3).
+- **Push and pull don't reconcile anything.**
+  - `push` overwrites the orchestrator, including changes made in the UI since the last pull.
+  - `pull` overwrites local edits.
+  - There's nothing to compare against: the tables have no `updated_at`.
+- **The files carry database state:** `id`, `created_at`, `next_run_at`, `archived_at`.
+- **`dependencies` is broken and redundant.** In 34 of 107 station files it holds raw
+  database ids (EM1 lists `6VlLAOtS4MZy`, which is EM0). No execution path reads it (D3), and
+  `conveyor.from` holds the same link by code.
+- **`watch_enabled` is unclear.** One flag covers two different watchers (conveyor stations
+  and line-head inboxes), and its name doesn't say that it starts runs rather than deliveries.
+- **`factory.json` repeats `.env`:** `orchestrator_url` and `org` are kept in both, in 5 of 8
+  factories.
+
+## The design
+
+### 1. The orchestrator is the only definition
+
+- **Written by:** the orchestrator's UI (its create and edit forms stay) and `al-orc` commands.
+  Each write changes one object directly, and a later write replaces an earlier one field by
+  field. No local copy exists to conflict with it, so no revisions, history or conflict checks
+  are needed.
+- **Read by:**
+  - the orchestrator itself (dispatch, cron);
+  - the factory session, once, at start;
+  - al-control and control-room, through the session's generated file (section 4).
+- **Stays in code,** because it describes the handler, not the definition:
+  - the handler, `configSchema`, `isolate`;
+  - `enabled` in `defineStation`, which decides whether the handler is discovered.
+
+### 2. al-orc commands
+
+`edit` takes options only, never a whole definition from a file: that would be push under
+another name. Files are accepted only by `create` and `import`, which create things once.
+
+**Stations**
+
+| Command | Change |
+|---|---|
+| `list`, `show` | keep; `show EM1 --json` is how to read a definition |
+| `run` | keep, with one-run `--set` overrides |
+| `create` | **new:** `al-orc stations create EM5 --line EM --name "…" --from EM4/output --config '{…}'` |
+| `edit` | **extended** from code and tags to every definition field (below) |
+| `archive` / `unarchive`, `delete` | keep |
+| `pull`, `push` | **removed** |
+
+```
+al-orc stations edit EM1 --set batch_size=20              # one top-level config key, value read as JSON
+al-orc stations edit EM1 --set ignore_senders='["a.com","b.com"]'
+al-orc stations edit EM1 --unset model
+al-orc stations edit EM1 --config '{…}'                   # replace the whole config
+al-orc stations edit EM1 --from EM0/output
+al-orc stations edit EM1 --schedule "0 * * * *" --timezone Asia/Kolkata
+al-orc stations edit EM1 --enabled false | --schedule-enabled false | --auto-drain-enabled true
+al-orc stations edit EM1 --name "Classify email" --description "…"
+al-orc stations edit EM1 --short-code EM2 --add-tag email
+```
+
+`--set` sets top-level keys only. A nested value is passed as JSON.
+
+**Lines:** `list` and `show` stay. **New:** `create` (`al-orc lines create EM --name "…"
+--location alex-linux-pc`), `edit` (`--name`, `--description`, `--location`), and `archive` /
+`unarchive` if the API lacks them. `pull` and `push` are removed.
+
+**Copying a line:** replaces "copy the JSON files and push".
+
+```
+al-orc lines export BK-SR > bk-sr.json          # the line and its stations, without ids
+al-orc lines import bk-sr.json --profile chisel # create them in another org
+al-orc lines import bk-sr.json --as BK-SR2      # or a copy under a new code
+```
+
+The export file is something you create once, like a database dump. Nobody keeps it or edits it
+as the definition. factory-template ships its example line as one, imported once when a factory
+is set up.
+
+### 3. The factory session reads definitions at start
+
+- **Two calls to existing endpoints,** no new endpoint:
+  1. `GET /api/v1/lines?location=<FACTORY_LOCATION>`;
+  2. `GET /api/v1/stations?limit=500`, kept to those lines, following pages if needed.
+- **It also reads** `GET /api/v1/me` for the org, used in the generated file.
+- **From these it builds** the conveyor list, the conveyor-station watch list and the line-head
+  watch list. The station ids come from the response.
+- **If the orchestrator is unreachable,** it retries and logs. Nothing can run without the
+  orchestrator anyway: runs are dispatched and triggered through it.
+- **A location with no lines** logs a warning and carries on, instead of failing at boot.
+- **A station without a handler** in `src/stations/` is logged
+  (`EM5 is defined but has no handler`) and skipped.
+- **No live reload.** Definitions are read once.
+  - **Changes the orchestrator acts on take effect at once:** config (from the next run), cron,
+    `schedule_enabled`, `is_enabled` for runs.
+  - **Changes the session acts on wait for a restart** (section 6).
+- **A station turned off (accepted):** runs stop at once, but the conveyor keeps delivering into
+  its `input/` until the next restart. The workpieces wait there and are run when the station is
+  back on.
+- **Local `factory stations run EM1`** fetches the station from the orchestrator (the factory's
+  `.env` has the key), so it gets the same config a dispatched run would.
+
+### 4. `.orchestrator/` is generated, like `.next`
+
+```
+.orchestrator/factory.json      written by the session at every start
+{
+  "location": "alex-linux-pc",
+  "fetched_at": "2026-12-04T10:00:00Z",
+  "orchestrator_url": "https://orchestrator.assemblyline.sh",
+  "org": { "id": "…", "name": "alex" },
+  "lines": [...],
+  "stations": [...]
+}
+```
+
+- **Gitignored and left out of Unison sync.** Add `ignore = Path */.orchestrator` (or
+  equivalent) to `common.prf`, as for `.next`. Each machine keeps its own runtime file.
+- **One file per machine is enough.** A machine runs one session per repo folder.
+  - al-control and control-room run the probe on the factory's host over SSH, so they read the
+    file of the machine where the session runs.
+  - Sessions at other locations are on other machines, each with its own file.
+- **The committed `factory.json` goes.** `orchestrator_url` comes from `ORCHESTRATOR_URL` and the
+  org from `/api/v1/me`. Only those two leave `.env`, never a key or secret, which keeps the
+  promise `factory.json` was made for.
+- **The probe reads `.orchestrator/factory.json`.** If there isn't one yet (the session has
+  never started), it shows no lines and says "start the factory session".
+- **`pull` is removed:** `al-orc stations show/list --json` covers reading.
+
+### 5. Three switches, one renamed
+
+| Switch | Acted on by | Meaning |
+|---|---|---|
+| `is_enabled` | orchestrator | the station on or off; off means nothing runs, not even by hand |
+| `schedule_enabled` | orchestrator | cron on or off, keeping its expression |
+| `auto_drain_enabled` (was `watch_enabled`) | factory session | run automatically whenever work is waiting: in `input/` for a station with `from`, in the inbox (`config.watch_path`) for a line-head |
+
+- **What each combination means:**
+  - **Enabled with cron and auto-drain both off:** run by hand only, a legitimate setting.
+  - **Both cron and auto-drain on:** auto-drain does the work, cron is a fallback.
+- **Delivery is not a switch.** The conveyor delivers into `input/` for every enabled,
+  unarchived station with a `from`. Auto-drain decides only whether arrival starts a run.
+- **`watch_path` stays in `config`.** The handler drains it and the watcher checks it; both read
+  the same value.
+- **One flag for both watchers,** not two: a station is either a conveyor station or a line-head,
+  so the flag always has exactly one meaning, with no combination that doesn't apply.
+
+### 6. Changes that need a session restart warn
+
+When saved in the UI or with `al-orc`, these warn that the session at the line's location
+must restart:
+
+| Change | Why it needs a restart |
+|---|---|
+| A station's `from` | the conveyor list is built at start |
+| `auto_drain_enabled` | the watch lists are built at start |
+| `watch_path` in a line-head's config | runs use the new path, but the watcher checks the old one |
+| A line's location | which lines a session serves is decided at start |
+| Creating, archiving or unarchiving a station | the lists are built at start |
+| A station's code | the session finds bins by code; the bin folders also need renaming by hand |
+
+```
+$ al-orc stations edit EM1 --from EM0/out2
+Updated EM1.
+⚠ Restart the factory session at alex-linux-pc for this to take effect (from).
+```
+
+- **`is_enabled` gets a softer note:** "Runs stop now. Workpieces keep arriving in `input/` until
+  the factory session restarts."
+- **No warning for:** config (other than `watch_path`), cron, `schedule_enabled`, name,
+  description, tags.
+
+### 7. `dependencies` is removed
+
+The orchestrator's line view (`lines/_metrics.js`) and the probe's line graph order stations by
+`conveyor.from` (EM1 takes from `EM0/output`, so EM0 comes first). Then the column is dropped
+and al-orc stops showing it.
+
+## Rejected
+
+- **Code owns the definition** (everything in `station.js`, registered at start). It would give
+  atomic code-and-config commits and git review, but no edits from the UI. Alex wants the
+  orchestrator to have the final say.
+- **Git-style sync** (keep push, add revisions, reject a stale push, refuse to overwrite local
+  edits). It solves reconciliation, which pull-only removes the need for.
+- **The session pulls into committed files.** It would overwrite unpushed edits, clash with
+  Unison, and leave unintended diffs.
+- **Splitting by kind of setting** (structure in code, tuning in the UI): two places to check
+  again.
+- **Live reload** (refetch every 60 s, `definitions_version`, `updated_at`). The fields the
+  session acts on change rarely; a restart with a warning is enough.
+- **A dedicated `/factory/definitions` endpoint:** stay with atomic endpoints.
+- **Two watch flags** (`conveyor_trigger_enabled`, `inbox_trigger_enabled`): on every station
+  one would not apply.
+
+## Open
+
+- **Config defaults:** a value can sit both in the definition and in the schema's `.default()`
+  (EM1's `batch_size: 50`, `concurrency: 3`). Decide whether the definition stores only values
+  that differ from the defaults.
+- **Code and definition getting out of step:** a new config key needs the code deployed (with a
+  default) before the value is set. A definition without a handler is logged at start; a run
+  without a handler fails with "Unknown station". Decide whether `create` and `edit` should
+  check config against the schema.
+- **`factory start`** (one lib command instead of 4 `src/index.js` variants) and the temp pruner
+  moving into the lib: in this stage or separate.
+- **Stage 8:** with the orchestrator as the owner of definitions, the session running cron no
+  longer has a reason; stage 8 is already on hold.
+
+## Second-order impacts
+
+- **Agents** change stations through `al-orc` commands, not by editing files. A batch change is
+  a short script against the CLI.
+- **A definition change that the session acts on** is an edit plus a restart. The warning says
+  so.
+- **factory-template, the `migrate-worker-to-factory` skill and the docs** stop teaching "edit
+  the JSON and push".
+- **Tags, watchers and the work-record history** are untouched: they were always
+  orchestrator-only.
+
+## Implementation Phases
+
+Each phase is safe to stop after.
+
+### Phase 1: Orchestrator ❌
+- [ ] Rename `watch_enabled` to `auto_drain_enabled`; the API accepts and returns both names
+      until phase 7.
+- [ ] The restart warnings (section 6), in the API response and as a banner in the UI.
+- [ ] The line view orders by `conveyor.from`, not `dependencies`.
+- [ ] Line create, edit, archive and unarchive in the API, if missing.
+- [ ] Deploy (`ship`).
+
+### Phase 2: al-orc ❌
+- [ ] `stations create`, the extended `stations edit`, `lines create|edit|archive|unarchive`,
+      `lines export|import`; print the restart warnings.
+- [ ] `pull` and `push` stay until phase 7.
+- [ ] Release.
+
+### Phase 3: Settle the drift ❌
+Today the files are what runs for the fields the session acts on. After the switch, the
+orchestrator's values are what runs, so differences must be settled first. For each factory:
+- [ ] **Compare:** a one-off script lists every field where a station or line file differs from
+      the orchestrator.
+- [ ] **Record:** the differences go in [Drift found](#drift-found) below, with the value to keep
+      for each.
+- [ ] **Fix:** set the agreed values with `al-orc stations|lines edit`; the script then reports
+      no differences.
+- [ ] Review the 10 stations that run only by hand (6 line-heads with cron off: alex AV0, BK-SR0,
+      SV0; chisel BK-BR0; srga EX0; template EX0. 4 conveyors with neither switch: alex AV1, SV1,
+      SV2, SV3): intended, or forgotten?
+- [ ] Factories: template, actual, alex, alex-mac, chisel, srga, tech, vrudhijain.
+
+### Phase 4: lib ❌
+- [ ] The session reads definitions at start (section 3) and writes `.orchestrator/factory.json`.
+- [ ] It reads `auto_drain_enabled`, falling back to `watch_enabled`.
+- [ ] Local `factory stations run` fetches the station.
+- [ ] Release; `/bump-dependents`.
+
+### Phase 5: al-control and control-room ❌
+- [ ] The probe reads `.orchestrator/factory.json`, falling back to the old files until phase 7.
+- [ ] Line graph order from `conveyor.from`.
+- [ ] Release al-control; control-room copies the probe.
+
+### Phase 6: Switch each factory over ❌
+- [ ] Add `.orchestrator` to Unison's ignore list (`common.prf`) before any session writes the
+      generated file.
+- [ ] For each factory:
+  - `git rm -r --cached .orchestrator`, add `.orchestrator/` to `.gitignore`, delete the old
+    files;
+  - restart the session;
+  - check the generated file, al-control lines show and one run end to end.
+
+### Phase 7: Remove the old forms ❌
+- [ ] Orchestrator: drop `watch_enabled` and the `dependencies` column.
+- [ ] al-orc: remove `stations|lines pull|push` and `station-files.js`.
+- [ ] lib: remove `orchestrator-files.js` and the file reading in `watched-stations.js`.
+- [ ] Probe: remove the fallback to the old files.
+
+### Phase 8: Docs and skills ❌
+- [ ] Site: `concepts`, `quickstart`, `guides/factory-repo`, `trigger-stations`,
+      `connect-stations`, `run-a-factory-session`, `ai-agents`; method pages that show station
+      JSON (`bins`, `pull-dont-push`, `cut-lines`, `splitting-work`).
+- [ ] Orchestrator docs: `objects/station`, the station and line endpoints, the API quick start.
+- [ ] READMEs and CLAUDE.md files:
+  - al-orc, al-control, control-room;
+  - the lib's README and CLAUDE.md;
+  - the workspace CLAUDE.md;
+  - factory-template's and every factory's CLAUDE.md.
+- [ ] skills: `migrate-worker-to-factory` (`SKILL.md`, `cutover`).
+- [ ] Grep for `stations pull`, `stations push`, `watch_enabled`, `dependencies`,
+      `.orchestrator/stations`, `factory.json`: no stale hits.
+
+### Phase 9: Checkpoint ❌
+- [ ] Every session starts from the orchestrator.
+- [ ] A change that needs a restart warns, and shows up after the restart.
+- [ ] al-control and control-room show the right lines.
+- [ ] The orchestrator's smoke check is green.
+- [ ] Decision record; delete this WIP.
+
+## Drift found
+
+Filled in by phase 3, one table per factory: station or line, field, file value, orchestrator
+value, the value to keep.
+
+## Related Files
+
+- lib: `src/utils/orchestrator-files.js`, `src/utils/watched-stations.js`, `src/cli/run-station.js`,
+  `src/bin-watcher.js`, `src/intake-watcher.js`, `src/conveyor.js`, `src/define-station.js`
+- factories: `.orchestrator/` (`stations/`, `lines/`, `factory.json`), `.gitignore`
+- orchestrator: `src/database/models/core/Stations.model.js`, `Lines.model.js`,
+  `src/app/api/v1/stations/`, `src/app/api/v1/lines/`, `src/app/api/v1/me/`,
+  `src/jobs/executeStation.js`, `src/app/orgs/[o_id]/lines/_metrics.js`,
+  `docs/decisions/0003-lines-are-a-core-object.md`
+- al-orc: `src/cli/stations/`, `src/cli/lines/`, `src/cli/utils/station-files.js`
+- al-control: `src/probe.js`; control-room: `src-tauri/resources/probe.js`, `src/lib/tauri-api.js`
+- Unison: `~/ec2code/alex/device-setup/unison/common.prf` (Mac)
