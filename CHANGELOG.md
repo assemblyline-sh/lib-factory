@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.47.1] - 2026-12-04
+
+### Fixed
+- `ctx.seed` takes any `workpiece_id` that is a folder name: a space is fine (voice memo ids
+  have one). Refused: empty, a path separator, a leading dot.
+
 ## [0.47.0] - 2026-12-04
 
 The lib owns line-head intake (simplify stage 6, expand). Additive: a 0.46 station runs as
