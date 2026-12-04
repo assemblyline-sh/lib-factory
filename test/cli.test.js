@@ -111,7 +111,7 @@ describe('factory stations run', () => {
     fs.writeFileSync(path.join(dir, 'pointer.json'), '{}');
   };
 
-  it('conveys first, then runs with the station file config and --set, loading the .env', async () => {
+  it('conveys first, then runs with the station's config from the Orchestrator and --set, loading the .env', async () => {
     seedUpstream('wp1');
     seedUpstream('wp2');
     const { code, stdout, stderr } = await factory(['stations', 'run', 'C1', '--set', 'batch_size=2']);

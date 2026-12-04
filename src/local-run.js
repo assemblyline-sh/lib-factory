@@ -43,7 +43,7 @@ export async function discoverFactoryStations(root) {
  *
  * @param {object} args
  * @param {string} args.code - Station code
- * @param {object} [args.config] - Raw config (the station file's, with any `--set` keys, or `{}`)
+ * @param {object} [args.config] - Raw config (the station's, from the Orchestrator, with any `--set` keys, or `{}`)
  * @param {string | string[]} [args.conveyor_from] - The station's `conveyor.from`
  * @param {string} [args.root] - Factory repo root; defaults to the current directory
  * @param {Record<string, any>} [args.stations] - Discovered stations; discovered from `<root>/src/stations` when omitted
