@@ -1,6 +1,6 @@
 # Simplify 7: The orchestrator owns station and line definitions
 
-## Status: IN PROGRESS: phases 1–5 built (2026-12-04)
+## Status: IN PROGRESS: phases 1–6 done (2026-12-04)
 ## Priority: P3: removes the second copy of every station and the pull/push that keeps them in step
 ## Bet: assembly-line-public
 
@@ -331,14 +331,19 @@ orchestrator's values are what runs, so differences must be settled first. For e
 - [x] Line graph order from `conveyor.from`.
 - [x] Release al-control; control-room copies the probe.
 
-### Phase 6: Switch each factory over ❌
-- [ ] Add `.orchestrator` to Unison's ignore list (`common.prf`) before any session writes the
-      generated file.
-- [ ] For each factory:
-  - `git rm -r --cached .orchestrator`, add `.orchestrator/` to `.gitignore`, delete the old
-    files;
-  - restart the session;
-  - check the generated file, al-control lines show and one run end to end.
+### Phase 6: Switch each factory over ✅
+- [x] Unison ignores `assemblyline/factories/*/.orchestrator` (device-setup f3cc6f8). Scoped to
+      the factories: the FinOpsBricks workers still commit their `.orchestrator/`.
+- [x] Every factory on lib-factory 0.50.0, `.orchestrator/` untracked, gitignored and deleted on
+      both machines. Sessions restarted: tech, alex, actual, chisel, srga, vrudhijain on
+      alex-linux-pc; alex-mac on alexs-mbp-16. Each logged `Definitions: N line(s)` and wrote
+      `.orchestrator/factory.json`; al-control lists the lines from it. Every factory's tests
+      pass (alex-mac: one whisper test was already failing, unrelated).
+- [x] Code that read a station file now reads the station from the generated file: the BK-DI5
+      test (chisel, vrudhijain), chisel's `scripts/bkdi4-redo/lib.js`, srga's DP-CT5 test and
+      `scripts/backfill-vendor-ids.js`.
+- [x] factory-template: the example line is `example-line.json`, a `lines export` file; the
+      quickstart runs `al-orc lines import example-line.json`.
 
 ### Phase 7: Remove the old forms ❌
 - [ ] Orchestrator: drop `watch_enabled` and the `dependencies` column.
