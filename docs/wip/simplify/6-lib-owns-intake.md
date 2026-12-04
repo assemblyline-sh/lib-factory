@@ -1,6 +1,6 @@
 # Simplify 6: The lib owns line-head intake
 
-## Status: IN PROGRESS (2026-12-04): phase 4 waits for alex-mac (the Mac); phase 7 (a week clean) next
+## Status: IN PROGRESS (2026-12-04): phases 1–6 done; phase 7 (a week clean, until 2026-12-11) next
 ## Priority: P3: 22 line heads each reimplement a dedup registry; a bug in one re-seeds old work
 ## Bet: assembly-line-public
 
@@ -157,7 +157,7 @@ export default defineStation({
   MI0's `mail-registry.jsonl` takes `--id-from-key` (its seeded lines named the workpiece by the
   key; its cursor becomes `cursor.json`; its upload lines drop).
 
-### Phase 4: Migrate every factory 🔶 (all but alex-mac)
+### Phase 4: Migrate every factory ✅
 - [ ] For each line head: rewrite to `ctx.seed`; stop it, migrate its registry on its host,
       check, deploy, run once live.
 - [ ] template (EX0 first), actual (TA0, TU0 + cursor), alex (EM0, JR0, SI0–SI2, SV0, BK-SR0,
@@ -170,8 +170,10 @@ Each line head ran once: about 0 new (TF0 1 seen; TA0 216 seen; DP 62 + 9 seen; 
 seeded and uploaded by MI-CT1; EM0 2 seeded as em-7237/7238; JB0a 6). Not run, manual and
 idle since July: alex SV0 (14 to seed) and BK-SR0 (46). srga's old MI-xx0/output (503 + 49
 finished workpieces) moved to `MI-xx0/before-split/`, out of MI1's conveyor. alex-mac's code
-is committed (8ac9a24); its Mac step: stop, `npm install`, migrate AR0 (`--key source_path`),
-CAR0/M0/Y0 (`--key url`), VM0 (`--key unique_id`), check, start.
+live on the Mac (2026-12-04 18:00): AR0, CAR0, M0, Y0 checked 0 new and ran clean (empty
+inboxes). VM0 couldn't be checked or run: macOS denies the Voice Memos database to the factory
+session (failing every run since before this change; needs Full Disk Access). Its key is the
+same `rec.unique_id` the old code dedup'd on. Every factory is on 0.48.0.
 
 Progress (2026-12-04):
 - Code rewritten in every factory (uncommitted until the bump to 0.47.1); tests pass in each.
@@ -206,7 +208,7 @@ Found on the way:
 - [x] lib README and CLAUDE.md; factory-template (EX0 is the example).
 - [x] skills: `migrate-worker-to-factory` (`run-plan`, `cutover`, `troubleshooting`, `scan-worker.sh`).
 
-### Phase 7: Checkpoint ❌
+### Phase 7: Checkpoint ❌ (from 2026-12-11)
 - [ ] A week of line-head runs with no duplicate seeds and no missed items.
 - [ ] Decision record D6; delete this WIP.
 
