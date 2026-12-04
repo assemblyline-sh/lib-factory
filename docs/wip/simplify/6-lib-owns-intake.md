@@ -1,6 +1,6 @@
 # Simplify 6: The lib owns line-head intake
 
-## Status: DECIDED (2026-12-04), phase 2 next
+## Status: IN PROGRESS (2026-12-04), phase 4 next
 ## Priority: P3: 22 line heads each reimplement a dedup registry; a bug in one re-seeds old work
 ## Bet: assembly-line-public
 
@@ -137,19 +137,25 @@ export default defineStation({
 ### Phase 1: Decide ✅
 - [x] Decisions 1–13 (2026-12-04).
 
-### Phase 2: Expand: the lib ❌
-- [ ] `ctx.seed` (registry read and append, counters, out-of-sight build, pointer, skip, limit,
+### Phase 2: Expand: the lib ✅
+- [x] `ctx.seed` (registry read and append, counters, out-of-sight build, pointer, skip, limit,
       failed, `StopError`, one at a time) and `ctx.cursor`; the run attaches what was seeded.
-- [ ] Tests, including a crash between the rename and the registry append, and a cursor that
-      doesn't move after a failed seed. Release (minor); the user publishes.
+- [x] Tests, including a crash between the rename and the registry append, and a cursor that
+      doesn't move after a failed seed. Release 0.47.0 (`src/seed.js`); the user publishes.
+- A crash between the rename and the registry line: the next run finds the workpiece in
+  `output/` by its `pointer.json` and records it as seen. If it has moved down the line by then,
+  a numbered id seeds the item again under the next number (known limitation, not seen).
 
-### Phase 3: The migration script ❌
-- [ ] One-off: rewrite a registry to `{ workpiece_id, dedup_key, seeded_at[, reason] }` from the
+### Phase 3: The migration script ✅
+- [x] One-off (`scripts/migrate-intake-registry.js <CODE> --key <field | {a}#{b}>`): rewrite a registry to `{ workpiece_id, dedup_key, seeded_at[, reason] }` from the
       station's old key field, keep `intake-registry.jsonl.bak`; check every line has a
       `dedup_key` and the line count matches.
-- [ ] Check before going live: run the station's `execute` with a stand-in ctx whose `seed`
-      only looks keys up (the two BK-DI0s against a copy of their inbox); it must say about
-      0 new. Deleted with this WIP.
+- [x] Check before going live (`scripts/check-intake.js <CODE>`): run the station's `execute`
+      with a stand-in ctx whose `seed` only looks keys up (the two BK-DI0s against a copy of their inbox); it must say about
+      0 new. Both scripts are deleted with this WIP.
+- Dry runs on every registry on alex-linux-pc (2026-12-04): all keys present, no repeats. srga
+  MI0's `mail-registry.jsonl` takes `--id-from-key` (its seeded lines named the workpiece by the
+  key; its cursor becomes `cursor.json`; its upload lines drop).
 
 ### Phase 4: Migrate every factory ❌
 - [ ] For each line head: rewrite to `ctx.seed`; stop it, migrate its registry on its host,
