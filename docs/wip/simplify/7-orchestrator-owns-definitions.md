@@ -1,6 +1,6 @@
 # Simplify 7: The orchestrator owns station and line definitions
 
-## Status: IN PROGRESS: phases 1–6 done (2026-12-04)
+## Status: IN PROGRESS: phases 1–7 built; 7's releases wait on npm (2026-12-04)
 ## Priority: P3: removes the second copy of every station and the pull/push that keeps them in step
 ## Bet: assembly-line-public
 
@@ -345,11 +345,20 @@ orchestrator's values are what runs, so differences must be settled first. For e
 - [x] factory-template: the example line is `example-line.json`, a `lines export` file; the
       quickstart runs `al-orc lines import example-line.json`.
 
-### Phase 7: Remove the old forms ❌
-- [ ] Orchestrator: drop `watch_enabled` and the `dependencies` column.
-- [ ] al-orc: remove `stations|lines pull|push` and `station-files.js`.
-- [ ] lib: remove `orchestrator-files.js` and the file reading in `watched-stations.js`.
-- [ ] Probe: remove the fallback to the old files.
+### Phase 7: Remove the old forms ✅
+- [x] Orchestrator (0098d16c, deployed): the `dependencies` column is dropped (migration
+      2026-12-07); the API returns neither `watch_enabled` nor `dependencies` and refuses a
+      write that sends either with a 400 naming the replacement; the forms lose the
+      dependency picker, and the station view's card is "Takes from".
+- [x] al-orc 0.11.0: `stations|lines pull|push`, `station-files.js` and `line-files.js` removed.
+- [x] lib 0.51.0: `watch_enabled` no longer read (`orchestrator-files.js` already went in
+      0.50.0). 0.51.1 fixes `factory stations run --help`. `scripts/migrate-conveyor.js` and
+      `migrate-to-stations.js` stay: the Ather laptop factories still need them
+      ([ae-lp-factories.md](ae-lp-factories.md)).
+- [x] al-control 0.8.0: the probe reads only the generated `factory.json`; control-room has the
+      copy and its Rust fixtures write `factory.json` (45 tests pass).
+- [ ] npm publish lib 0.51.1, al-orc 0.11.0 and al-control 0.8.0 (needs Alex's OTP), then
+      bump every factory to 0.51.1 and restart the sessions.
 
 ### Phase 8: Docs and skills ❌
 - [ ] Site: `concepts`, `quickstart`, `guides/factory-repo`, `trigger-stations`,
