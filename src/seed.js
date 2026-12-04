@@ -39,7 +39,8 @@ const CURSOR = 'cursor.json';
  *   `"${repo}#${n}"`). Without it the lib keeps no registry line: the item is seeded every call.
  * @property {string} [workpiece_prefix] - The lib numbers the workpiece `<prefix>-<N>`; needs `dedup_key`
  * @property {string} [workpiece_id] - The workpiece's id, named by the station (source id, date)
- * @property {Record<string, any>} [pointer] - More fields for `pointer.json`; never in the registry
+ * @property {Record<string, any>} [pointer] - More fields for `pointer.json`; never in the registry.
+ *   Read when `fn` returns, so `fn` may add fields it learns while building (a reply it sent).
  */
 
 /**
