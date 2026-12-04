@@ -165,6 +165,28 @@ export default defineStation({
       srga (EX0, DP0, MI0 split, AG0, PB0), tech (TD0 `schedule.jsonl`, TF0; `lib/registry.js`
       folded in), vrudhijain (BK-DI0, BK-EM0, LS0, OD0).
 
+Progress (2026-12-04):
+- Code rewritten in every factory (uncommitted until the bump to 0.47.1); tests pass in each.
+- Stand-in check on a copy of each factory with its registry migrated: about 0 new everywhere;
+  the new keys (EM0 5, JR0 5, SV0 14, BK-SR0 46, JB0a 6, JB0b 2) are in no live registry under
+  any spelling: items not yet taken. JB0c not checked (LinkedIn 429; same key code as JB0a/b/d).
+- At switch-over: TU0 `watermark.json` → `cursor.json`; TD0 `intake-registry.jsonl` →
+  `schedule.jsonl`; srga MI1 station files pushed; MI-xx0/input and the SI line empty first.
+- alex-mac waits for the Mac (unreachable): its `temp/` syncs, so migrate its registries in
+  the same step as its deploy, there, or its old code re-seeds everything.
+
+Found on the way:
+- **A failed workpiece keeps only its `log.jsonl`** (the doing-bin contract restores the
+  `input/` copy), so a result file written before the failure is lost. SI1 and srga MI1 log
+  each upload (`statement_uploaded`, `attachment_uploaded`) and skip what the log lists on a
+  retry. If a third station needs it, the lib could carry files over.
+- alex-mac AR0 keys on `<path>@<mtime>`: the old AR0 archived a path again when a new file
+  sat there.
+- BK-EM0 sends its acknowledgement inside `fn`, so a crash before the registry line could send
+  it twice (accepted; `docs/lines/BK-EM.md`).
+- BK-DI0's report lost "same as bkdi-N" and the to-date count; a station may read its own
+  registry (only the lib writes it), so these can come back.
+
 ### Phase 5: Contract ❌
 - [ ] `ctx.attachWorkpieces` off ctx; factory registry helpers deleted; grep
       `intake-registry.jsonl` in factory code (only the lib remains). Release (major).
