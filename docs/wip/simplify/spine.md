@@ -43,7 +43,7 @@ between them. Each cleanup has its own WIP; this file only sequences and links t
 | 5 | The lib runs the workpiece loop; attaching moves onto ctx ✅ (0.46.0) | [decision D5](../../decisions/0005-the-lib-runs-the-workpiece-loop.md) | After 4, so 57 files are rewritten once, in the station shape. |
 | 6 | The lib owns line-head intake | [6-lib-owns-intake.md](6-lib-owns-intake.md) | After 4 for the same reason (28 files). Independent of 5. |
 | 7 | One source of truth for station definitions (code or the orchestrator: not decided) | [7-definitions-in-code.md](7-definitions-in-code.md) | Needs 4: one handler per station makes a station and its file the same thing. The choice decides whether 8 makes sense. |
-| 8 | The factory session schedules its own runs ⚠️ not agreed | [8-session-owns-scheduling.md](8-session-owns-scheduling.md) | Needs 4 and 7. Not agreed (Alex, 2026-12-02): runs must stay triggerable from the orchestrator by API and webhook. Stage 4 makes the work-record claim the long-term dispatch path; revisit 8 after 7. |
+| 8 | The factory session schedules its own runs ⚠️ not agreed | [8-session-owns-scheduling.md](8-session-owns-scheduling.md) | Needs 4 and 7. Not agreed (Alex, 2026-12-02): runs must stay triggerable from the orchestrator by API and webhook. Stage 4 makes the work-record claim the long-term dispatch path; revisit 8 after 7. On hold (Alex, 2026-12-04): the orchestrator keeps scheduling; stations stop blocking each other through [isolated stations](../isolated-stations.md) instead. |
 
 ```
 1 dead code ─┐
@@ -106,6 +106,9 @@ code first, because they make 7's move of station files into code smaller.
 - `../local-step-runner.md`: done in stage 2 and deleted.
   Finish or fold it into stage 2.
 - `../ai-sdk-adoption.md`: unrelated.
+- `../isolated-stations.md`: not a stage. A station's run in its own process, so stations
+  don't block each other; no change to who schedules. Analysis in
+  [session-runtime-model.md](session-runtime-model.md).
 
 ## Parked (seen, not in this round)
 

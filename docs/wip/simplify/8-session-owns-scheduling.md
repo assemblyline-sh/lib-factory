@@ -1,6 +1,6 @@
 # Simplify 8: The factory session schedules its own runs
 
-## Status: NOT AGREED (2026-12-02): runs must stay triggerable from the orchestrator by API and webhook
+## Status: NOT AGREED (2026-12-02): runs must stay triggerable from the orchestrator by API and webhook; on hold (2026-12-04): the orchestrator keeps scheduling and stays the system of record
 ## Priority: P3: one scheduler instead of two and no round trip, but today's works
 ## Bet: assembly-line-public
 
@@ -8,6 +8,11 @@ The factory session decides when its stations run. It runs cron and watch locall
 run, and records it in the orchestrator. The orchestrator becomes the record of every run and
 the remote control (run now, pause); it no longer dispatches. Part of [the spine](spine.md);
 needs stages 4 and 7.
+
+**On hold (Alex, 2026-12-04).** The orchestrator keeps scheduling, and the factory takes on no
+scheduling work. The need that brought this back up, stations not blocking each other, is met
+without changing roles by [isolated stations](../isolated-stations.md). The analysis of the
+session's loops is in [session-runtime-model.md](session-runtime-model.md).
 
 ---
 

@@ -1,6 +1,6 @@
 # The session's runtime model: loops, blocking and isolation
 
-## Status: EVALUATION: notes for thinking, nothing decided
+## Status: EVALUATION: one decision taken (2026-12-04), the rest open
 ## Priority: P3: no failure seen yet; a CPU-heavy station would stall every station in its session
 ## Bet: assembly-line-public
 
@@ -8,6 +8,14 @@ How a factory session decides when work starts, what waits on what, and what one
 does to the others. Written to think through [stage 8](8-session-owns-scheduling.md) (who
 schedules), a station that pulls work when it is free, and CPU isolation, which may be one
 design. Read from the code on 2026-12-04 (lib 0.48.0).
+
+**Decided (Alex, 2026-12-04):**
+- The orchestrator stays the system of record and keeps scheduling; the factory takes on no
+  scheduling. [Stage 8](8-session-owns-scheduling.md) is on hold.
+- Stations stop blocking each other through opt-in process isolation, with no change to roles:
+  [isolated-stations.md](../isolated-stations.md). Isolation by default may follow, with
+  evidence.
+- Pull when free and the hybrid below stay open for later.
 
 ---
 
