@@ -120,7 +120,13 @@ the paths themselves; whichever reaches a file first does both, and ticks it in 
 - [ ] factory-template's README walkthrough: check it against `quickstart` and
       `guides/factory-repo`; what the site lacks moves there.
 - [x] `isolate` documented (`write-a-station`'s definition table, `run-a-factory-session:75`).
-- [ ] `llms.txt` (`src/app/llms.txt/route.js`): the reference pages; `:13` al-orc doesn't push.
+- [x] `llms.txt` (`src/app/llms.txt/route.js`): the reference pages; `:13` al-orc doesn't push.
+
+- [ ] Still only in READMEs (kept there until the site has them): the al-orc library
+      (`alOrc()`, its namespaces and return shapes) → a Library section in
+      `reference/al-orc`; Control Room's user docs (install, first run, macOS quarantine and
+      Windows SmartScreen) → a site page; how al-control, al-orc and `npx factory` divide the
+      work → one line in `reference/index`. Then cut them from the READMEs.
 
 **Fixes to existing pages:**
 - [x] `guides/test-a-station.mdx:60-61`: `seen_count`, not `skipped_count`.
@@ -138,16 +144,16 @@ the paths themselves; whichever reaches a file first does both, and ticks it in 
       `stations run` or deleted. (Claim 19: the local half re-verified; the end-to-end half
       marked for re-verification with an account.)
 
-### Phase 3: Thin READMEs ❌
+### Phase 3: Thin READMEs ✅ (one commit per repo; 286→61 lines in lib-factory)
 Each: H1 → one sentence → install → one real example → links to the site's docs and
 `llms.txt`. Reference goes to phase 2, internals to the repo's `docs/architecture/`.
-- [ ] lib-factory (286 lines today). Also: the install pin `#v0.46.0` goes with the rest.
-- [ ] al-orc (144), al-control (104): the `factory.json` explanation goes to the site's
+- [x] lib-factory (286 lines today). Also: the install pin `#v0.46.0` goes with the rest.
+- [x] al-orc (144), al-control (104): the `factory.json` explanation goes to the site's
       reference and al-control's architecture notes; the `⚠` vs `!` mismatch is fixed where
       the conventions land.
-- [ ] control-room (144), factory-template (134; `:45` "`stations run` needs no account" is
+- [x] control-room (144), factory-template (134; `:45` "`stations run` needs no account" is
       wrong, `:130-132` bins live in `.factory/stations/`), skills (76), orchestrator (36).
-- [ ] al-factory `README.md:5-7`: the deprecation banner points at `npx factory stations
+- [x] al-factory `README.md:5-7`: the deprecation banner points at `npx factory stations
       list|run <CODE>`.
 
 ### Phase 4: Internal notes ✅ (lib-factory `81c74df`, `9f0f70a`; al-control `abf01a1`; control-room `3cc08bc`)
@@ -252,12 +258,12 @@ Each: H1 → one sentence → install → one real example → links to the site
   `defineStep` (it runs before `migrate-to-stations.js`).
 
 ### Phase 7: CLI help, UI text, CLAUDE.md files ❌
-- [ ] al-orc `--help` and README examples name an internal host (`alex-linux-pc`) and an org
+- [x] al-orc `--help` and README examples name an internal host (`alex-linux-pc`) and an org
       (`chisel`): use fictional ones (`my-laptop`, `acme`).
 - [x] factory-template `CLAUDE.md`: `ctx.cursor`, `isolate`, `--empty`, a local run conveys first.
-- [ ] al-orc `--help` (`src/cli/index.js:57`): `stations` creates, edits, runs and queries.
+- [x] al-orc `--help` (`src/cli/index.js:57`): `stations` creates, edits, runs and queries.
       Comment `:9`: "running a station locally".
-- [ ] al-control `--help` (`src/cli/index.js:139`): "conveyor order". Comment
+- [x] al-control `--help` (`src/cli/index.js:139`): "conveyor order". Comment
       `workpieces/show.js:64`: "station".
 - [x] control-room tooltip `src/views/workpiece/ViewWorkpiece.jsx:162`: "Start the factory
       session to link work records" (UI text: a one-line change, not a layout change).
