@@ -20,11 +20,12 @@ expire.
 Two runs of one station would pick up the same workpieces from its input bin. So each poll
 sends `X-Exclude-Stations` with the codes running now, and the orchestrator doesn't hand out
 another run of those stations. (Moving work between stations is not a run: the conveyor
-runs in the session, see `conveyor.js`.)
+runs in the session, see [conveyor-and-watchers.md](/docs/architecture/conveyor-and-watchers.md).)
 
-Stations share one Node process. A station that does long synchronous work
-(`execFileSync`, a `readdirSync` walk) holds up the others while it runs; one that awaits
-does not.
+Stations share one Node process unless the station sets `isolate: true`
+([isolated-runs.md](/docs/architecture/isolated-runs.md)). A station that does long synchronous
+work in the session's process (`execFileSync`, a `readdirSync` walk) holds up the others while
+it runs; one that awaits does not.
 
 ## Poll Request Headers
 
@@ -48,3 +49,4 @@ X-Exclude-Stations: {code,code — only while stations run}
 - [task-structure.md](/docs/architecture/task-structure.md)
 - [handler-resolution.md](/docs/architecture/handler-resolution.md)
 - [graceful-shutdown.md](/docs/architecture/graceful-shutdown.md)
+- [isolated-runs.md](/docs/architecture/isolated-runs.md)

@@ -22,3 +22,4 @@ start no new run of it until then.
 
 - [polling-loop.md](/docs/architecture/polling-loop.md)
 - [start-factory.md](/docs/architecture/start-factory.md)
+- [isolated-runs.md](/docs/architecture/isolated-runs.md)

@@ -244,8 +244,8 @@ export async function attachReport(work_record_id, content, local = false) {
  *
  * The map is `workpiece_id → "done" | "failed"`. The orchestrator stores
  * it on the WR and derives `done_count` / `failed_count` from the values.
- * `ctx.eachWorkpiece` calls it once per run; a line-head calls
- * `ctx.attachWorkpieces` with the workpieces it created.
+ * `ctx.eachWorkpiece` calls it once per call, at the end of its batch;
+ * `ctx.seed` reports what it created when the run ends.
  *
  * Empty `{}` is valid and represents a no-op run.
  *

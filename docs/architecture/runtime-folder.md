@@ -12,13 +12,13 @@ runtime creates as it runs. `.factory/` holds the second kind, and only those.
 ├── stations/
 │   └── {CODE}/
 │       ├── input/ doing/ output/ done/ failed/   ← the bins
-│       ├── intake-registry.jsonl                  ← ctx.seed (line heads)
-│       ├── cursor.json                            ← ctx.cursor
+│       ├── intake-registry.jsonl                  ← ctx.seed (line heads), see intake.md
+│       ├── cursor.json                            ← ctx.cursor, see intake.md
 │       └── …                                      ← any file the station keeps, via bin(CODE)
 ├── work_records/
 │   └── {work_record_id}/
 │       ├── Balance_Check.md     ← ctx.attachDocument (named by its title)
-│       ├── workpieces.json      ← ctx.attachWorkpieces (or ctx.eachWorkpiece)
+│       ├── workpieces.json      ← ctx.eachWorkpiece or ctx.seed, at the end of the run
 │       └── report.md            ← ctx.attachReport
 └── runs/
     └── {CODE}.json              ← output of `factory stations run`
@@ -38,20 +38,21 @@ It isn't disposable like a build folder: the bins hold the line's work in flight
 intake registry keeps line heads from seeding an item twice. Only `factory.json` is rewritten
 at every start.
 
-## Moving from `temp/`
+## Moving an old runtime folder
 
-Before 0.52 the bins and work records were in `temp/stations/` and `temp/work_records/`, and
-the definitions in `.orchestrator/factory.json`. The factory session's entry points
-(`startBinWatcher`, `startIntakeWatcher`, `startFactory`) and the `factory` command first rename
-each old folder into `.factory/` (`moveOldRuntimeFolders`). If `.factory/stations/` is already
-there with empty station folders (a station module that calls `bin()` when it loads makes
-them), each station's folder moves into it; one whose place holds files stays, with a warning.
-The first start on 0.52 finds every workpiece and registry where it left them.
+A factory that kept its bins and work records in `temp/stations/` and `temp/work_records/` has
+them moved on start. The factory session's entry points (`startBinWatcher`,
+`startIntakeWatcher`, `startFactory`) and the `factory` command first call
+`moveOldRuntimeFolders`, which renames each old folder into `.factory/`. If `.factory/stations/`
+is already there with empty station folders (a station module that calls `bin()` when it loads
+makes them), each station's folder moves into it; one whose place holds files stays, with a
+warning. An old `.orchestrator/factory.json` isn't moved: the next start writes
+`.factory/factory.json`.
 
-Importing the lib moves nothing (0.52.1; 0.52.0 moved on import). Tests and scripts that import
-it in a factory leave `temp/` alone. Run the session or the `factory` command only on the host
-that runs the factory: on a machine with a synced copy of `temp/`, a move there would make the
-next sync delete the host's bins.
+Importing the lib moves nothing, so tests and scripts that import it in a factory leave `temp/`
+alone. Run the session or the `factory` command only on the host that runs the factory: on a
+machine with a synced copy of `temp/`, a move there would make the next sync delete the host's
+bins.
 
 ## Cleanup
 
@@ -62,10 +63,11 @@ completed workpieces with its own job (for example factory-alex's `temp-pruner.j
 
 - Enables debugging during development
 - Allows inspection of generated documents
-- Provides retry capability if upload fails
 
 ## Related Notes
 
 - [attach-document.md](/docs/architecture/attach-document.md)
 - [attach-report.md](/docs/architecture/attach-report.md)
 - [local-station-runner.md](/docs/architecture/local-station-runner.md)
+- [intake.md](/docs/architecture/intake.md)
+- [workpiece-loop.md](/docs/architecture/workpiece-loop.md)

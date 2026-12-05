@@ -54,7 +54,7 @@ scripts/                      # One-off migrations, run in a factory's root (--d
 └── check-intake.js           # Stage 6: a line head with a stand-in ctx.seed that only looks keys up
 src/
 ├── index.js                  # Main exports
-├── cli/                      # The `factory` command: index (args), run-station
+├── cli/                      # The `factory` command: index (args), run-station, errors (CliError)
 ├── factory.js                # startFactory — factory session loop
 ├── validate-env.js           # Fail-fast env validation
 ├── orchestrator.js           # The attach calls; internal, a station uses ctx.attachX
@@ -77,6 +77,9 @@ src/
     ├── bin-watch-trigger.js  # In-flight check + station run trigger
     ├── workpiece-station.js  # Internal: one workpiece's doing-bin run (for eachWorkpiece), StopError, cleanupOrphanedDoing
     ├── workpiece-log.js      # logEvent → {wp}/log.jsonl
+    ├── pooled.js             # pooled — an async function over items, bounded concurrency
+    ├── markdown.js           # stripFrontmatter, countWords
+    ├── orchestrator-url.js   # orchestratorUrl — ORCHESTRATOR_URL, else the hosted Orchestrator
     └── build-user-agent.js   # Factory session user-agent string
 ```
 

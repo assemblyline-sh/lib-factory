@@ -52,7 +52,7 @@ Each successful read is written whole, replacing the file:
 |---|---|
 | A station's `config` | At once: each task carries its config snapshot |
 | Cron, `schedule_enabled` | At once: the Orchestrator queues scheduled runs |
-| `is_enabled`, archiving | At once for runs (the Orchestrator refuses to queue them); the conveyor and watcher lists change at the next start |
+| `is_enabled`, archiving | At once for runs: the Orchestrator queues none for a disabled or archived station. The conveyor and watcher lists keep the state read at start until the next start |
 | `conveyor.from`, `auto_drain_enabled`, a line-head's `watch_path` | Next start |
 | A line's location, a new station | Next start |
 

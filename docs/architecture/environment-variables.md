@@ -20,3 +20,5 @@ Uses `process.env` directly. No config abstraction. Missing required vars cause 
 ## Related Notes
 
 - [start-factory.md](/docs/architecture/start-factory.md)
+- [definitions.md](/docs/architecture/definitions.md)
+- [polling-loop.md](/docs/architecture/polling-loop.md)

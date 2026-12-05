@@ -37,7 +37,7 @@ const SUB_BIN = /^[A-Za-z0-9_-]+$/;
  *       (replacing any prior done copy — a manual retry re-processes a workpiece
  *       already sitting in done/)
  *   4b. Failure: emit station_failed, input → failed (pristine), overlay log
- *       from doing, write error.txt, rm -rf doing
+ *       from doing, write error.json and error.txt, rm -rf doing
  *   4c. StopError: rm -rf doing, leave input as it was, rethrow
  *   4d. body returns `{ wait: '<reason>' }`: rm -rf doing, leave input as it was
  *       (the workpiece waits for a later run)

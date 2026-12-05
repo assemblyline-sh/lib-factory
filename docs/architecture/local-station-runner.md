@@ -29,7 +29,11 @@ always the same copy.
 The runner builds the handler with `createStationHandler(definition, { local: true })`. The
 `local-` id only names the run's folder: `local` is what makes `ctx.attachReport` and the other
 attach calls write their file under `.factory/work_records/<id>/`, then return without calling
-the Orchestrator.
+the Orchestrator. `ctx.seed` and `ctx.cursor` still write the station's real registry, cursor
+and `output/` ([intake.md](/docs/architecture/intake.md)).
+
+The handler runs in the command's own process, even for a station with `isolate: true`: the
+runner never reads `isolate` ([isolated-runs.md](/docs/architecture/isolated-runs.md)).
 
 ## Config and conveyor
 
@@ -49,3 +53,5 @@ the Orchestrator.
 
 - [task-structure.md](/docs/architecture/task-structure.md)
 - [runtime-folder.md](/docs/architecture/runtime-folder.md)
+- [isolated-runs.md](/docs/architecture/isolated-runs.md)
+- [conveyor-and-watchers.md](/docs/architecture/conveyor-and-watchers.md)

@@ -29,8 +29,8 @@ leave workpieces in `input/` on purpose, for different reasons:
 | `BK-LS1`, `BK-BF1` with `dry_run` | Nothing: a dry run must move nothing | Not a wait at all |
 
 JB5 has around 200 workpieces in `input/` at a time (`batch_size: 200`), almost all waiting
-on Alex, and runs on a cron, never bin-watched, because a waiting workpiece keeps `input/`
-non-empty and the bin watcher would rerun it every 10 seconds.
+on Alex, and runs on a cron with `auto_drain_enabled` off, because a waiting workpiece keeps
+`input/` non-empty and the bin watcher would rerun it every 10 seconds.
 
 ## Why It Matters
 
@@ -64,7 +64,7 @@ Think the model through before changing it. Questions to settle:
   want different answers; a dry run probably shouldn't be a wait at all.
 - **What do the tools show?** A waiting count apart from the backlog, and how long each has
   waited (the `conveyed` line in `log.jsonl` already has when it arrived).
-- **Triggers:** whether a waiting bin lets waiting stations be bin-watched again.
+- **Triggers:** whether a waiting bin lets waiting stations turn `auto_drain_enabled` on again.
 
 Then a decision record, the method pages (`waiting`, `bins`, the `hold-work` guide), and
 `eachWorkpiece`'s `wait` changed to match.

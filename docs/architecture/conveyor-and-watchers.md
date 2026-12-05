@@ -11,9 +11,12 @@ are read; the watch-lists are fixed for the session's life.
 | Bin watcher | `src/bin-watcher.js` | 10 s, first check after 10 s | `auto_drain_enabled` stations with a conveyor |
 | Intake watcher | `src/intake-watcher.js` | 10 s, first check after 10 s | `auto_drain_enabled` stations with no conveyor and a `config.watch_path` |
 
-`src/utils/watched-stations.js` builds the three lists. A station with `is_enabled: false` or
-an `archived_at` is in none of them. An auto-drain station with neither a conveyor nor a
-`watch_path` is warned about and skipped.
+`src/utils/watched-stations.js` builds the three lists from the definitions read at start. A
+station that was disabled (`is_enabled: false`) or archived then is in none of them. The lists
+don't change until the next start: a station disabled or archived later keeps getting
+workpieces in its `input/`, and its watcher keeps asking for runs, which the Orchestrator
+refuses; a station enabled later gets no conveyor or watcher. An auto-drain station with
+neither a conveyor nor a `watch_path` is warned about and skipped.
 
 ## The conveyor pass
 
