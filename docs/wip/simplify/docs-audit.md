@@ -107,7 +107,7 @@ the paths themselves; whichever reaches a file first does both, and ticks it in 
       `docs/architecture` 6 of 8 notes, control-room 3 of 3, orchestrator 4 of 15; lib-factory,
       the site and the Orchestrator's API docs none.
 
-### Phase 2: The public docs (assemblyline.sh) ❌
+### Phase 2: The public docs (assemblyline.sh) 🔄 (`8998b00`, `9c709c2`, `3ae0519`)
 
 **New: the reference, from the READMEs** (after the decision above):
 - [x] lib-factory README → `reference/` (assemblyline.sh `8998b00`: 11 pages, adding
@@ -119,23 +119,24 @@ the paths themselves; whichever reaches a file first does both, and ticks it in 
       `--help` (al-orc's README has no full command list today).
 - [ ] factory-template's README walkthrough: check it against `quickstart` and
       `guides/factory-repo`; what the site lacks moves there.
-- [ ] `isolate` documented (`write-a-station`'s definition table, `run-a-factory-session:75`).
+- [x] `isolate` documented (`write-a-station`'s definition table, `run-a-factory-session:75`).
 - [ ] `llms.txt` (`src/app/llms.txt/route.js`): the reference pages; `:13` al-orc doesn't push.
 
 **Fixes to existing pages:**
-- [ ] `guides/test-a-station.mdx:60-61`: `seen_count`, not `skipped_count`.
-- [ ] `guides/run-a-factory-session.mdx`: "what happens at start" reads definitions from the
+- [x] `guides/test-a-station.mdx:60-61`: `seen_count`, not `skipped_count`.
+- [x] `guides/run-a-factory-session.mdx`: "what happens at start" reads definitions from the
       Orchestrator and writes `.factory/factory.json`; drop the "`enabled: false` → Skipped"
-      row (`:65`) once the lib release without `enabled` is out.
-- [ ] `guides/trigger-stations.mdx:9-16`: API and webhook rows (`POST /api/v1/stations/:id/run`).
-- [ ] `guides/debug-a-run.mdx`: "changed the station, nothing changed → restart the session".
-- [ ] `guides/process-workpieces.mdx:129,132`: `max_seed_per_run` must be in `configSchema`; a
+      row (`:65`) once the lib release without `enabled` is out. **(The row: still open.)**
+- [x] `guides/trigger-stations.mdx:9-16`: API and webhook rows (`POST /api/v1/stations/:id/run`).
+- [x] `guides/debug-a-run.mdx`: "changed the station, nothing changed → restart the session".
+- [x] `guides/process-workpieces.mdx:129,132`: `max_seed_per_run` must be in `configSchema`; a
       line head using `ctx.cursor` must give a `dedup_key`.
-- [ ] `guides/environment-and-secrets.mdx:75`: "the config the run got".
-- [ ] `CLAUDE.md:11`: lib-worker → lib-factory.
-- [ ] `docs/positioning/` (`frame`, `landing-page`, `manufacturing-analogy`, `claims` claim 19,
+- [x] `guides/environment-and-secrets.mdx:75`: "the config the run got".
+- [x] `CLAUDE.md:11`: lib-worker → lib-factory.
+- [x] `docs/positioning/` (`frame`, `landing-page`, `manufacturing-analogy`, `claims` claim 19,
       `no-human-in-the-loop`): "step" → station, word swaps only; claim 19 rechecked with
-      `stations run` or deleted.
+      `stations run` or deleted. (Claim 19: the local half re-verified; the end-to-end half
+      marked for re-verification with an account.)
 
 ### Phase 3: Thin READMEs ❌
 Each: H1 → one sentence → install → one real example → links to the site's docs and
