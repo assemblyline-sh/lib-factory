@@ -64,7 +64,7 @@ written out again in every line head (surveyed 2026-12-04):
    was seeded is reported, the run fails as retryable.
 10. **No dry-run mode in the lib.** The migration has its own one-off script (phase 3).
 11. **`ctx.cursor` keeps a line head's bookmark:** `ctx.cursor.get()` / `ctx.cursor.set(value)`,
-    stored in `temp/stations/<CODE>/cursor.json`, any JSON value. The lib saves it only when the
+    stored in `.factory/stations/<CODE>/cursor.json` (`temp/stations/` before stage 9), any JSON value. The lib saves it only when the
     run ends with no throw and no failed seed, so the next run re-reads a window with a failure
     in it instead of skipping past it. Users: srga MI0, actual TU0 (`watermark.json`).
 12. **srga MI0 splits in two:** MI-CT0 and MI-HV0 seed (`ctx.seed`, `ctx.cursor`); new MI-CT1 and
@@ -89,7 +89,7 @@ registry is only a trigger.
   older items out).
 - **The lib logs** `workpiece_created` in each workpiece's `log.jsonl` and, at the end of the run,
   `[CODE] N seeded, M skipped, K seen, F failed` (and `limit reached`).
-- **The registry stays at** `temp/stations/<CODE>/intake-registry.jsonl`. Later stations may read
+- **The registry stays at** `.factory/stations/<CODE>/intake-registry.jsonl` (`temp/stations/` before stage 9). Later stations may read
   it (vrudhijain BK-EM0 looks up BK-DI0's by `sha256`, now its `dedup_key`); only the lib writes it.
 - Out of scope: JB3's and JR2's `task-registry.jsonl` (not line heads).
 
