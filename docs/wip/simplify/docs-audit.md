@@ -50,15 +50,19 @@ README changes; `--help` text changes ride the next release.
 
 ## Decide first
 
-- [ ] **`enabled: false` on `defineStation`.** The code still accepts it and discovery skips the
-      station (`src/define-station.js:84,97`, `docs/architecture/handler-resolution.md:29`),
-      but the README leaves it out and D7 says only the handler, `configSchema` and `isolate`
-      stay in code. Document it as it stands (docs only), or note it for a later code change
-      and leave the docs saying nothing? Recommended: document it as it is, plus an issue.
+- [x] **`enabled: false` on `defineStation`: removed** (Alex, 2026-12-05; in `fa905ae`,
+      Unreleased). Discovery skipped the station but the Orchestrator kept queuing its runs,
+      which failed as `Unknown station`; no factory set it. `defineStation` now throws on
+      `enabled`, naming `is_enabled`. The site's row goes in phase 4 once it's released.
 - [ ] **Architecture notes for the lib's newer parts** (conveyor and watchers, definitions at
       start, `eachWorkpiece`, `seed`/`cursor`, `isolate`). The lib README covers them well.
       Add notes only if `docs/architecture/` is meant to be complete; otherwise link the
       README from `package-overview.md`. Recommended: link, don't duplicate.
+
+**Paths: stage 9 moved the runtime to `.factory/`** (lib 0.52, [9-runtime-folder.md](9-runtime-folder.md)):
+`.factory/factory.json` (was `.orchestrator/factory.json`), `.factory/stations/` (was
+`temp/stations/`). Write the new paths below. Stage 9's phases 6 and 7 fix the same files for
+the paths themselves; whichever reaches a file first does both, and ticks it in the other WIP.
 
 ## Implementation Phases
 
@@ -70,7 +74,7 @@ README changes; `--help` text changes ride the next release.
 - [ ] `docs/architecture/task-structure.md:23,28-30`: drop `ctx.attachWorkpieces`; list
       `eachWorkpiece`, `seed`, `cursor`; cut the `{{ }}` line to "sent as stored".
 - [ ] `docs/architecture/temp-file-storage.md:12`: `workpieces.json` ← `eachWorkpiece` /
-      `seed`; list `temp/stations/<CODE>/intake-registry.jsonl` and `cursor.json`.
+      `seed`; list `.factory/stations/<CODE>/intake-registry.jsonl` and `cursor.json`.
 - [ ] `docs/architecture/polling-loop.md:25-27`: "unless the station sets `isolate: true`".
 - [ ] `docs/architecture/package-overview.md:9-14`: add `eachWorkpiece`, `seed`/`cursor`,
       `isolate`, definitions read at start (`factory.json`).
@@ -142,8 +146,10 @@ README changes; `--help` text changes ride the next release.
 ### Phase 4: assemblyline.sh ❌
 - [ ] `content/docs/guides/test-a-station.mdx:60-61`: `seen_count`, not `skipped_count`.
 - [ ] `guides/run-a-factory-session.mdx:75`: `isolate: true`; "what happens at start": reads
-      definitions from the Orchestrator, writes `.orchestrator/factory.json`.
+      definitions from the Orchestrator, writes `.factory/factory.json`.
 - [ ] `guides/write-a-station.mdx`: `isolate` in the definition table.
+- [ ] `guides/run-a-factory-session.mdx:65`: drop the "`enabled: false` → Skipped" row, once the
+      lib release without `enabled` is out.
 - [ ] `guides/trigger-stations.mdx:9-16`: API and webhook rows (`POST /api/v1/stations/:id/run`).
 - [ ] `guides/debug-a-run.mdx`: "changed the station, nothing changed → restart the session".
 - [ ] `guides/process-workpieces.mdx:129,132`: `max_seed_per_run` must be in `configSchema`; a
@@ -165,14 +171,14 @@ README changes; `--help` text changes ride the next release.
 
 ### Phase 6: CLIs, control-room, factory-template, workspace ❌
 - [ ] factory-template `README.md:45`: `stations list` needs no account; `stations run` reads
-      the Orchestrator (`--empty` runs without it). `:130-132`: bins live in `temp/stations/`.
+      the Orchestrator (`--empty` runs without it). `:130-132`: bins live in `.factory/stations/`.
       Step 7: point at EX0 (`ctx.seed`), EX1 (`eachWorkpiece`), `conveyor.from`.
 - [ ] factory-template `CLAUDE.md`: `ctx.cursor`, `isolate`, `--empty`, a local run conveys first.
 - [ ] al-orc `README.md`: a command table matching `--help`; warnings print `⚠`, not `!`
       (`:47` vs `:132`). `--help` (`src/cli/index.js:57`): `stations` creates, edits, runs and
       queries. Comment `:9`: "running a station locally".
 - [ ] al-control `README.md`, `docs/architecture/probe-does-io-client-does-logic.md`: lines and
-      stations come from `.orchestrator/factory.json`, written at session start; no lines until
+      stations come from `.factory/factory.json`, written at session start; no lines until
       the session has started once. `--help` (`src/cli/index.js:139`): "conveyor order".
       Comment `workpieces/show.js:64`: "station".
 - [ ] control-room `README.md`, `CLAUDE.md:15,58`: definitions come from `factory.json`; the
