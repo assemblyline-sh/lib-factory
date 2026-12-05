@@ -106,8 +106,10 @@ code first.
   then its contract (remove the move and the readers' `temp/` fallback) after the ae-lp
   factories, and D9.
 - **The Ather laptop factories:** [ae-lp-factories.md](ae-lp-factories.md), after stages 6 and 9.
-- **The docs catch up** with every stage (rule 4): [docs-audit.md](docs-audit.md), audited
-  2026-12-05.
+- **The docs catch up** with every stage (rule 4): done 2026-12-05. Reference on
+  assemblyline.sh/docs, thin READMEs, internal notes in each repo's `docs/architecture/`
+  (engineering-standards `principles/documentation/structure/thin-readme.md`). The WIP,
+  `docs-audit.md`, is in git history; the code behaviour it found is in `docs/issues/`.
 - Then this spine is done: delete it.
 
 Apart from stage 9, no new change to the core architecture is planned (Alex, 2026-12-05). The ideas below stay
