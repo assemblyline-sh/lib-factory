@@ -1,6 +1,6 @@
 # Simplify: the docs describe what runs
 
-## Status: IN PROGRESS (~98%): shipped (2026-12-05); left: the site's `enabled` row after the lib release, al-factory's banner, the thin-README proposal
+## Status: IN PROGRESS (~98%): shipped (2026-12-05); left: publish lib-factory 0.53.0 (tagged) then the site's `enabled` row; push al-factory's banner
 ## Priority: P2: the public site, API docs and READMEs still describe forms the spine removed; a reader following them hits errors
 ## Bet: assembly-line-public
 
@@ -88,7 +88,8 @@ README changes; `--help` text changes ride the next release.
       Recommended: a `reference/` section (`station-definition`, `station-context`,
       `workpiece`, `environment-variables`, `factory-command`, `al-orc`, `al-control`), one
       page each, linked from the guides; `llms.txt` lists them.
-- [ ] **No note in engineering-standards says "READMEs are thin".** The rule follows from
+- [x] **No note in engineering-standards said "READMEs are thin"**: written,
+      `principles/documentation/structure/thin-readme.md` (engineering-standards `938a939`). The rule follows from
       one change driver, MECE and the marketing README rule, but isn't written down. Propose
       `principles/documentation/structure/thin-readme.md` there (Alex decides; not this WIP's
       work).
