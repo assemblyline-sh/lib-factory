@@ -129,14 +129,12 @@ into the lib (spine, parked: `factory start`).
       moves to 0.52 in phase 5 together with its own paths (a station that reads
       `temp/stations/…` by hand would lose its files).
 
-### Phase 4: Sync rules ❌
-- [ ] `~/ec2code/alex/device-setup/unison/common.prf`: ignore
-      `assemblyline/factories/[^/]+/\.factory` next to the `.orchestrator` rule (keep that one
-      until phase 8).
-- [ ] `unison/what-to-sync.md`: the `.factory/` row (not synced: runtime state stays on the
-      host that runs the factory; decision 4), and the line about factory-alex's `temp/` in
-      "running on both machines".
-- [ ] Sync both factory folders on both machines before phase 5.
+### Phase 4: Sync rules ✅ (device-setup `fd85ab3`)
+- [x] `unison/common.prf`: ignore `assemblyline/factories/[^/]+/\.factory` next to the
+      `.orchestrator` rule (that one stays until phase 8).
+- [x] `unison/what-to-sync.md`: the `.factory/` row, and factory-alex's paragraph in "running
+      on both machines".
+- Sync both factory folders on both machines right before each deploy in phase 5.
 
 ### Phase 5: Migrate every factory ❌
 For each factory, in its repo, then on its host:
