@@ -1,13 +1,13 @@
 # Simplify the factory pattern: the spine
 
-## Status: IN PROGRESS (~90%): stages 1–5 and 7 done, 8 decided against; 6 at its checkpoint until 2026-12-11, then the ae-lp factories
+## Status: IN PROGRESS (~85%): stages 1–5 and 7 done, 8 decided against; 6 at its checkpoint until 2026-12-11; 9 decided, not started; then the ae-lp factories
 ## Priority: P2: clearing tech debt that makes every new station harder to write than it needs to be
 ## Bet: assembly-line-public
 
 The factory pattern grew from an era when a station (then a "process") had several shared
 steps, configs lived apart from code, and the orchestrator dispatched every step. Lines have
-now run in production long enough to show which parts earn their keep. This spine lists eight
-separate cleanups (six done, one at its checkpoint, one decided against), the order to do them
+now run in production long enough to show which parts earn their keep. This spine lists nine
+separate cleanups (six done, one at its checkpoint, one decided against, one not started), the order to do them
 in, and the rules that keep everything working between them. Each cleanup has its own WIP; this file only sequences and links them.
 
 ---
@@ -44,6 +44,7 @@ in, and the rules that keep everything working between them. Each cleanup has it
 | 6 | The lib owns line-head intake | [6-lib-owns-intake.md](6-lib-owns-intake.md) | After 4 for the same reason (28 files). Independent of 5. |
 | 7 | The orchestrator owns station and line definitions; push and pull go ✅ (0.51.2) | [decision D7](../../decisions/0007-the-orchestrator-owns-definitions.md) | Needs 4: one handler per station, so a definition is only the orchestrator's row. Decided 2026-12-04: the orchestrator, not code, has the final say. |
 | 8 | The factory session schedules its own runs ✖ decided against | [decision D8](../../decisions/0008-the-orchestrator-keeps-scheduling.md) | Needs 4 and 7. Not agreed (Alex, 2026-12-02): runs must stay triggerable from the orchestrator by API and webhook. Decided 2026-12-04: the orchestrator keeps scheduling and stays the system of record; stations stop blocking each other through `isolate: true` (0.49.0) instead. |
+| 9 | The runtime gets a folder, `.factory/` | [9-runtime-folder.md](9-runtime-folder.md) | Needs 7 (`factory.json`). Decided 2026-12-05: everything the session writes (definitions, bins, work records, local run output) in one gitignored, unsynced folder; `temp/` is scratch again. |
 
 ```
 1 dead code ─┐
@@ -51,7 +52,7 @@ in, and the rules that keep everything working between them. Each cleanup has it
              ▼
 3 conveyor ──► 4 steps ──┬─► 5 eachWorkpiece ─┐
                          ├─► 6 seed()         ├─► (stop here and still be consistent)
-                         └─► 7 orchestrator owns definitions   (8 scheduling: decided against, D8)
+                         └─► 7 orchestrator owns definitions ──► 9 .factory/   (8 scheduling: decided against, D8)
 ```
 
 5, 6 and 7 can go in any order after 4. The order above does the ones that shorten station
@@ -67,6 +68,7 @@ code first.
 | 5 | `execute(config, ctx)` calls `ctx.eachWorkpiece(wp => ({ sub_bin }))`; attaching is `ctx.attachReport(…)`. |
 | 6 | Line-heads call `ctx.seed()`. |
 | 7 | Definitions live only in the orchestrator; the session reads them at start and writes a generated, uncommitted `.orchestrator/factory.json`. |
+| 9 | The runtime's files live in `.factory/` (`factory.json`, `stations/`, `work_records/`, `runs/`); the lib never writes to `temp/`. |
 
 ## Everything each stage must reach
 
@@ -99,12 +101,14 @@ code first.
 ## What is left (2026-12-05)
 
 - **Stage 6:** its week-long checkpoint ends 2026-12-11; then D6 and its WIP closes.
-- **The Ather laptop factories:** [ae-lp-factories.md](ae-lp-factories.md), after stage 6.
+- **Stage 9:** [9-runtime-folder.md](9-runtime-folder.md), decided 2026-12-05; starts once stage 6
+  closes (rule 1).
+- **The Ather laptop factories:** [ae-lp-factories.md](ae-lp-factories.md), after stages 6 and 9.
 - **The docs catch up** with every stage (rule 4): [docs-audit.md](docs-audit.md), audited
   2026-12-05.
 - Then this spine is done: delete it.
 
-No new change to the core architecture is planned (Alex, 2026-12-05). The ideas below stay
+Apart from stage 9, no new change to the core architecture is planned (Alex, 2026-12-05). The ideas below stay
 parked until a failure shows they're needed.
 
 ## Parked (seen, not in this round)
