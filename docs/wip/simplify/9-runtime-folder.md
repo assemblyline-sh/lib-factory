@@ -1,6 +1,6 @@
 # Simplify 9: The runtime gets a folder, `.factory/`
 
-## Status: NOT STARTED (decided 2026-12-05)
+## Status: IN PROGRESS (~15%): phase 2 code done, waiting on the al-control 0.9.0 publish
 ## Priority: P3: `temp/` mixes the runtime's state with scratch files, and nothing says which is which
 ## Bet: assembly-line-public
 
@@ -93,16 +93,20 @@ into the lib (spine, parked: `factory start`).
 ### Phase 1: Decide ✅
 - [x] Decisions 1–6 (2026-12-05).
 
-### Phase 2: Expand: the readers ❌
-- [ ] **al-control:** `src/probe.js` (`stations_root` in three places, the `BAD_PATH` guard),
-      `src/utils/factory-data.js`, `src/utils/line-state.js`, `src/cli/lines/*`,
-      `src/cli/workpieces/*`: `.factory/stations` if it exists, else `temp/stations`. Messages
-      name whichever was used. Tests in `tests/probe.test.js`. Release, publish.
-- [ ] **control-room:** `src-tauri/resources/probe.js` (a copy of al-control's), and the Rust
-      that builds paths (`monitor.rs`, `monitor_commands.rs`, `failures.rs`, `requeue.rs`,
-      `housekeeping.rs`, `host_commands.rs`, `terminal.rs`, `source/mod.rs`), and the views
-      that show a path (`ViewBin`, `ViewWorkpiece`, `ViewFailures`, `ViewTerminal`,
-      `LogJsonlTable`, `lib/resource-id.js`, `lib/tauri-api.js`). Release.
+### Phase 2: Expand: the readers 🔄
+- [x] **al-control 0.9.0** (`a72fe7c`, `b7eee92`): the probe's `stationsRoot()` and
+      `factoryJsonPath()` prefer `.factory/`, else `temp/stations/` and
+      `.orchestrator/factory.json`; `state` and `factories` return `stations_root`, and the client
+      builds workpiece folders from it. Tests cover both layouts. Checked over SSH against
+      factory-tech (old layout): lines and workpieces as before.
+- [x] **control-room** (`36e0a04`): Rust `stations_root()` (the probe's rule) for local
+      folders; remote terminal and workpiece folder from the probe's `stations_root`. Workpiece
+      files are named `.factory/stations/…` (`STATIONS_DIR` in `resource-id.js`);
+      `strip_stations_prefix()` also takes `temp/stations/…`, so a saved tab still opens. Pins
+      al-control 0.9.0 and bundles its probe. Known: "Copy path" on a local factory not yet
+      restarted shows the `.factory/` path (until it restarts).
+- [ ] **Alex:** publish al-control 0.9.0 (`npm publish` in `cli/al-control`), then in
+      control-room `npm install` (lock), `npm run check:probe`, release 0.6.0 and push both.
 
 ### Phase 3: The lib ❌
 - [ ] `src/factoryPaths.js`: one root, `.factory/`; `bin()`, `workRecordDir()` under it.
