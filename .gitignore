@@ -5,7 +5,7 @@ node_modules/
 .env
 .env.local
 
-# Temp files
+# Scratch
 temp/
 
 # OS
@@ -14,3 +14,6 @@ temp/
 # IDE
 .idea/
 .vscode/
+
+# Runtime folder (the factory session's, when tests or the factory command run here)
+.factory/

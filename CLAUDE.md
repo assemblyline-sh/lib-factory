@@ -66,10 +66,10 @@ src/
 ├── discover-stations.js      # discoverStations — by code, from src/stations/
 ├── local-run.js              # runStationLocally — a `local: true` handler; attachments stay on disk
 ├── renderLocal.js            # Co-located EJS template rendering
-├── factoryPaths.js           # bin(), workRecordDir(), workRecordFile()
+├── factoryPaths.js           # .factory/: bin(), workRecordDir(), workRecordFile(); moves an older temp/ in
 ├── files.js                  # moveWorkpiece(), listWorkpieces(), isWorkpieceDir()
 ├── conveyor.js               # conveyOnce, startConveyor — conveyor.from into input/
-├── definitions.js            # loadDefinitions — this location's lines and stations from the orchestrator, at start; writes .orchestrator/factory.json
+├── definitions.js            # loadDefinitions — this location's lines and stations from the orchestrator, at start; writes .factory/factory.json
 ├── bin-watcher.js            # startBinWatcher — starts the conveyor, triggers auto_drain_enabled stations
 ├── intake-watcher.js         # startIntakeWatcher — triggers auto_drain_enabled line-heads
 └── utils/

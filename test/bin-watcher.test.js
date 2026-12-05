@@ -14,6 +14,8 @@ mock.module('../src/factoryPaths.js', {
       fs.mkdirSync(dir, { recursive: true });
       return dir;
     },
+    stationsDir: () => path.join(tmp_dir, 'stations'),
+    FACTORY_DIR: '.factory',
   },
 });
 

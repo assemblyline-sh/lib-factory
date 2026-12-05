@@ -20,7 +20,7 @@ after(() => {
 });
 
 beforeEach(() => {
-  fs.rmSync(path.join(tmp_root, 'temp'), { recursive: true, force: true });
+  fs.rmSync(path.join(tmp_root, '.factory'), { recursive: true, force: true });
 });
 
 const station_dir = () => path.dirname(bin('TST', 'output'));
@@ -223,7 +223,7 @@ describe('the station handler', () => {
     });
     const handler = createStationHandler(station, { local: true });
     await assert.rejects(handler({ station: { code: 'TST', config: {} }, work_record: { id: 'local-wr-seed' }, org_id: 'local' }), /boom/);
-    const attached = JSON.parse(fs.readFileSync(path.join(tmp_root, 'temp', 'work_records', 'local-wr-seed', 'workpieces.json'), 'utf8'));
+    const attached = JSON.parse(fs.readFileSync(path.join(tmp_root, '.factory', 'work_records', 'local-wr-seed', 'workpieces.json'), 'utf8'));
     assert.deepEqual(attached, { 'em-1': 'done' });
   });
 });

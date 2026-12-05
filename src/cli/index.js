@@ -22,7 +22,7 @@ Commands:
   factory stations list                    List the stations in src/stations
   factory stations run <CODE>              Run one station locally: first move its conveyor.from
                                            bins into its input/, then run it with its config
-                                           from the Orchestrator. Output: temp/<CODE>.json
+                                           from the Orchestrator. Output: .factory/runs/<CODE>.json
       -e, --empty                          run with an empty config
       --set <key=value>                    change one config key for this run; repeatable.
                                            The value is read as JSON (true, 2, "x"), else text
@@ -32,7 +32,7 @@ Options:
   -v, --version    Show the lib-factory version
 
 A local run is real: anything the station calls or writes happens. Attachments and reports
-are written to temp/work_records/ and never sent to the Orchestrator.`;
+are written to .factory/work_records/ and never sent to the Orchestrator.`;
 
 /** @returns {string} */
 function version() {

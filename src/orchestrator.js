@@ -3,26 +3,27 @@
  *
  * Internal: a station reaches these through its context (`ctx.attachReport(…)`, built in
  * define-station.js), bound to its run. `local` (a `factory stations run`) writes to
- * temp/work_records/ only and never calls the orchestrator.
+ * .factory/work_records/ only and never calls the orchestrator.
  *
  * Functions for interacting with the orchestrator:
  * - Attaching supporting documents to work records
  * - Attaching final reports
- * - Managing temp files for dev mode
+ * - Keeping a local copy of every attachment
  */
 
 import fs from 'fs';
 import path from 'path';
 import { getSessionId } from './factory.js';
 import { orchestratorUrl } from './utils/orchestrator-url.js';
+import { FACTORY_DIR } from './factoryPaths.js';
 
-/** Resolve the temp directory for a work record. */
+/** Resolve the local directory for a work record, relative to the factory root. */
 function workRecordDir(work_record_id) {
-  return path.join('temp', 'work_records', work_record_id);
+  return path.join(FACTORY_DIR, 'work_records', work_record_id);
 }
 
 /**
- * Write content to local temp folder.
+ * Write content to the work record's local folder.
  * Written in all environments (needed by CLI-based LLM stations). The factory removes old
  * work record folders; the lib doesn't.
  */
@@ -43,10 +44,10 @@ function writeToLocalTemp(work_record_id, filename, content) {
  * @param {string} work_record_id
  * @param {string} title
  * @param {string} content
- * @param {boolean} [local] - A local run: write to temp only
+ * @param {boolean} [local] - A local run: write the local copy only
  */
 export async function attachDocument(work_record_id, title, content, local = false) {
-  // Write to local temp (just use title as filename)
+  // Write the local copy (the title is the filename)
   const safe_title =title.replace(/[^a-zA-Z0-9-_]/g, '_');
   writeToLocalTemp(work_record_id, `${safe_title}.md`, content);
 
@@ -87,10 +88,10 @@ export async function attachDocument(work_record_id, title, content, local = fal
  * @param {string} work_record_id
  * @param {string} title - Display title
  * @param {string} filepath - Path to the file on disk
- * @param {boolean} [local] - A local run: write to temp only
+ * @param {boolean} [local] - A local run: write the local copy only
  */
 export async function attachFile(work_record_id, title, filepath, local = false) {
-  // Copy to local temp (always, for dev inspection)
+  // Copy locally (always, for inspection)
   try {
     const dir = workRecordDir(work_record_id);
     fs.mkdirSync(dir, { recursive: true });
@@ -98,7 +99,7 @@ export async function attachFile(work_record_id, title, filepath, local = false)
     fs.copyFileSync(filepath, dest);
     console.log(`[Factory] Copied ${filepath} → ${dest}`);
   } catch (err) {
-    console.error('[Factory] Failed to copy file to temp:', err.message);
+    console.error('[Factory] Failed to copy file locally:', err.message);
   }
 
   if (local) return true;
@@ -200,7 +201,7 @@ export async function orchestratorPost(urlPath, body) {
 // ---------------------------------------------------------------------------
 
 export async function attachReport(work_record_id, content, local = false) {
-  // Write to local temp
+  // Write the local copy
   writeToLocalTemp(work_record_id, 'report.md', content);
 
   if (local) return true;
@@ -250,11 +251,11 @@ export async function attachReport(work_record_id, content, local = false) {
  *
  * @param {string} work_record_id
  * @param {Record<string, 'done' | 'failed'>} workpieces
- * @param {boolean} [local] - A local run: write to temp only
+ * @param {boolean} [local] - A local run: write the local copy only
  * @returns {Promise<boolean>} true on success, false on any error (logged)
  */
 export async function attachWorkpieces(work_record_id, workpieces, local = false) {
-  // Write to local temp for inspection during dev / `factory stations run`.
+  // Write the local copy for inspection during dev / `factory stations run`.
   writeToLocalTemp(work_record_id, 'workpieces.json', JSON.stringify(workpieces, null, 2));
 
   if (local) return true;

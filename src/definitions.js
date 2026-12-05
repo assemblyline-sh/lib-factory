@@ -7,14 +7,15 @@
  * `watch_path`, a line's location, a new or archived station) takes effect at the next start;
  * the orchestrator warns so when it is saved.
  *
- * The session also writes what it read to `.orchestrator/factory.json`, a generated file (like
- * `.next`), never committed: al-control and control-room read it to show this location's lines.
+ * The session also writes what it read to `.factory/factory.json`, a generated file in the
+ * runtime folder, never committed: al-control and control-room read it to show this location's lines.
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { orchestratorGet } from './orchestrator.js';
 import { orchestratorUrl } from './utils/orchestrator-url.js';
+import { FACTORY_DIR } from './factoryPaths.js';
 
 /**
  * @typedef {object} LineDefinition
@@ -88,14 +89,14 @@ export async function fetchDefinitions(location) {
 }
 
 /**
- * Write the definitions to `.orchestrator/factory.json` under the factory root.
+ * Write the definitions to `.factory/factory.json` under the factory root.
  *
  * @param {string} root
  * @param {Definitions} definitions
  * @returns {string} The file's path
  */
 export function writeFactoryFile(root, definitions) {
-  const file = path.join(root, '.orchestrator', 'factory.json');
+  const file = path.join(root, FACTORY_DIR, 'factory.json');
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(definitions, null, 2) + '\n');
   return file;
@@ -106,7 +107,7 @@ let loading = null;
 
 /**
  * The session's definitions: fetched from the orchestrator on the first call, retrying until it
- * answers, and the same for every later call in this process. Writes `.orchestrator/factory.json`.
+ * answers, and the same for every later call in this process. Writes `.factory/factory.json`.
  *
  * @param {{ root?: string, sleep?: (ms: number) => Promise<void> }} [opts]
  * @returns {Promise<Definitions>}

@@ -1,10 +1,8 @@
 // @ts-check
 import fs from 'node:fs';
 import path from 'node:path';
-import { bin } from '../factoryPaths.js';
+import { bin, stationsDir } from '../factoryPaths.js';
 import { logEvent } from './workpiece-log.js';
-
-const STATIONS_DIR = path.join(process.cwd(), 'temp', 'stations');
 
 /**
  * Thrown by a station when the station itself is broken (expired credentials, a service
@@ -118,6 +116,7 @@ export async function processWorkpiece({ station, workpiece_id, work_record_id, 
  * @returns {string[]} `station/workpiece_id` paths that were cleaned up.
  */
 export function cleanupOrphanedDoing() {
+  const STATIONS_DIR = stationsDir();
   if (!fs.existsSync(STATIONS_DIR)) return [];
 
   const cleaned = [];

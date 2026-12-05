@@ -57,13 +57,13 @@ afterEach(() => {
 });
 
 describe('loadDefinitions', () => {
-  it("reads this location's lines and their stations, following pages, and writes .orchestrator/factory.json", async () => {
+  it("reads this location's lines and their stations, following pages, and writes .factory/factory.json", async () => {
     const defs = await loadDefinitions({ root });
     assert.deepEqual(defs.lines.map((l) => l.code), ['EM']);
     assert.deepEqual(defs.stations.map((s) => s.short_code), ['EM0', 'EM1']);
     assert.deepEqual(defs.org, { id: 'org1', name: 'acme' });
 
-    const file = JSON.parse(fs.readFileSync(path.join(root, '.orchestrator', 'factory.json'), 'utf8'));
+    const file = JSON.parse(fs.readFileSync(path.join(root, '.factory', 'factory.json'), 'utf8'));
     assert.equal(file.location, 'box-1');
     assert.equal(file.orchestrator_url, process.env.ORCHESTRATOR_URL);
     assert.deepEqual(file.stations.map((/** @type {any} */ s) => s.short_code), ['EM0', 'EM1']);

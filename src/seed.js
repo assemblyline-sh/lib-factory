@@ -3,7 +3,7 @@
 /**
  * @fileoverview
  * `ctx.seed(options, fn)`: how a line head creates a workpiece. The lib keeps the station's
- * intake registry (`temp/stations/<CODE>/intake-registry.jsonl`), so the station only says what
+ * intake registry (`.factory/stations/<CODE>/intake-registry.jsonl`), so the station only says what
  * the item is and what goes in its folder:
  *
  *   1. Limit: once `config.max_seed_per_run` workpieces are seeded, returns `{ status: 'limit' }`.

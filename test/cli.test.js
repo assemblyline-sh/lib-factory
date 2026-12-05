@@ -85,6 +85,17 @@ describe('factory --version / --help', () => {
     assert.match(stderr, /Unknown option '--bogus'/);
   });
 
+  it('moves the bins and work records of an older lib into .factory/ first', async () => {
+    const old = path.join(root, 'temp', 'stations', 'A1', 'output', 'wp-old');
+    fs.mkdirSync(old, { recursive: true });
+    fs.writeFileSync(path.join(old, 'pointer.json'), '{}');
+    const { code, stdout } = await factory(['stations', 'list']);
+    assert.equal(code, 0);
+    assert.match(stdout, /Moved temp\/stations to \.factory\/stations/);
+    assert.ok(fs.existsSync(path.join(root, '.factory', 'stations', 'A1', 'output', 'wp-old', 'pointer.json')));
+    assert.ok(!fs.existsSync(path.join(root, 'temp', 'stations')));
+  });
+
   it('refuses outside a factory repo', async () => {
     const { code, stderr } = await factory(['stations', 'list'], path.join(root, 'src'));
     assert.equal(code, 1);
@@ -106,7 +117,7 @@ describe('factory stations list', () => {
 describe('factory stations run', () => {
   /** @param {string} id */
   const seedUpstream = (id) => {
-    const dir = path.join(root, 'temp', 'stations', 'A1', 'output', id);
+    const dir = path.join(root, '.factory', 'stations', 'A1', 'output', id);
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'pointer.json'), '{}');
   };
@@ -118,18 +129,18 @@ describe('factory stations run', () => {
     assert.equal(code, 0, stderr);
     assert.match(stdout, /Config: orchestrator\n   --set batch_size=2/);
     assert.match(stdout, /Conveyed: 2 into C1\/input/);
-    assert.deepEqual(readJson('temp/C1.json'), { count: 2, label: 'items', batch_size: 2, suffix: '!' });
-    assert.ok(fs.existsSync(path.join(root, 'temp', 'stations', 'C1', 'input', 'wp1', 'log.jsonl')), 'the move is logged');
-    assert.equal(fs.readdirSync(path.join(root, 'temp', 'stations', 'A1', 'output')).length, 0);
+    assert.deepEqual(readJson('.factory/runs/C1.json'), { count: 2, label: 'items', batch_size: 2, suffix: '!' });
+    assert.ok(fs.existsSync(path.join(root, '.factory', 'stations', 'C1', 'input', 'wp1', 'log.jsonl')), 'the move is logged');
+    assert.equal(fs.readdirSync(path.join(root, '.factory', 'stations', 'A1', 'output')).length, 0);
   });
 
   it('keeps the report local', async () => {
     const { code } = await factory(['stations', 'run', 'C1']);
     assert.equal(code, 0);
-    const wr = fs.readdirSync(path.join(root, 'temp', 'work_records'));
+    const wr = fs.readdirSync(path.join(root, '.factory', 'work_records'));
     assert.equal(wr.length, 1);
     assert.match(wr[0], /^local-wr-/);
-    assert.equal(fs.readFileSync(path.join(root, 'temp', 'work_records', wr[0], 'report.md'), 'utf8'), '0 items in input');
+    assert.equal(fs.readFileSync(path.join(root, '.factory', 'work_records', wr[0], 'report.md'), 'utf8'), '0 items in input');
   });
 
   it('fails the config check with --empty when the schema needs a key', async () => {
@@ -142,13 +153,13 @@ describe('factory stations run', () => {
     assert.match((await factory(['stations', 'run', 'ZZ9'])).stderr, /Unknown station: ZZ9/);
     assert.match((await factory(['stations', 'run'])).stderr, /Missing station code/);
   });
-  it('writes attachments under temp/work_records and never reaches the orchestrator', async () => {
+  it('writes attachments under .factory/work_records and never reaches the orchestrator', async () => {
     const { code, stderr } = await factory(['stations', 'run', 'A1']);
     assert.equal(code, 0, stderr);
-    const { work_record_id, greeting } = readJson('temp/A1.json');
+    const { work_record_id, greeting } = readJson('.factory/runs/A1.json');
     assert.equal(greeting, 'Hello, station');
     assert.match(work_record_id, /^local-wr-/);
-    const wr = path.join(root, 'temp', 'work_records', work_record_id);
+    const wr = path.join(root, '.factory', 'work_records', work_record_id);
     assert.deepEqual(fs.readdirSync(wr).sort(), ['Greeting.md', 'report.md']);
   });
 
@@ -156,11 +167,11 @@ describe('factory stations run', () => {
     const { code, stdout } = await factory(['stations', 'run', 'A1', '--empty']);
     assert.equal(code, 0);
     assert.match(stdout, /Config: empty/);
-    assert.equal(readJson('temp/A1.json').greeting, 'Hello, undefined');
+    assert.equal(readJson('.factory/runs/A1.json').greeting, 'Hello, undefined');
 
     const set = await factory(['stations', 'run', 'A1', '--empty', '--set', 'name=7', '--set', 'name=acme']);
     assert.equal(set.code, 0, set.stderr);
-    assert.equal(readJson('temp/A1.json').greeting, 'Hello, acme');
+    assert.equal(readJson('.factory/runs/A1.json').greeting, 'Hello, acme');
   });
 
   it('exits 1 for a --set without =', async () => {
@@ -179,7 +190,7 @@ describe('factory stations run', () => {
     const { code, stderr } = await factory(['stations', 'run', 'Z1', '--empty']);
     assert.equal(code, 1);
     assert.match(stderr, /boom/);
-    assert.equal(fs.existsSync(path.join(root, 'temp', 'Z1.json')), false);
+    assert.equal(fs.existsSync(path.join(root, '.factory', 'runs', 'Z1.json')), false);
   });
 
   it('exits 1 for a station the orchestrator does not define', async () => {

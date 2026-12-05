@@ -20,7 +20,7 @@ after(() => {
 
 beforeEach(() => {
   // Reset bins under tmp_root before each test
-  const stations_dir = path.join(tmp_root, 'temp', 'stations');
+  const stations_dir = path.join(tmp_root, '.factory', 'stations');
   if (fs.existsSync(stations_dir)) {
     fs.rmSync(stations_dir, { recursive: true, force: true });
   }

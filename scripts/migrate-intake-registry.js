@@ -7,8 +7,9 @@
  *   node ~/ec2code/assemblyline/lib/lib-factory/scripts/migrate-intake-registry.js <CODE> \
  *     --key <field | template> [--from <file>] [--id-from-key] [--dry-run]
  *
- * Rewrites `temp/stations/<CODE>/intake-registry.jsonl` (or `--from`, a file in the same
- * folder such as `mail-registry.jsonl`) to the lines `ctx.seed` keeps:
+ * Rewrites `.factory/stations/<CODE>/intake-registry.jsonl` (`temp/stations/` before lib-factory
+ * 0.52), or `--from`, a file in the same folder such as `mail-registry.jsonl`, to the lines
+ * `ctx.seed` keeps:
  * `{ workpiece_id, dedup_key, seeded_at }`, plus `reason` when no workpiece was made.
  *
  *   --key message_id               the old line's field becomes dedup_key
@@ -43,7 +44,9 @@ if (!code || code.startsWith('--') || !key) {
 }
 
 const id_from_key = args.includes('--id-from-key');
-const dir = path.join(process.cwd(), 'temp', 'stations', code);
+const stations = ['.factory', 'temp'].map((d) => path.join(process.cwd(), d, 'stations')).find((d) => fs.existsSync(d));
+if (!stations) throw new Error('No .factory/stations or temp/stations here: run it from a factory repo root');
+const dir = path.join(stations, code);
 const from = path.join(dir, flag('--from') ?? 'intake-registry.jsonl');
 const to = path.join(dir, 'intake-registry.jsonl');
 if (!fs.existsSync(from)) throw new Error(`No ${from}`);

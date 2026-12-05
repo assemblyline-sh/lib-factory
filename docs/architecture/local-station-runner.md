@@ -28,7 +28,7 @@ always the same copy.
 
 The runner builds the handler with `createStationHandler(definition, { local: true })`. The
 `local-` id only names the run's folder: `local` is what makes `ctx.attachReport` and the other
-attach calls write their file under `temp/work_records/<id>/`, then return without calling
+attach calls write their file under `.factory/work_records/<id>/`, then return without calling
 the Orchestrator.
 
 ## Config and conveyor
@@ -41,11 +41,11 @@ the Orchestrator.
   `configSchema`.
 - Before the handler runs, one conveyor pass moves the station's `conveyor.from` bins into
   its `input/`, as the factory session's conveyor would, without the settle wait.
-- The output is written to `temp/<CODE>.json`.
+- The output is written to `.factory/runs/<CODE>.json`.
 - `.env` is loaded from the factory root before the stations are imported.
 - The registry is the factory's `src/stations/`.
 
 ## Related Notes
 
 - [task-structure.md](/docs/architecture/task-structure.md)
-- [temp-file-storage.md](/docs/architecture/temp-file-storage.md)
+- [runtime-folder.md](/docs/architecture/runtime-folder.md)

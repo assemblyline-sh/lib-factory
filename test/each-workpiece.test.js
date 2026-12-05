@@ -19,7 +19,7 @@ after(() => {
 });
 
 beforeEach(() => {
-  fs.rmSync(path.join(tmp_root, 'temp'), { recursive: true, force: true });
+  fs.rmSync(path.join(tmp_root, '.factory'), { recursive: true, force: true });
 });
 
 /** @param {string[]} ids */

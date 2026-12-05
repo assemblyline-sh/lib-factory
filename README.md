@@ -23,10 +23,20 @@ Or pin a release tag from GitHub: `npm install github:assemblyline-sh/lib-factor
 | `ORCHESTRATOR_URL` | No | `https://orchestrator.assemblyline.sh` | Orchestrator server URL; set `http://localhost:3000` for a local Orchestrator |
 | `POLL_INTERVAL_MS` | No | `2000` | Polling frequency (ms) |
 
-Path conventions are relative to `process.cwd()` (the factory repo root):
+Everything the runtime writes is in `.factory/`, relative to `process.cwd()` (the factory repo
+root). It's generated: add `.factory/` to the factory's `.gitignore`, and don't sync it between
+machines; it belongs to the host that runs the factory.
 
-- Station bins: `temp/stations/{station}/{bin}/`
-- Per-work-record scratch: `temp/work_records/{work_record_id}/`
+- `.factory/factory.json`: the definitions the session read at start
+- `.factory/stations/{station}/`: the station's bins (`input/`, `doing/`, `output/`, `done/`,
+  `failed/`), its intake registry and cursor, and any file the station keeps there
+  (`bin(station, …)` gives the path)
+- `.factory/work_records/{work_record_id}/`: a local copy of everything a run attached
+- `.factory/runs/{CODE}.json`: the output of `factory stations run`
+
+`temp/` is the factory's own scratch; the lib doesn't write there. Since 0.52, when the lib is
+first imported it moves a `temp/stations` or `temp/work_records` left by an older version into
+`.factory/`, if `.factory/` doesn't have that folder yet.
 
 ## Exports
 
@@ -51,7 +61,7 @@ A station names the bins it takes work from in its `conveyor`, set in the Orches
 
 Start `startBinWatcher()` alongside `startFactory()`. When it starts, it reads the lines at
 this session's location (`FACTORY_LOCATION`) and their stations from the Orchestrator, retrying
-until it answers, writes them to `.orchestrator/factory.json`, and runs:
+until it answers, writes them to `.factory/factory.json`, and runs:
 
 - **the conveyor**, every 2 s: each finished workpiece in a `from` bin moves into the
   station's `input/`, with no work record and no batch size. A workpiece changed in the last
@@ -68,8 +78,7 @@ line-head's `watch_path`, a line's location, or a new or archived station takes 
 session restarts (the Orchestrator warns so when it is saved). Config, cron and `is_enabled`
 are the Orchestrator's and take effect at once.
 
-`.orchestrator/factory.json` is generated, like `.next`: add `.orchestrator/` to the factory's
-`.gitignore`. al-control and control-room read it to show the location's lines.
+al-control and control-room read `.factory/factory.json` to show the location's lines.
 
 ### The station context
 
@@ -135,7 +144,7 @@ for (const msg of await listEmails(config)) {
 }
 ```
 
-- **The registry**, `temp/stations/<CODE>/intake-registry.jsonl`, has one line per item taken
+- **The registry**, `.factory/stations/<CODE>/intake-registry.jsonl`, has one line per item taken
   in: `{ workpiece_id, dedup_key, seeded_at }`, plus `reason` and `workpiece_id: null` on a
   skip. A `dedup_key` already in it returns `seen` without calling `fn`. Only the lib writes
   it; another station may read it. Without `dedup_key`, nothing is recorded (one snapshot per
@@ -155,7 +164,7 @@ for (const msg of await listEmails(config)) {
   seeded workpiece as `done` and logs `[CODE] N seeded, M skipped, K seen, F failed`.
 
 `ctx.cursor` keeps where the line head got to in its source (a timestamp, a page token), in
-`temp/stations/<CODE>/cursor.json`. `get()` returns it (null at first); `set(value)` is saved
+`.factory/stations/<CODE>/cursor.json`. `get()` returns it (null at first); `set(value)` is saved
 only when the run ends with no throw and no failed seed, so a window with a failure in it is
 read again. A line head with a cursor gives every seed a `dedup_key`, so items read again are
 `seen`.
@@ -267,8 +276,8 @@ session's conveyor would, then runs its handler. `--set key=value` can be repeat
 is read as JSON (`true`, `2`, `"x"`) and otherwise kept as text. The station really runs:
 anything it calls or writes happens. It gets a task shaped like the Orchestrator's, with
 `local-` ids, and a context whose `ctx.attachReport` and other attach calls write to
-`temp/work_records/local-wr-…/` and never call the Orchestrator. The output is saved to
-`temp/<CODE>.json`. `.env` is loaded from the factory root.
+`.factory/work_records/local-wr-…/` and never call the Orchestrator. The output is saved to
+`.factory/runs/<CODE>.json`. `.env` is loaded from the factory root.
 
 ## License
 

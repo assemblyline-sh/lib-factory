@@ -33,7 +33,7 @@ export default defineStation({
 
 ## Behavior
 
-1. Writes a local copy to `temp/work_records/{work_record_id}/{sanitized_title}.md`.
+1. Writes a local copy to `.factory/work_records/{work_record_id}/{sanitized_title}.md`.
 2. For a local run (`factory stations run`, which builds the handler with `{ local: true }`), stops there and returns `true`.
 3. Otherwise POSTs `{ work_record_id, title, content }` to `/api/factory/attach-document`. The Orchestrator stores a new document each time. All three fields are required; a missing one is rejected.
 4. Returns `true` if the Orchestrator accepted it, `false` otherwise. A failed request is logged, never thrown.
@@ -42,12 +42,12 @@ export default defineStation({
 
 The local file name is the title alone. Every character other than a letter, a digit, `-` or `_` becomes `_`.
 
-Example: `'Totals check: INV-1001'` → `temp/work_records/wr_123/Totals_check__INV-1001.md`
+Example: `'Totals check: INV-1001'` → `.factory/work_records/wr_123/Totals_check__INV-1001.md`
 
 Two documents with the same title in one work record overwrite each other locally; the Orchestrator keeps both.
 
 ## Related Notes
 
 - [attach-report.md](/docs/architecture/attach-report.md)
-- [temp-file-storage.md](/docs/architecture/temp-file-storage.md)
+- [runtime-folder.md](/docs/architecture/runtime-folder.md)
 - [task-structure.md](/docs/architecture/task-structure.md)

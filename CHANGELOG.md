@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.52.0] - 2026-12-05
+
+The runtime gets a folder, `.factory/` (simplify stage 9). Read by al-control 0.9.0 and
+control-room 0.6.0 and later. Bump a factory together with its own code's paths: a station
+that builds `temp/stations/…` by hand no longer finds its files.
+
+### Changed (breaking)
+- Everything the runtime writes is in `.factory/`: the definitions (`.factory/factory.json`,
+  was `.orchestrator/factory.json`), the station folders (`.factory/stations/`, was
+  `temp/stations/`), the work record copies (`.factory/work_records/`, was
+  `temp/work_records/`) and the output of `factory stations run` (`.factory/runs/<CODE>.json`,
+  was `temp/<CODE>.json`). The lib no longer writes to `temp/`. Add `.factory/` to the
+  factory's `.gitignore`; `.orchestrator/` can go.
+
+### Added
+- When the lib is first imported, it moves `temp/stations` and `temp/work_records` into
+  `.factory/` if `.factory/` doesn't have them yet, and logs each move. A factory's first start
+  on 0.52 finds its bins and registries where it left them.
+
 ## [0.51.2] - 2026-12-04
 
 ### Fixed
