@@ -236,13 +236,15 @@ Each: H1 → one sentence → install → one real example → links to the site
 `security/multi-tenancy.md` Items and a dead link; `security/README.md` NextAuth → BetterAuth;
 `operations/README.md` dead link; the `.claude/agents/parser-*` agents inherited from FinOpsBricks.
 
-### Phase 6: skills ❌
-- [ ] `SKILL.md:181-182`, `cutover.md:76`: items already captured show as `seen`, not skipped.
-- [ ] `name-map.md:12`: `v0.51.2`. `:31`: add the removed APIs to `scan-worker.sh` and
+### Phase 6: skills ✅ (skills `feb678f`)
+- [x] `SKILL.md:181-182`, `cutover.md:76`: items already captured show as `seen`, not skipped.
+- [x] `name-map.md:12`: `v0.51.2`. `:31`: add the removed APIs to `scan-worker.sh` and
       `apply-renames.sh`'s greps, or reword. `:102`: `<old key field>` placeholder in the jq.
-- [ ] `troubleshooting.md:16`: the other cause of a re-seed (registry copied but not rewritten).
-- [ ] `scan-worker.sh:90`: also list `*-registry.jsonl` and `watermark.json`.
-- [ ] `CHANGELOG.md:32-34`: the stale `v0.2.0` / `steps list` bullet.
+- [x] `troubleshooting.md:16`: the other cause of a re-seed (registry copied but not rewritten).
+- [x] `scan-worker.sh:90`: also list `*-registry.jsonl` and `watermark.json`.
+- [x] `CHANGELOG.md:32-34`: the stale `v0.2.0` / `steps list` bullet.
+- Also fixed: two dead links to the renamed name-map heading; `apply-renames.sh` doesn't flag
+  `defineStep` (it runs before `migrate-to-stations.js`).
 
 ### Phase 7: CLI help, UI text, CLAUDE.md files ❌
 - [ ] factory-template `CLAUDE.md`: `ctx.cursor`, `isolate`, `--empty`, a local run conveys first.
