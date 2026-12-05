@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Removed
+## [0.53.0] - 2026-12-05
+
+### Removed (breaking)
 - `enabled` on `defineStation`. Discovery skipped such a station, but the Orchestrator kept
   queuing its runs, which then failed as `Unknown station`. A station is turned off in the
   Orchestrator (`is_enabled`, D7). `defineStation` now throws when given `enabled`, naming
