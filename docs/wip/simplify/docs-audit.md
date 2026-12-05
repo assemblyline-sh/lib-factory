@@ -82,7 +82,7 @@ README changes; `--help` text changes ride the next release.
       `enabled`, naming `is_enabled`. The site's row goes in phase 2 once it's released.
 - [x] **Architecture notes for the lib's newer parts:** written, as internal notes (Alex,
       2026-12-05, the table above). Phase 4.
-- [ ] **The site's reference section.** The site has the method and guides but no reference:
+- [x] **The site's reference section** (Alex, 2026-12-05: as recommended). The site has the method and guides but no reference:
       no page lists `defineStation`'s fields, every `ctx` and `wp` member, the lib's env vars,
       or the `factory`, al-orc and al-control commands. Today those live only in READMEs.
       Recommended: a `reference/` section (`station-definition`, `station-context`,
@@ -110,11 +110,12 @@ the paths themselves; whichever reaches a file first does both, and ticks it in 
 ### Phase 2: The public docs (assemblyline.sh) ❌
 
 **New: the reference, from the READMEs** (after the decision above):
-- [ ] lib-factory README → `reference/`: Exports (the factory session entry point, the
+- [x] lib-factory README → `reference/` (assemblyline.sh `8998b00`: 11 pages, adding
+      `entry-point`, `factory-folder`, `station-helpers`): Exports (the factory session entry point, the
       conveyor and triggers, the station context, working through workpieces, creating
       workpieces, template rendering, paths, workpiece helpers), Env Vars, Isolated stations,
       Run a station locally. Merge with what the guides already say; no page repeats another.
-- [ ] al-orc and al-control READMEs → `reference/al-orc`, `reference/al-control`, each matching
+- [x] al-orc and al-control READMEs → `reference/al-orc`, `reference/al-control`, each matching
       `--help` (al-orc's README has no full command list today).
 - [ ] factory-template's README walkthrough: check it against `quickstart` and
       `guides/factory-repo`; what the site lacks moves there.
@@ -151,7 +152,7 @@ Each: H1 → one sentence → install → one real example → links to the site
 ### Phase 4: Internal notes ❌
 
 **lib-factory `docs/architecture/`:**
-- [ ] New notes, one mechanism each: `conveyor-and-watchers.md` (2 s and 10 s loops, the settle
+- [x] New notes, one mechanism each (`81c74df`, with `package-overview.md`): `conveyor-and-watchers.md` (2 s and 10 s loops, the settle
       guard, one workpiece at a time, `conveyed`/`convey_failed`, the in-flight check, closed
       stations skipped, the watcher asks the Orchestrator for a run), `definitions.md` (read
       at start with retries, `.factory/factory.json`, no live reload), `workpiece-loop.md`
@@ -165,7 +166,7 @@ Each: H1 → one sentence → install → one real example → links to the site
       `cursor.json` under `.factory/stations/<CODE>/` (stage 9 may already have replaced
       this note with `runtime-folder.md`).
 - [ ] `polling-loop.md:25-27`: "unless the station sets `isolate: true`".
-- [ ] `package-overview.md:9-14`: every mechanism, linking its note.
+- [x] `package-overview.md:9-14`: every mechanism, linking its note.
 - [ ] `start-factory.md`: definitions are loaded by `startBinWatcher`.
 - [ ] `local-station-runner.md`: in-process even with `isolate: true`.
 - [ ] Links: root-relative, a `## Related Notes` section on each note.
@@ -247,6 +248,8 @@ Each: H1 → one sentence → install → one real example → links to the site
   `defineStep` (it runs before `migrate-to-stations.js`).
 
 ### Phase 7: CLI help, UI text, CLAUDE.md files ❌
+- [ ] al-orc `--help` and README examples name an internal host (`alex-linux-pc`) and an org
+      (`chisel`): use fictional ones (`my-laptop`, `acme`).
 - [ ] factory-template `CLAUDE.md`: `ctx.cursor`, `isolate`, `--empty`, a local run conveys first.
 - [ ] al-orc `--help` (`src/cli/index.js:57`): `stations` creates, edits, runs and queries.
       Comment `:9`: "running a station locally".
@@ -256,6 +259,19 @@ Each: H1 → one sentence → install → one real example → links to the site
       session to link work records" (UI text: a one-line change, not a layout change).
 - [ ] Workspace `CLAUDE.md:39,47-48`: a factory repo holds handlers, not definitions; the
       Orchestrator holds every definition and schedules every run.
+
+### Found on the way (code, not docs: issue files, no fix now)
+- `is_enabled` and archiving apply at once only for runs; the conveyor and watcher lists are
+  fixed at session start (`src/utils/watched-stations.js:41-43`).
+- `StopError` doesn't stop seeds already queued (`src/seed.js:277-278`).
+- Seed crash recovery works only while the workpiece is still in `output/`; after the conveyor
+  moves it, the next run can seed the same key again with the same number (`src/seed.js:216-223`).
+- A local `factory stations run` writes a line head's real registry, cursor and `output/`
+  (`src/define-station.js:64`).
+- `attachWorkpieces` is sent more than once when a run uses both `eachWorkpiece` and `seed`,
+  each overwriting the local `workpieces.json` (`src/orchestrator.js:259`).
+- `.factory/factory.json` is written by the watchers, not `startFactory`: a factory that only
+  calls `startFactory` never writes it.
 
 ### Phase 8: Ship and check ❌
 - [ ] Commit per repo; `ship` the orchestrator and assemblyline.sh and check the pages live.
