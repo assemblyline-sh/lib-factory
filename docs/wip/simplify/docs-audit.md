@@ -1,6 +1,6 @@
 # Simplify: the docs describe what runs
 
-## Status: IN PROGRESS (~10%): audit done, placement rule set (2026-12-05); fixes not started
+## Status: IN PROGRESS (~95%): phases 1–7 done (2026-12-05); shipping; the `enabled` row waits for the lib release
 ## Priority: P2: the public site, API docs and READMEs still describe forms the spine removed; a reader following them hits errors
 ## Bet: assembly-line-public
 
@@ -117,12 +117,12 @@ the paths themselves; whichever reaches a file first does both, and ticks it in 
       Run a station locally. Merge with what the guides already say; no page repeats another.
 - [x] al-orc and al-control READMEs → `reference/al-orc`, `reference/al-control`, each matching
       `--help` (al-orc's README has no full command list today).
-- [ ] factory-template's README walkthrough: check it against `quickstart` and
+- [x] factory-template's README walkthrough: check it against `quickstart` and
       `guides/factory-repo`; what the site lacks moves there.
 - [x] `isolate` documented (`write-a-station`'s definition table, `run-a-factory-session:75`).
 - [x] `llms.txt` (`src/app/llms.txt/route.js`): the reference pages; `:13` al-orc doesn't push.
 
-- [ ] Still only in READMEs (kept there until the site has them): the al-orc library
+- [x] Still only in READMEs (assemblyline.sh `30240ca`; READMEs cut after): the al-orc library
       (`alOrc()`, its namespaces and return shapes) → a Library section in
       `reference/al-orc`; Control Room's user docs (install, first run, macOS quarantine and
       Windows SmartScreen) → a site page; how al-control, al-orc and `npx factory` divide the
@@ -289,8 +289,8 @@ Each: H1 → one sentence → install → one real example → links to the site
 
 ### Phase 8: Ship and check ❌
 - [ ] Commit per repo; `ship` the orchestrator and assemblyline.sh and check the pages live.
-- [ ] Re-run the old-form grep in every repo in scope; it comes back empty or only history.
-- [ ] No knowledge note cites a decision record, WIP or date; no README holds reference.
+- [x] Re-run the old-form grep in every repo in scope; it comes back empty or only history.
+- [x] No knowledge note cites a decision record, WIP or date; no README holds reference.
 - [ ] Delete this WIP; mark the docs stage done in the spine.
 
 ## Related Files
