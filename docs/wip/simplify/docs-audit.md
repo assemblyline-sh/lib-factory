@@ -1,6 +1,6 @@
 # Simplify: the docs describe what runs
 
-## Status: IN PROGRESS (~98%): shipped (2026-12-05); left: publish lib-factory 0.53.0 (tagged) then the site's `enabled` row; push al-factory's banner
+## Status: IN PROGRESS (~99%): shipped (2026-12-05); left only al-factory's banner commit `e3feedd` (its GitHub repo is archived)
 ## Priority: P2: the public site, API docs and READMEs still describe forms the spine removed; a reader following them hits errors
 ## Bet: assembly-line-public
 
@@ -133,7 +133,7 @@ the paths themselves; whichever reaches a file first does both, and ticks it in 
 - [x] `guides/test-a-station.mdx:60-61`: `seen_count`, not `skipped_count`.
 - [x] `guides/run-a-factory-session.mdx`: "what happens at start" reads definitions from the
       Orchestrator and writes `.factory/factory.json`; drop the "`enabled: false` → Skipped"
-      row (`:65`) once the lib release without `enabled` is out. **(The row: still open.)**
+      row (`:65`) once the lib release without `enabled` is out. (Done: lib-factory 0.53.0 published, every factory bumped, row removed, assemblyline.sh `2c17635`.)
 - [x] `guides/trigger-stations.mdx:9-16`: API and webhook rows (`POST /api/v1/stations/:id/run`).
 - [x] `guides/debug-a-run.mdx`: "changed the station, nothing changed → restart the session".
 - [x] `guides/process-workpieces.mdx:129,132`: `max_seed_per_run` must be in `configSchema`; a
