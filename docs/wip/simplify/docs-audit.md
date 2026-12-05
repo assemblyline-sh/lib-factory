@@ -150,7 +150,7 @@ Each: H1 → one sentence → install → one real example → links to the site
 - [ ] al-factory `README.md:5-7`: the deprecation banner points at `npx factory stations
       list|run <CODE>`.
 
-### Phase 4: Internal notes ❌
+### Phase 4: Internal notes ✅ (lib-factory `81c74df`, `9f0f70a`; al-control `abf01a1`; control-room `3cc08bc`)
 
 **lib-factory `docs/architecture/`:**
 - [x] New notes, one mechanism each (`81c74df`, with `package-overview.md`): `conveyor-and-watchers.md` (2 s and 10 s loops, the settle
@@ -161,31 +161,34 @@ Each: H1 → one sentence → install → one real example → links to the site
       end), `intake.md` (the dot-folder build, one seed at a time, the order of registry
       writes, the cursor saved only on a clean run), `isolated-runs.md` (a fork per run, a
       crash fails retryable, the session id in the child, local runs in-process).
-- [ ] `task-structure.md:23,28-30`: drop `ctx.attachWorkpieces`; list `eachWorkpiece`, `seed`,
+- [x] `task-structure.md:23,28-30`: drop `ctx.attachWorkpieces`; list `eachWorkpiece`, `seed`,
       `cursor`; cut the `{{ }}` line to "sent as stored".
-- [ ] `temp-file-storage.md:12`: `workpieces.json` ← `eachWorkpiece` / `seed`; the registry and
+- [x] `temp-file-storage.md:12`: `workpieces.json` ← `eachWorkpiece` / `seed`; the registry and
       `cursor.json` under `.factory/stations/<CODE>/` (stage 9 may already have replaced
       this note with `runtime-folder.md`).
-- [ ] `polling-loop.md:25-27`: "unless the station sets `isolate: true`".
+- [x] `polling-loop.md:25-27`: "unless the station sets `isolate: true`".
 - [x] `package-overview.md:9-14`: every mechanism, linking its note.
-- [ ] `start-factory.md`: definitions are loaded by `startBinWatcher`.
-- [ ] `local-station-runner.md`: in-process even with `isolate: true`.
-- [ ] Links: root-relative, a `## Related Notes` section on each note.
-- [ ] `src/orchestrator.js:245-246` JSDoc: "`ctx.seed` reports what it created".
-- [ ] `CLAUDE.md` package structure: add `utils/markdown.js`, `orchestrator-url.js`, `pooled.js`.
-- [ ] `docs/issues/lib-factory-migration-scripts-outlive-their-note.md`: the refusal now comes
+- [x] `start-factory.md`: definitions are loaded by `startBinWatcher`.
+- [x] `local-station-runner.md`: in-process even with `isolate: true`.
+- [x] Links: root-relative, a `## Related Notes` section on each note.
+- [x] `src/orchestrator.js:245-246` JSDoc: "`ctx.seed` reports what it created".
+- [x] `CLAUDE.md` package structure: add `utils/markdown.js`, `orchestrator-url.js`, `pooled.js`.
+- [x] `docs/issues/lib-factory-migration-scripts-outlive-their-note.md`: the refusal now comes
       from the Orchestrator API (`orchestrator-files.js` is gone); the README no longer
       mentions the scripts; add `check-intake.js` and `migrate-intake-registry.js`.
-- [ ] `docs/issues/method-waiting-work-sits-in-input.md`: "never bin-watched" →
+- [x] `docs/issues/method-waiting-work-sits-in-input.md`: "never bin-watched" →
       "`auto_drain_enabled` off".
 
 **al-control, control-room `docs/architecture/`:**
-- [ ] Strip history (decision records, WIPs, dates) from al-control's 6 notes and
+- [x] Strip history (decision records, WIPs, dates) from al-control's 6 notes and
       control-room's 3; a `## Why` keeps the timeless reason.
-- [ ] al-control `probe-does-io-client-does-logic.md`: lines and stations come from
+- [x] al-control `probe-does-io-client-does-logic.md`: lines and stations come from
       `.factory/factory.json`, written at session start; none until the session has started
       once. control-room `CLAUDE.md:15,58`: the same, and the watcher asks the Orchestrator for
       a run for `auto_drain_enabled` stations.
+- Also: control-room's notes were wrong against the code (no `local.rs`, the probe runs on every
+  host, the query cache exists) and were rewritten; five issue files in lib-factory
+  `docs/issues/` for the code behaviour found on the way (below).
 
 ### Phase 5: orchestrator.assemblyline.sh ❌
 
