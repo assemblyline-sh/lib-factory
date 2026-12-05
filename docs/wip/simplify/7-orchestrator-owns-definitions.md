@@ -1,6 +1,6 @@
 # Simplify 7: The orchestrator owns station and line definitions
 
-## Status: IN PROGRESS: phases 1–8 done; the checkpoint waits on the al-orc and al-control publishes and the restart-warning test (2026-12-05)
+## Status: IN PROGRESS: phases 1–8 done; all published; the checkpoint waits on the restart-warning test (2026-12-05)
 ## Priority: P3: removes the second copy of every station and the pull/push that keeps them in step
 ## Bet: assembly-line-public
 
@@ -359,8 +359,7 @@ orchestrator's values are what runs, so differences must be settled first. For e
       copy and its Rust fixtures write `factory.json` (45 tests pass).
 - [x] lib 0.51.2 published (2026-12-05); every factory bumped to it and its session restarted
       (phase 9).
-- [ ] npm publish al-orc 0.11.0 and al-control 0.8.0 (needs Alex's OTP): npm still has 0.10.0
-      and 0.7.0.
+- [x] al-orc 0.11.0 and al-control 0.8.0 published (2026-12-05).
 
 ### Phase 8: Docs and skills ✅
 - [x] Site (`apps/assemblyline.sh` 4b36855d): concepts, quickstart, index, ai-agents, the
@@ -395,8 +394,8 @@ orchestrator's values are what runs, so differences must be settled first. For e
       `wr:WtEGPP4YRnGy`; report and workpieces attached.
 - [x] Decision record: [D7](../../decisions/0007-the-orchestrator-owns-definitions.md).
 - [x] lib-factory 0.51.2 published; every factory bumped to 0.51.2 and restarted.
-- [ ] Publish al-orc 0.11.0 and al-control 0.8.0; then delete this WIP and mark spine row 7
-      done.
+- [x] al-orc 0.11.0 and al-control 0.8.0 published.
+- [ ] After the restart-warning check: delete this WIP and mark spine row 7 done.
 
 ## Drift found
 
