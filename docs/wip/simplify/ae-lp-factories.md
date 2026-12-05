@@ -20,8 +20,8 @@ can't grep, migrate or restart it, so each stage would stall on it. The laptop a
 
 ## Proposed Solution
 
-Wait until every open stage is done. Then, on the laptop, bump both factories from their current lib
-version to the final one, and make every stage's factory changes in order. Each stage's WIP
+Wait until stage 6 is done (its checkpoint ends 2026-12-11). Then, on the laptop, bump both
+factories from their current lib version to the final one, and make every stage's factory changes in order. Each stage's WIP
 (or its decision record, once the WIP is deleted) is the spec. Restart and run each line once.
 
 ## Second-order impacts
@@ -50,28 +50,35 @@ version to the final one, and make every stage's factory changes in order. Each 
 - [ ] Stage 3 (decision D3, lib 0.40.0): first give every station that loops over all of
       `input/` a `batch_size` (`listWorkpieces(...).slice(0, config.batch_size)`, default the
       old move step's batch). Then run `node <lib-factory repo>/scripts/migrate-conveyor.js`
-      (`--dry-run` first) in each factory, push each changed station by id
-      (`al-orc stations push <id>`; never `pull --all`), and drop `moveFilesStep` from
-      `src/index.js`. Until this runs, the orchestrator refuses to save any of their stations
-      that still has `lib-factory:move_files`; their session on the old lib keeps running it.
+      (`--dry-run` first) in each factory, write each changed station to the Orchestrator
+      (`al-orc --profile ather stations edit <code> --from <bin> --config '<json>'`; `push` is
+      gone since al-orc 0.11), and drop `moveFilesStep` from `src/index.js`. The Orchestrator
+      already holds the half-way form: SM1's config is the old move step's
+      (`source_bin`, `target_bin`) and it has no `from` (2026-12-05).
 - [ ] Stage 4 (decision D4, lib 0.42/0.43): merge any station with more than one step into one,
       then run `node <lib-factory repo>/scripts/migrate-to-stations.js` (`--dry-run` first),
-      push each station by code, and move to lib 0.43. The orchestrator already refuses
+      write each station's config with `al-orc stations edit <code> --config`, and move to lib
+      0.43. The orchestrator already refuses
       `steps` and needs `work_record_id`, so their sessions on the old lib can't run until then.
 - [ ] Stage 5 ([D5](../../decisions/0005-the-lib-runs-the-workpiece-loop.md)): every
       `attachX(work_record.id, …)` becomes `ctx.attachX(…)`; each `processWorkpiece` loop
       becomes `ctx.eachWorkpiece` (with `batch_size` and `concurrency` in the schema,
       `{ sub_bin }` for routing, `{ wait }` for holds). Then lib-factory 0.46.
-- [ ] Stage 6: move intake to the lib's.
-- [ ] Stage 7: move definitions to code.
-- [ ] Stage 8: session-owned scheduling.
+- [ ] Stage 6 (D6, lib 0.48): every line head uses `ctx.seed`; migrate each registry with
+      `scripts/migrate-intake-registry.js` and check with `scripts/check-intake.js`.
+- [ ] Stage 7 ([D7](../../decisions/0007-the-orchestrator-owns-definitions.md), lib 0.51):
+      once the Orchestrator holds every station's final form, delete `.orchestrator/`,
+      gitignore it, and restart; the session reads its definitions from the Orchestrator.
+- Stage 8 was decided against ([D8](../../decisions/0008-the-orchestrator-keeps-scheduling.md)):
+  nothing to do.
 
 ### Phase 3: Run ❌
-- [ ] Bump to the final lib, push definitions, restart, run each line once; crons fire for a day.
+- [ ] Bump to the final lib, restart, run each line once; crons fire for a day.
 - [ ] Delete this WIP.
 
 ## Related Files
 
+- Lines in the Orchestrator (profile `ather`): EX, SM (SM0–SM5), at location `ae-lp-3643`
 - On `ae-lp-3643`: `~/ec2code/assemblyline/factories/factory-ather-warranty`,
   `~/ec2code/assemblyline/factories/factory-alex-ather`
 - The stage WIPs in this folder

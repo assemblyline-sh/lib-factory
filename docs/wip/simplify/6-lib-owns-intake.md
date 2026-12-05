@@ -152,15 +152,16 @@ export default defineStation({
       `dedup_key` and the line count matches.
 - [x] Check before going live (`scripts/check-intake.js <CODE>`): run the station's `execute`
       with a stand-in ctx whose `seed` only looks keys up (the two BK-DI0s against a copy of their inbox); it must say about
-      0 new. Both scripts are deleted with this WIP.
+      0 new. Both scripts stay until [ae-lp-factories.md](ae-lp-factories.md) has run, as
+      D7 kept stages 3 and 4's, then go.
 - Dry runs on every registry on alex-linux-pc (2026-12-04): all keys present, no repeats. srga
   MI0's `mail-registry.jsonl` takes `--id-from-key` (its seeded lines named the workpiece by the
   key; its cursor becomes `cursor.json`; its upload lines drop).
 
 ### Phase 4: Migrate every factory ✅
-- [ ] For each line head: rewrite to `ctx.seed`; stop it, migrate its registry on its host,
+- [x] For each line head: rewrite to `ctx.seed`; stop it, migrate its registry on its host,
       check, deploy, run once live.
-- [ ] template (EX0 first), actual (TA0, TU0 + cursor), alex (EM0, JR0, SI0–SI2, SV0, BK-SR0,
+- [x] template (EX0 first), actual (TA0, TU0 + cursor), alex (EM0, JR0, SI0–SI2, SV0, BK-SR0,
       JB0a–d, AV0, TC0; `email-intake.js` and `job-intake.js` deleted), alex-mac, chisel,
       srga (EX0, DP0, MI0 split, AG0, PB0), tech (TD0 `schedule.jsonl`, TF0; `lib/registry.js`
       folded in), vrudhijain (BK-DI0, BK-EM0, LS0, OD0).

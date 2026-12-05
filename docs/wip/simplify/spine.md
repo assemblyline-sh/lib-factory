@@ -1,14 +1,14 @@
 # Simplify the factory pattern: the spine
 
-## Status: IN PROGRESS
+## Status: IN PROGRESS (~90%): stages 1–5 and 7 done, 8 decided against; 6 at its checkpoint until 2026-12-11, then the ae-lp factories
 ## Priority: P2: clearing tech debt that makes every new station harder to write than it needs to be
 ## Bet: assembly-line-public
 
 The factory pattern grew from an era when a station (then a "process") had several shared
 steps, configs lived apart from code, and the orchestrator dispatched every step. Lines have
 now run in production long enough to show which parts earn their keep. This spine lists eight
-separate cleanups (seven done or open, one decided against), the order to do them in, and the rules that keep everything working
-between them. Each cleanup has its own WIP; this file only sequences and links them.
+separate cleanups (six done, one at its checkpoint, one decided against), the order to do them
+in, and the rules that keep everything working between them. Each cleanup has its own WIP; this file only sequences and links them.
 
 ---
 
@@ -43,7 +43,7 @@ between them. Each cleanup has its own WIP; this file only sequences and links t
 | 5 | The lib runs the workpiece loop; attaching moves onto ctx ✅ (0.46.0) | [decision D5](../../decisions/0005-the-lib-runs-the-workpiece-loop.md) | After 4, so 57 files are rewritten once, in the station shape. |
 | 6 | The lib owns line-head intake | [6-lib-owns-intake.md](6-lib-owns-intake.md) | After 4 for the same reason (28 files). Independent of 5. |
 | 7 | The orchestrator owns station and line definitions; push and pull go ✅ (0.51.2) | [decision D7](../../decisions/0007-the-orchestrator-owns-definitions.md) | Needs 4: one handler per station, so a definition is only the orchestrator's row. Decided 2026-12-04: the orchestrator, not code, has the final say. |
-| 8 | The factory session schedules its own runs ✖ decided against | [decision D8](../../decisions/0008-the-orchestrator-keeps-scheduling.md) | Needs 4 and 7. Not agreed (Alex, 2026-12-02): runs must stay triggerable from the orchestrator by API and webhook. Decided 2026-12-04: the orchestrator keeps scheduling and stays the system of record; stations stop blocking each other through [isolated stations](../isolated-stations.md) instead. |
+| 8 | The factory session schedules its own runs ✖ decided against | [decision D8](../../decisions/0008-the-orchestrator-keeps-scheduling.md) | Needs 4 and 7. Not agreed (Alex, 2026-12-02): runs must stay triggerable from the orchestrator by API and webhook. Decided 2026-12-04: the orchestrator keeps scheduling and stays the system of record; stations stop blocking each other through `isolate: true` (0.49.0) instead. |
 
 ```
 1 dead code ─┐
@@ -96,18 +96,14 @@ code first.
    others, deploy on their own hosts.
 4. Contract: remove the old form from the orchestrator and lib, then release and deploy again.
 
-## Existing WIPs this touches
+## What is left (2026-12-05)
 
-- `../config-based-step-discovery.md`: stale. Discovery shipped and every factory uses
-  `discoverSteps`. Close it in stage 1.
-- `../multi-step-workpiece.md`: superseded by stage 4, which removed multi-step stations
-  instead of supporting them. Deleted.
-- `../local-step-runner.md`: done in stage 2 and deleted.
-  Finish or fold it into stage 2.
-- `../ai-sdk-adoption.md`: unrelated.
-- `../isolated-stations.md`: not a stage. A station's run in its own process, so stations
-  don't block each other; no change to who schedules ([D8](../../decisions/0008-the-orchestrator-keeps-scheduling.md)). Analysis in
-  [session-runtime-model.md](session-runtime-model.md).
+- **Stage 6:** its week-long checkpoint ends 2026-12-11; then D6 and its WIP closes.
+- **The Ather laptop factories:** [ae-lp-factories.md](ae-lp-factories.md), after stage 6.
+- Then this spine is done: delete it.
+
+No new change to the core architecture is planned (Alex, 2026-12-05). The ideas below stay
+parked until a failure shows they're needed.
 
 ## Parked (seen, not in this round)
 
@@ -119,6 +115,16 @@ code first.
   when both read the same definitions.
 - **`factory start`:** one lib command instead of the 4 `src/index.js` variants across the
   factories, with the temp pruner moved into the lib. Left open by stage 7.
+- **Pull when free, and the hybrid.** Each station takes the next workpiece from `input/` as
+  soon as a slot is free, owned by the session, with no watcher, `/run` round trip or batch
+  edge. The hybrid does this only for conveyor stations and leaves line-heads, cron, API and
+  webhook triggers with the Orchestrator, so it stays within D8. It raises what a run is (one
+  per batch, per workpiece or per shift). The analysis was `session-runtime-model.md`
+  (deleted 2026-12-05; in git history).
+- **Isolation by default.** `isolate: true` (0.49.0) runs a station in its own process, so its
+  CPU work or crash can't stall the session. It's opt-in; only alex-mac's BL1 sets it, and the
+  BL line has been disabled since 2026-11-14, so no isolated run has happened in production
+  yet. Watch BL1's first run when BL is turned back on.
 
 ## Evidence
 

@@ -21,8 +21,8 @@
    Orchestrator for a run (`POST /stations/:id/run`); they don't start one themselves.
 3. **The Orchestrator stays the system of record** for every run, and starts runs even while no
    session is live: they wait until one claims them.
-4. **Stations stop blocking each other through process isolation**
-   ([isolated-stations.md](../wip/isolated-stations.md)), not through a change of roles. That
+4. **Stations stop blocking each other through process isolation** (`isolate: true`,
+   lib-factory 0.49.0), not through a change of roles. That
    need is what brought stage 8 back up.
 
 Stage 8 of the spine, "the factory session schedules its own runs", is closed.
@@ -52,8 +52,7 @@ Stage 8 of the spine, "the factory session schedules its own runs", is closed.
   a run without a work record has no record.
 - **The dispatch machinery stays:** the work-record claim, `X-Exclude-Stations`,
   `hasInFlightRun`, `reapStuckStations`.
-- **Not decided here:** the hybrid in
-  [session-runtime-model.md](../wip/simplify/session-runtime-model.md), where conveyor stations
+- **Not decided here:** the hybrid (parked in [the spine](../wip/simplify/spine.md)), where conveyor stations
   pull work when free inside the session while line-heads, cron, API and webhook stay with the
   Orchestrator. It keeps every trigger in this decision, so it can be taken up on its own.
 
@@ -67,7 +66,6 @@ Stage 8 of the spine, "the factory session schedules its own runs", is closed.
 
 ## Related
 
-- [session-runtime-model.md](../wip/simplify/session-runtime-model.md): the session's loops,
-  what blocks what, and the options considered
-- The stage 8 WIP, deleted with this record: `docs/wip/simplify/8-session-owns-scheduling.md`
-  in git history
+- In git history: the stage 8 WIP, `docs/wip/simplify/8-session-owns-scheduling.md`, and the
+  analysis of the session's loops, what blocks what and the options considered,
+  `docs/wip/simplify/session-runtime-model.md`

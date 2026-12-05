@@ -1,114 +1,79 @@
-# Adopt AI SDK as the LLM layer in lib-factory
+# One LLM layer for factory stations
 
-## Status: IN PROGRESS (~25%) — Phase 1 proof-of-concept complete
-## Priority: P4: the current LLM calls work; this is internal cleanup
+## Status: IN PROGRESS (~80%): the AI SDK layer exists and five factories use it; two copies of a Claude CLI helper remain (2026-12-05)
+## Priority: P4: every LLM call works today; this removes a duplicated helper
 ## Bet: assembly-line-public
 
-Replace hand-rolled LLM integrations (`runClaude` via CLI spawn, `runLLM` via raw fetch) with the Vercel AI SDK. Provides a unified interface for text generation, structured object extraction, and agentic tool use across any provider (OpenRouter, Anthropic, OpenAI, etc.).
+Stations call LLMs through one library, `@fob/lib-worker-ai` (the Vercel AI SDK against
+OpenRouter, output validated with Zod). It lives outside lib-factory, like the other station
+libraries, and lib-factory takes no AI dependency (workspace engine-fork plan). What is left
+are four stations that call the local Claude Code CLI through two copies of the same helper.
 
 ---
 
-## Problem Statement
+## Where it stands (surveyed 2026-12-05)
 
-Factories currently call LLMs in two ways, both with limitations:
+**The AI SDK layer is built and in use.** `@fob/lib-worker-ai` 0.1.1 (FinOpsBricks
+`lib/lib-worker-ai`, pinned from GitHub) exports `generateStructured`, `extractDocument`,
+`createModel` (OpenRouter, `extractJsonMiddleware`), `renderPrompt`, `extractJsonFromText`,
+and re-exports `generateText`, `Output` and `tool`. 18 files in 5 factories import it: alex 4,
+alex-mac 3, chisel 4, srga 3, vrudhijain 4.
 
-1. **`runClaude`** — spawns the Claude CLI. Gets full agentic capabilities (file I/O, bash, multi-step) for free, but requires CLI installed, has process overhead, and is locked to one provider.
-2. **`runLLM`** (planned) — direct HTTP to OpenRouter. Fast and portable, but limited to single-turn text in/text out. Can't produce multiple files or do multi-step reasoning without manual plumbing.
+**Four stations call the Claude Code CLI instead,** on purpose: they use the machine's Claude
+Code login (no API key, no OpenRouter), and two run as an agent with tools in a repo clone.
 
-The AI SDK solves both:
-- `generateText()` — simple prompt → text, replaces raw-prompt `runClaude` callers
-- `generateText()` + `Output.object()` — prompt → typed Zod object, perfect for extraction steps that produce structured JSON
-- `generateText()` + tools — agentic loop with file/bash tools, replaces slash-command `runClaude` callers
+| Factory | Helper | Stations | How |
+|---|---|---|---|
+| factory-alex | `src/utils/claude.js` | JB2 score_fit, JR1 classify_and_match | a judgement call: no tools, own system prompt, run from the temp dir |
+| factory-tech | `src/lib/claude.js` | TD1 evaluate, TF1 fix | an agent in the repo clone: `--allowedTools`, `--permission-mode` |
 
-## Learnings from Phase 1
+Both helpers build the same `claude -p --output-format json --json-schema …` call, strip
+`$schema` from the Zod JSON Schema (`cliJsonSchema`), and parse and re-validate the envelope
+(`parseEnvelope`). factory-alex's was copied from factory-tech's.
 
-### What works well
-- **`generateText()` + `Output.object()` + Zod schema** — clean structured extraction. 5s per invoice vs ~30s with Claude CLI spawn. Schema validation built-in.
-- **`extractJsonMiddleware()`** — essential when using OpenRouter. Models (especially Claude) wrap JSON responses in markdown code fences; this middleware strips them automatically. Must be applied via `wrapLanguageModel()`.
-- **`createModel()` wrapper** — thin factory that creates OpenRouter model + applies middleware. All callers get code fence handling for free.
+## Proposed Solution
 
-### Gotchas discovered
-- **`generateObject` deprecated** — PR #10754 (merged Dec 2025) deprecates it in favor of `generateText` + `Output.object()`. We use the new pattern exclusively.
-- **`.nullable()` vs `.nullish()` in Zod schemas** — models frequently omit keys instead of sending `null`. Zod's `.nullable()` rejects `undefined` (missing key), `.nullish()` accepts both. Schemas used with `Output.object()` should prefer `.nullish()` for optional-like fields.
-- **`stopWhen` replaces `maxSteps`** — AI SDK 6.0 uses `stopWhen: stepCountIs(N)` for multi-step tool loops. Default for `generateText` is `stepCountIs(1)` (single step only!), must be set explicitly.
-- **Tool calling double-escaping** — models sometimes double-escape `\n` and `\t` in tool call arguments. writeFile tools should clean `\\n` → `\n`. Do NOT clean `\\"` → `"` as that breaks valid JSON.
-- **Token usage** — OpenRouter doesn't always return usage data via the provider; `usage.promptTokens` may be `undefined`.
+Move one `runClaude` into `@fob/lib-worker-ai` beside `generateStructured`, taking the options
+both copies need (`system`, `cwd`, `allowed_tools`, `permission_mode`, `max_budget_usd`,
+`timeout_ms`), and delete the two local copies. The CLI path stays: it is what lets these
+stations run on the machine's login.
 
-### API pattern (proven)
+## Open questions
 
-```javascript
-import { createModel, generateText, Output } from '../src/utils/ai.js';
-import MySchema from '../src/schemas/my-schema.js';
-
-const { experimental_output: object } = await generateText({
-  model: createModel(),   // defaults to anthropic/claude-sonnet-4
-  system: systemPrompt,
-  prompt: userPrompt,
-  experimental_output: Output.object({ schema: MySchema }),  // Zod schema — enforced by SDK
-});
-// object is typed and validated
-```
-
-## Current LLM Call Sites (factory-acme)
-
-| Pattern | Count | Example | AI SDK replacement |
-|---------|-------|---------|--------------------|
-| Slash command (file I/O) | 8 | `/extract-msa input.txt output.txt` | `generateText()` + `Output.object()` |
-| Raw prompt → stdout | 7 | `runClaude(prompt)` → parse stdout | `generateText()` |
-| Raw prompt → file write | 4 | `Read prompt_path and write JSON to output_path` | `generateText()` + `Output.object()` |
-| Multi-file agentic | 1 | `/cp-reverse-engineer-billing` | `generateText()` + tools |
+- [ ] Does a third station need the CLI helper? Until one does, two copies may be cheaper than a
+      shared one (`principles/solve-problems-you-have-seen.md`).
+- [ ] `@fob/lib-worker-ai` is a FinOpsBricks repo. Does it stay there, used unchanged, or get an
+      Assembly Line fork (`@assemblyline/lib-ai`)? The engine-fork plan keeps station libraries
+      unforked for now.
 
 ## Implementation Phases
 
-### Phase 1: Install and prove out in factory-acme ✅
-- [x] Add `ai`, `@openrouter/ai-sdk-provider` to factory-acme
-- [x] Create `src/utils/ai.js` — `createModel()` with `extractJsonMiddleware`
-- [x] Test `generateText()` + `Output.object()` with Acme invoice extraction — schema validation works, 5s per invoice
-- [x] Test `generateText()` + custom tools (readFile/writeFile) — agentic multi-file output works
-- [x] Identified key gotchas: code fences, nullable vs nullish, stopWhen vs maxSteps, double-escaping
+### Phase 1: Prove the AI SDK ✅
+- [x] `generateText` + `Output.object` + Zod for extraction (5 s an invoice against ~30 s by CLI).
+- [x] `generateText` + custom tools for multi-file output.
 
-### Phase 2: Build lib-factory helpers ❌
-- [ ] Add `ai`, `@openrouter/ai-sdk-provider` as dependencies in lib-factory
-- [ ] Create `src/utils/ai.js` in lib-factory:
-  - `createModel(modelId?)` — returns configured provider model with `extractJsonMiddleware`
-  - Re-export `generateText`, `Output`, `tool`, `stepCountIs` from `ai`
-- [ ] Export from `src/index.js`
-- [ ] Bump version, `/bump-dependents`
+### Phase 2: A shared AI library ✅
+- [x] `@fob/lib-worker-ai`, outside lib-factory; five factories use it.
 
-### Phase 3: Migrate factory-acme callers ❌
-- [ ] Migrate extraction slash-command callers (8 sites) → `generateText()` + `Output.object()` with existing Zod schemas
-- [ ] Migrate raw-prompt callers (7 sites) → `generateText()`
-- [ ] Migrate agentic callers → `generateText()` + tools
-- [ ] Delete `src/utils/claude-cli.js`
-- [ ] Remove `execa` dependency
+### Phase 3: One CLI helper ❌
+- [ ] Settle the open questions.
+- [ ] `runClaude` in the AI library; factory-alex and factory-tech use it; their `claude.js` go.
 
-### Phase 4: Migrate factory-hooli ❌
-- [ ] Same migration pattern as Phase 3
-- [ ] Delete local `src/utils/claude-cli.js`
+## Learnings (from phase 1)
 
-## Environment
-
-| Variable | Required | Purpose |
-|----------|----------|---------|
-| `OPENROUTER_API_KEY` | When using LLM | OpenRouter API key |
-
-Not validated at factory startup — only checked when `createModel()` is called.
-
-## Files created in Phase 1 (factory-acme)
-
-- `src/utils/ai.js` — Model factory with middleware (the pattern to move to lib-factory)
-- `scripts/test-ai-sdk-extract.js` — `generateText()` + `Output.object()` proof-of-concept for invoice extraction
-- `scripts/cp-reverse-engineer-billing-ai.js` — `generateText()` + tools proof-of-concept for agentic tasks
+- **`generateObject` is deprecated;** use `generateText` + `Output.object()`.
+- **`extractJsonMiddleware()`** (through `wrapLanguageModel()`) strips the code fences models put
+  around JSON on OpenRouter.
+- **Prefer `.nullish()` to `.nullable()`** in schemas: models often omit a key instead of sending
+  `null`.
+- **`stopWhen: stepCountIs(N)` replaces `maxSteps`;** `generateText` defaults to one step, so set
+  it for a tool loop.
+- **Tool arguments may arrive double-escaped:** clean `\\n` → `\n` in a write tool, but not
+  `\\"`, which breaks valid JSON.
+- **OpenRouter doesn't always return usage;** `usage.promptTokens` can be `undefined`.
 
 ## Related Files
 
-- `factories/factory-acme/src/utils/claude-cli.js` — Current implementation being replaced
-- `lib/lib-factory/docs/wip/consolidate-claude-cli.md` — Superseded by this WIP
-- `lib/lib-factory/docs/wip/openrouter-llm-client.md` — Superseded by this WIP
-
-## Open Questions
-
-- [x] ~~Should we vendor `bash-tool` or use it as a direct dependency?~~ → Custom tools (readFile/writeFile) are simpler for our use case. No sandbox needed.
-- [x] ~~Do we need sandboxing for tool execution in production?~~ → No, local filesystem is fine. Tools constrained via path validation.
-- [ ] Should `createModel()` support multiple providers (Anthropic direct, OpenAI) or just OpenRouter?
-- [x] ~~When `generateObject` is fully deprecated, migrate all callers to `generateText` + `Output.object()`?~~ → Done. Using `generateText` + `Output.object()` exclusively.
+- `~/ec2code/finopsbricks/lib/lib-worker-ai`: the AI library
+- `factories/factory-alex/src/utils/claude.js`, `factories/factory-tech/src/lib/claude.js`: the two CLI helpers
+- `apps/assemblyline.sh/docs/wip/engine-fork.md`: station libraries stay outside lib-factory
