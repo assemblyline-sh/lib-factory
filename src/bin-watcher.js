@@ -9,7 +9,7 @@
  * once the definitions are read from the orchestrator (loadDefinitions) and returns.
  */
 
-import { bin } from './factoryPaths.js';
+import { bin, moveOldRuntimeFolders } from './factoryPaths.js';
 import { listWorkpieces } from './files.js';
 import { resolveWatchedStations, resolveConveyorStations, findUntriggeredStations } from './utils/watched-stations.js';
 import { startIntakeWatcher } from './intake-watcher.js';
@@ -72,6 +72,7 @@ export async function checkAndTrigger(watched) {
  * @returns {Promise<{ stop: () => void }>}
  */
 export async function startBinWatcher(opts = {}) {
+  moveOldRuntimeFolders();
   const interval_ms = opts.intervalMs ?? DEFAULT_INTERVAL_MS;
   const { stations } = await loadDefinitions();
   for (const code of stationsWithoutHandler(stations, process.cwd())) {

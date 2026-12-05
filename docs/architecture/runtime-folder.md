@@ -41,10 +41,17 @@ at every start.
 ## Moving from `temp/`
 
 Before 0.52 the bins and work records were in `temp/stations/` and `temp/work_records/`, and
-the definitions in `.orchestrator/factory.json`. When the lib is first imported, it renames
-each old folder into `.factory/` if `.factory/` doesn't have it yet (`moveOldRuntimeFolders`).
-That runs before the bin watcher or any station can create `.factory/stations/`, so the first
-start on 0.52 finds every workpiece and registry where it left them.
+the definitions in `.orchestrator/factory.json`. The factory session's entry points
+(`startBinWatcher`, `startIntakeWatcher`, `startFactory`) and the `factory` command first rename
+each old folder into `.factory/` (`moveOldRuntimeFolders`). If `.factory/stations/` is already
+there with empty station folders (a station module that calls `bin()` when it loads makes
+them), each station's folder moves into it; one whose place holds files stays, with a warning.
+The first start on 0.52 finds every workpiece and registry where it left them.
+
+Importing the lib moves nothing (0.52.1; 0.52.0 moved on import). Tests and scripts that import
+it in a factory leave `temp/` alone. Run the session or the `factory` command only on the host
+that runs the factory: on a machine with a synced copy of `temp/`, a move there would make the
+next sync delete the host's bins.
 
 ## Cleanup
 

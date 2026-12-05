@@ -16,6 +16,7 @@ mock.module('../src/factoryPaths.js', {
     },
     stationsDir: () => path.join(tmp_dir, 'stations'),
     FACTORY_DIR: '.factory',
+    moveOldRuntimeFolders: () => [],
   },
 });
 

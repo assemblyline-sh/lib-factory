@@ -34,9 +34,11 @@ machines; it belongs to the host that runs the factory.
 - `.factory/work_records/{work_record_id}/`: a local copy of everything a run attached
 - `.factory/runs/{CODE}.json`: the output of `factory stations run`
 
-`temp/` is the factory's own scratch; the lib doesn't write there. Since 0.52, when the lib is
-first imported it moves a `temp/stations` or `temp/work_records` left by an older version into
-`.factory/`, if `.factory/` doesn't have that folder yet.
+`temp/` is the factory's own scratch; the lib doesn't write there. Since 0.52, the factory
+session (`startBinWatcher`, `startIntakeWatcher`, `startFactory`) and the `factory` command
+first move a `temp/stations` or `temp/work_records` left by an older version into `.factory/`.
+Run them only on the host that runs the factory: on a machine that holds a synced copy of its
+`temp/`, the move would make the next sync delete the host's bins.
 
 ## Exports
 

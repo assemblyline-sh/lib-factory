@@ -13,6 +13,7 @@ import { parseArgs } from 'node:util';
 import dotenv from 'dotenv';
 import { listStations, runStation } from './run-station.js';
 import { CliError } from './errors.js';
+import { moveOldRuntimeFolders } from '../factoryPaths.js';
 
 const HELP = `Usage: factory <command> [options]
 
@@ -79,6 +80,7 @@ export async function main(argv, root = process.cwd()) {
     if (!fs.existsSync(path.join(root, 'src', 'stations'))) {
       throw new CliError(`No src/stations/ in ${root}. Run this from a factory repo's root.`);
     }
+    moveOldRuntimeFolders(root);
     // Station code reads the factory's .env, as `npm run start` does.
     dotenv.config({ path: path.join(root, '.env') });
 

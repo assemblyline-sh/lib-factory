@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.52.1] - 2026-12-05
+
+### Fixed
+- Importing the lib no longer moves `temp/stations` and `temp/work_records` into `.factory/`.
+  In 0.52.0 a factory's tests or a script did, and on a machine with a synced copy of a factory
+  running elsewhere, the next sync would have deleted that host's bins. The factory session
+  (`startBinWatcher`, `startIntakeWatcher`, `startFactory`) and the `factory` command move them,
+  first thing.
+- The move merges into a `.factory/stations/` that holds only empty folders (a station module
+  that calls `bin()` when it loads makes them before `startBinWatcher` runs), station by
+  station; a station whose place holds files stays in `temp/`, with a warning.
+
 ## [0.52.0] - 2026-12-05
 
 The runtime gets a folder, `.factory/` (simplify stage 9). Read by al-control 0.9.0 and

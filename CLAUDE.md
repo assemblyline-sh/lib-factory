@@ -66,7 +66,7 @@ src/
 ├── discover-stations.js      # discoverStations — by code, from src/stations/
 ├── local-run.js              # runStationLocally — a `local: true` handler; attachments stay on disk
 ├── renderLocal.js            # Co-located EJS template rendering
-├── factoryPaths.js           # .factory/: bin(), workRecordDir(), workRecordFile(); moves an older temp/ in
+├── factoryPaths.js           # .factory/: bin(), workRecordDir(), workRecordFile(); moveOldRuntimeFolders (called by the entry points)
 ├── files.js                  # moveWorkpiece(), listWorkpieces(), isWorkpieceDir()
 ├── conveyor.js               # conveyOnce, startConveyor — conveyor.from into input/
 ├── definitions.js            # loadDefinitions — this location's lines and stations from the orchestrator, at start; writes .factory/factory.json

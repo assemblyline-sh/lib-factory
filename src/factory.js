@@ -5,6 +5,7 @@
  */
 
 import { validateEnv } from './validate-env.js';
+import { moveOldRuntimeFolders } from './factoryPaths.js';
 import { buildUserAgent } from './utils/build-user-agent.js';
 import { cleanupOrphanedDoing } from './utils/workpiece-station.js';
 import { orchestratorUrl } from './utils/orchestrator-url.js';
@@ -258,6 +259,7 @@ async function executeTask(task, stations) {
 export async function startFactory({ stations, callerUrl }) {
   if (!stations) throw new Error('startFactory: pass stations (from discoverStations)');
   validateEnv();
+  moveOldRuntimeFolders();
 
   // Build user agent string once at startup
   factory_user_agent = buildUserAgent({ callerUrl });

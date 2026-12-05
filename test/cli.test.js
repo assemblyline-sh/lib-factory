@@ -91,7 +91,7 @@ describe('factory --version / --help', () => {
     fs.writeFileSync(path.join(old, 'pointer.json'), '{}');
     const { code, stdout } = await factory(['stations', 'list']);
     assert.equal(code, 0);
-    assert.match(stdout, /Moved temp\/stations to \.factory\/stations/);
+    assert.match(stdout, /Moved temp\/stations into \.factory\//);
     assert.ok(fs.existsSync(path.join(root, '.factory', 'stations', 'A1', 'output', 'wp-old', 'pointer.json')));
     assert.ok(!fs.existsSync(path.join(root, 'temp', 'stations')));
   });

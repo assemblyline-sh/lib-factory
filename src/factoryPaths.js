@@ -23,14 +23,31 @@ const STATIONS = path.join(BASE, FACTORY_DIR, 'stations');
 const WORK_RECORDS = path.join(BASE, FACTORY_DIR, 'work_records');
 
 /**
+ * True when `dir` holds no file, at any depth (only folders, or nothing).
+ *
+ * @param {string} dir
+ * @returns {boolean}
+ */
+function holdsNoFile(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true })
+    .every((e) => e.isDirectory() && holdsNoFile(path.join(dir, e.name)));
+}
+
+/**
  * Move the runtime folders from where lib-factory before 0.52 kept them: `temp/stations` and
- * `temp/work_records` into `.factory/`. Each moves only when its new place doesn't exist yet; a
- * rename on one disk copies nothing and loses nothing. Runs when the lib is imported, before
- * the bin watcher or a station can create `.factory/stations`. Goes once every factory has
- * started on 0.52 (simplify 9, contract).
+ * `temp/work_records` into `.factory/`. A rename on one disk copies nothing and loses nothing.
+ * When `.factory/` already has the folder (a station module that calls `bin()` when it loads
+ * makes empty station folders), each entry moves into it whose place is free or holds no
+ * file; an entry whose place holds files stays, with a warning.
+ *
+ * Called by the factory session's entry points (`startBinWatcher`, `startIntakeWatcher`,
+ * `startFactory`) and the `factory` command, never on import: a test or a script that imports
+ * the lib in a factory moves nothing. Goes once every factory has started on 0.52 (simplify 9,
+ * contract).
  *
  * @param {string} [root] - Factory repo root
- * @returns {string[]} Names of the folders moved
+ * @returns {string[]} The entries moved, relative to the factory root (`temp/stations`, or
+ *   `temp/stations/EM1` when merged)
  */
 export function moveOldRuntimeFolders(root = process.cwd()) {
   const moved = [];
@@ -38,19 +55,29 @@ export function moveOldRuntimeFolders(root = process.cwd()) {
     const from = path.join(root, 'temp', name);
     const to = path.join(root, FACTORY_DIR, name);
     if (!fs.existsSync(from)) continue;
-    if (fs.existsSync(to)) {
-      console.warn(`[Factory] Both temp/${name} and ${FACTORY_DIR}/${name} exist; ${FACTORY_DIR}/${name} is used. Move what temp/${name} still holds by hand.`);
+    if (!fs.existsSync(to)) {
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.renameSync(from, to);
+      moved.push(`temp/${name}`);
       continue;
     }
-    fs.mkdirSync(path.dirname(to), { recursive: true });
-    fs.renameSync(from, to);
-    console.log(`[Factory] Moved temp/${name} to ${FACTORY_DIR}/${name}`);
-    moved.push(name);
+    for (const entry of fs.readdirSync(from)) {
+      const target = path.join(to, entry);
+      if (fs.existsSync(target)) {
+        if (!fs.statSync(target).isDirectory() || !holdsNoFile(target)) {
+          console.warn(`[Factory] Both temp/${name}/${entry} and ${FACTORY_DIR}/${name}/${entry} hold files; ${FACTORY_DIR}/${name}/${entry} is used. Move what temp/${name}/${entry} holds by hand.`);
+          continue;
+        }
+        fs.rmSync(target, { recursive: true });
+      }
+      fs.renameSync(path.join(from, entry), target);
+      moved.push(`temp/${name}/${entry}`);
+    }
+    if (fs.readdirSync(from).length === 0) fs.rmdirSync(from);
   }
+  for (const entry of moved) console.log(`[Factory] Moved ${entry} into ${FACTORY_DIR}/`);
   return moved;
 }
-
-moveOldRuntimeFolders(BASE);
 
 /**
  * Resolve an assembly-line station bin path.
