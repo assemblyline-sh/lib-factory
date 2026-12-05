@@ -97,7 +97,7 @@ into the lib (spine, parked: `factory start`).
 ### Phase 1: Decide ✅
 - [x] Decisions 1–6 (2026-12-05).
 
-### Phase 2: Expand: the readers 🔄
+### Phase 2: Expand: the readers ✅ (push pending)
 - [x] **al-control 0.9.0** (`a72fe7c`, `b7eee92`): the probe's `stationsRoot()` and
       `factoryJsonPath()` prefer `.factory/`, else `temp/stations/` and
       `.orchestrator/factory.json`; `state` and `factories` return `stations_root`, and the client
@@ -109,8 +109,8 @@ into the lib (spine, parked: `factory start`).
       `strip_stations_prefix()` also takes `temp/stations/…`, so a saved tab still opens. Pins
       al-control 0.9.0 and bundles its probe. Known: "Copy path" on a local factory not yet
       restarted shows the `.factory/` path (until it restarts).
-- [ ] **Alex:** publish al-control 0.9.0 (`npm publish` in `cli/al-control`), then in
-      control-room `npm install` (lock), `npm run check:probe`, release 0.6.0 and push both.
+- [x] al-control 0.9.0 published (Alex). control-room 0.6.0: lock on 0.9.0, `check:probe`
+      matches. To push: al-control (`v0.9.0`) and control-room's release commit.
 
 ### Phase 3: The lib ✅ (0.52.0, `a41ab0f`)
 - [x] `src/factoryPaths.js`: `FACTORY_DIR`, `bin()`, `stationsDir()`, `workRecordDir()` under
