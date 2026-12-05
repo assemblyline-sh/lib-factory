@@ -37,10 +37,6 @@ export async function discoverStations(stations_dir) {
     if (!isStationDefinition(station)) {
       throw new Error(`${file}: the default export is not defineStation(...)`);
     }
-    if (station.enabled === false) {
-      console.log(`[Factory] Skipping disabled station: ${station.code}`);
-      continue;
-    }
 
     const folder_code = folder.split('__')[0];
     if (folder_code !== station.code) {

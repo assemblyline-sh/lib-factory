@@ -13,8 +13,8 @@
  * a migration, new should be about 0 (only what arrived since the last run). Listing the
  * source still happens for real.
  *
- * It imports the lib from this checkout, which moves the factory's `temp/stations` and
- * `temp/work_records` into `.factory/` (lib-factory 0.52): run it only in a factory on 0.52 or later.
+ * It reads `.factory/` (lib-factory 0.52), or `temp/stations/` and `.orchestrator/` in a factory
+ * whose session hasn't started on 0.52 yet. It moves nothing.
  */
 
 import path from 'node:path';
@@ -44,14 +44,16 @@ const stations = await discoverStations(pathToFileURL(path.join(root, 'src', 'st
 const station = stations[code];
 if (!station) throw new Error(`Unknown station: ${code}`);
 // The config the session read from the orchestrator at its last start.
-const factory_file = path.join(root, FACTORY_DIR, 'factory.json');
+const factory_file = [path.join(root, FACTORY_DIR, 'factory.json'), path.join(root, '.orchestrator', 'factory.json')]
+  .find((f) => fs.existsSync(f)) ?? '';
 const defined = fs.existsSync(factory_file)
   ? JSON.parse(fs.readFileSync(factory_file, 'utf8')).stations.find((/** @type {any} */ s) => s.short_code === code)
   : null;
 const raw = { ...(defined?.config ?? {}), ...sets };
 const config = station.configSchema ? station.configSchema.parse(raw) : raw;
 
-const dir = path.join(root, FACTORY_DIR, 'stations', code);
+const dir = [FACTORY_DIR, 'temp'].map((d) => path.join(root, d, 'stations', code)).find((d) => fs.existsSync(d))
+  ?? path.join(root, FACTORY_DIR, 'stations', code);
 const keys = new Set(readRegistry(path.join(dir, 'intake-registry.jsonl')).map((l) => l.dedup_key));
 const cursor_file = path.join(dir, 'cursor.json');
 /** @type {string[]} */

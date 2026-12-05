@@ -26,7 +26,6 @@ order, and only its `station.js` is imported:
 | No `station.js` | Skipped |
 | Import throws | Throws: the session doesn't start |
 | Default export isn't a `defineStation()` result | Throws `<file>: the default export is not defineStation(...)` |
-| `enabled: false` | `[Factory] Skipping disabled station: <code>` |
 | Folder code (before `__`) isn't the handler's `code` | Throws `<file>: code '<code>' doesn't match its folder '<folder>'` |
 | Code already registered | Throws `Two stations with code '<code>': …` |
 | Otherwise | `stations[code] = definition`, with `_file` set to `<folder>/station.js` and `_path` to its absolute path |

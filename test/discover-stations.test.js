@@ -46,10 +46,6 @@ describe('discoverStations', () => {
     await assert.rejects(discoverStations(path.join(root, 'src', 'stations')), /not defineStation/);
   });
 
-  it('skips a disabled station', async () => {
-    writeStation('D1__off', "import { defineStation } from '@assemblyline/lib-factory';\nexport default defineStation({ code: 'D1', enabled: false, execute: async () => ({}) });\n");
-    assert.deepEqual(Object.keys(await discoverStations(path.join(root, 'src', 'stations'))), ['A1', 'B1', 'C1']);
-  });
 });
 
 describe('defineStation and createStationHandler', () => {
@@ -57,6 +53,10 @@ describe('defineStation and createStationHandler', () => {
     assert.throws(() => defineStation(/** @type {any} */ ({ execute: async () => ({}) })), /code is required/);
     assert.throws(() => defineStation(/** @type {any} */ ({ code: 'X1' })), /execute must be a function/);
     assert.ok(isStationDefinition(defineStation({ code: 'X1', execute: async () => ({}) })));
+  });
+
+  it('refuses enabled, which belongs to the Orchestrator', () => {
+    assert.throws(() => defineStation(/** @type {any} */ ({ code: 'X1', enabled: false, execute: async () => ({}) })), /X1 sets enabled.*is_enabled/);
   });
 
   it('runs in-process unless the station sets isolate', () => {

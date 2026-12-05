@@ -56,11 +56,13 @@ of them is shared with everything else:
    stay on the factory floor, the host where the session runs; Unison skips `.factory/` as it
    skips `.orchestrator/` today. al-control and control-room already read a host's bins over
    SSH, not from a synced copy.
-5. **The lib moves the old folders itself.** When the lib is first imported, if
-   `.factory/stations` doesn't exist and `temp/stations` does, the lib renames it into place;
-   the same for `work_records`. Import time, not `startFactory` (2026-12-05): every factory calls
-   `startBinWatcher()` first, and its conveyor's `bin()` would create `.factory/stations/`
-   before a later move, which would then be skipped and the bins would look empty. A rename on one disk is instant and loses nothing,
+5. **The lib moves the old folders itself,** first thing in each entry point:
+   `startBinWatcher`, `startIntakeWatcher`, `startFactory` and the `factory` command (0.52.1).
+   It renames `temp/stations` and `temp/work_records` into `.factory/`; if `.factory/stations`
+   already holds only empty station folders (station modules call `bin()` when they load), it
+   moves each station's folder into it. Never on import: 0.52.0 did, and a factory's test run
+   on the Mac moved the synced copies of six factories' bins (2026-12-05, see phase 5). Run the
+   session and the `factory` command only on the host that runs the factory. A rename on one disk is instant and loses nothing,
    so each host migrates the first time it restarts on the new version. The move is our change's
    own risk (a host restarted without it would see empty bins), so it is built, not noted. It
    goes in the contract phase, once the Ather laptop factories have moved.
@@ -125,9 +127,13 @@ into the lib (spine, parked: `factory start`).
       `temp/stations` and `temp/work_records` moved, `temp/EX*.json` stayed.
 - [x] `.gitignore`: `.factory/`. README, CLAUDE.md, `docs/architecture/` (`runtime-folder.md`
       replaces `temp-file-storage.md`).
-- [ ] **Alex:** tag `v0.52.0`, push, `npm publish`. **No `/bump-dependents`:** each factory
-      moves to 0.52 in phase 5 together with its own paths (a station that reads
-      `temp/stations/…` by hand would lose its files).
+- [x] Published 0.52.0 (Alex). **No `/bump-dependents`:** each factory moves to 0.52 in
+      phase 5 together with its own paths (a station that reads `temp/stations/…` by hand
+      would lose its files).
+- [x] **0.52.1** (`67f74a4`): the move runs at the entry points, not on import, and merges
+      into empty station folders; `check-intake.js` reads either layout and moves nothing.
+- [ ] **Alex:** publish 0.52.1; push lib-factory and al-control with tags `v0.52.0`, `v0.52.1`,
+      `v0.9.0` (pushing was blocked for Claude).
 
 ### Phase 4: Sync rules ✅ (device-setup `fd85ab3`)
 - [x] `unison/common.prf`: ignore `assemblyline/factories/[^/]+/\.factory` next to the
@@ -136,7 +142,15 @@ into the lib (spine, parked: `factory start`).
       on both machines".
 - Sync both factory folders on both machines right before each deploy in phase 5.
 
-### Phase 5: Migrate every factory ❌
+### Phase 5: Migrate every factory 🔄
+**Incident (2026-12-05, no loss):** running the factory test suites on the Mac with 0.52.0
+installed moved `temp/stations` and `temp/work_records` into `.factory/` in actual, alex, chisel,
+srga, tech and vrudhijain: the Mac's synced copies of factories that run on alex-linux-pc
+(alex-mac and template were untouched). Unison skips `.factory/`, so the next sync would have
+deleted those folders on the host. No sync ran; they were renamed back and checked against
+the host with `rsync -n` (no file differs on the Mac, nothing added). Fixed in 0.52.1. Until
+0.52.1 is installed on the Mac, don't run a factory's tests or `factory` command there.
+
 For each factory, in its repo, then on its host:
 - [ ] Code: every `'temp', 'stations'` and `'temp', 'work_records'` path through `bin()`
       (decision 6). From the 2026-12-05 grep:
