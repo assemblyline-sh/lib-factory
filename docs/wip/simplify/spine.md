@@ -1,6 +1,6 @@
 # Simplify the factory pattern: the spine
 
-## Status: IN PROGRESS (~85%): stages 1–5 and 7 done, 8 decided against; 6 at its checkpoint until 2026-12-11; 9 live on every factory (0.52.1), its contract after the ae-lp factories
+## Status: IN PROGRESS (~85%): stages 1–5 and 7 done, 8 decided against; 6 at its checkpoint until 2026-12-11; 9 live on every factory (0.52.1, the ae-lp factories 0.53.0), its contract after their checkpoint
 ## Priority: P2: clearing tech debt that makes every new station harder to write than it needs to be
 ## Bet: assembly-line-public
 
@@ -88,8 +88,8 @@ code first.
 - `factory-actual`, `factory-alex`, `factory-alex-mac`, `factory-chisel`, `factory-srga`,
   `factory-tech`, `factory-vrudhijain`.
 - `factory-ather-warranty` and `factory-alex-ather` live on the Ather laptop, not in this
-  workspace. The stages skip them; [ae-lp-factories.md](ae-lp-factories.md) migrates them
-  once, after the last open stage.
+  workspace. The stages skipped them; [ae-lp-factories.md](ae-lp-factories.md) moved them from
+  0.36.3 to 0.53.0 in one pass (2026-12-05).
 
 **Release mechanics, per stage:**
 1. Deploy the orchestrator first when it must accept a new field (the expand step).
@@ -105,7 +105,9 @@ code first.
   (lib-factory 0.52.1, 2026-12-05). Left: the pushes, the landing strings and the site ship,
   then its contract (remove the move and the readers' `temp/` fallback) after the ae-lp
   factories, and D9.
-- **The Ather laptop factories:** [ae-lp-factories.md](ae-lp-factories.md), after stages 6 and 9.
+- **The Ather laptop factories:** [ae-lp-factories.md](ae-lp-factories.md): both on 0.53.0
+  and restarted (2026-12-05). Their checkpoint waits on a Databricks login and a Full Disk Access
+  grant on the laptop; stage 9's contract follows it.
 - **The docs catch up** with every stage (rule 4): done 2026-12-05. Reference on
   assemblyline.sh/docs, thin READMEs, internal notes in each repo's `docs/architecture/`
   (engineering-standards `principles/documentation/structure/thin-readme.md`). The WIP,
