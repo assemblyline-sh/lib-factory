@@ -1,6 +1,6 @@
 # Simplify 9: The runtime gets a folder, `.factory/`
 
-## Status: IN PROGRESS (~85%): every factory runs on `.factory/` (0.52.1, 2026-12-05); pushes, the site ship and the contract remain
+## Status: IN PROGRESS (~90%): live and pushed everywhere (2026-12-05); left: a day of runs (checkpoint), then the contract after the ae-lp factories, and D9
 ## Priority: P3: `temp/` mixes the runtime's state with scratch files, and nothing says which is which
 ## Bet: assembly-line-public
 
@@ -97,7 +97,7 @@ into the lib (spine, parked: `factory start`).
 ### Phase 1: Decide ✅
 - [x] Decisions 1–6 (2026-12-05).
 
-### Phase 2: Expand: the readers ✅ (push pending)
+### Phase 2: Expand: the readers ✅
 - [x] **al-control 0.9.0** (`a72fe7c`, `b7eee92`): the probe's `stationsRoot()` and
       `factoryJsonPath()` prefer `.factory/`, else `temp/stations/` and
       `.orchestrator/factory.json`; `state` and `factories` return `stations_root`, and the client
@@ -133,8 +133,9 @@ into the lib (spine, parked: `factory start`).
 - [x] **0.52.1** (`67f74a4`): the move runs at the entry points, not on import, and merges
       into empty station folders; `check-intake.js` reads either layout and moves nothing.
 - [x] 0.52.1 published (Alex).
-- [ ] **Alex:** push lib-factory and al-control with tags `v0.52.0` (`a41ab0f`), `v0.52.1`
-      (`67f74a4`), `v0.9.0` (pushing was blocked for Claude).
+- [x] Pushed with tags `v0.52.0`, `v0.52.1` (lib-factory) and `v0.9.0` (al-control), with
+      control-room, the orchestrator, skills, device-setup and every factory but tech, which
+      has no remote ([factory-tech issue](../../../../factories/factory-tech/docs/issues/factory-tech-no-git-remote.md)).
 
 ### Phase 4: Sync rules ✅ (device-setup `fd85ab3`)
 - [x] `unison/common.prf`: ignore `assemblyline/factories/[^/]+/\.factory` next to the
@@ -197,30 +198,50 @@ factory-template runs nowhere; its `temp/stations` moves on its next start.
 - [x] Workspace `CLAUDE.md`: **Runtime folder** in the vocabulary.
 - [x] docs-audit (the lib-factory-d8 session) told the stage 9 files are committed.
 
-### Phase 7: Public docs (assemblyline.sh) 🔄
-- [x] `content/docs` (`fa80a3a`): concepts, quickstart, ai-agents, method/bins,
+### Phase 7: Public docs (assemblyline.sh) ✅
+- [x] `content/docs` (`7c8d600` on `origin`): concepts, quickstart, ai-agents, method/bins,
       method/line-head-registry, guides factory-repo (the `.factory/` tree, not committed or
       synced), keep-station-data, redo-work, report-a-run, test-a-station, work-with-pdfs.
-- [ ] Landing: `src/landing/v2/Page.jsx` and `landing-kit/example-line.js` still show
-      `temp/work_records/…` and an old `temp/EX1_01_count_words.json`. Left for
-      `landing-page-designer`: the repo has landing work in progress (uncommitted).
-- [ ] `docs/positioning/claims.md` and the site's open WIPs that name the path (marketer /
-      docs-audit).
-- [ ] Ship the site (`ship`). The site's `npm test` fails (2) and `next build` fails on
-      `docAsMarkdown` not exported, with or without these edits (2026-12-05): fix that first.
+- [x] Shipped: CI and Deploy Main green for `9909341`; production smoke OK on `/`,
+      `/docs/method/bins`, `/docs/guides/factory-repo`, `/docs/quickstart` (iPhone 13 WebKit,
+      desktop Chromium); each page shows `.factory/` and no `temp/stations`. The local build
+      failure (`docAsMarkdown` not exported) was a stale `node_modules` and `.next`, not code.
+- Moved to an issue: the landing page (`Page.jsx`, `example-line.js`) and claim 20 still show
+  `temp/` paths: [assemblyline-sh-landing-shows-temp-paths.md](../../../../apps/assemblyline.sh/docs/issues/assemblyline-sh-landing-shows-temp-paths.md)
+  (landing-page-designer, marketer).
+- The orchestrator's doc commit shipped too: CI and Deploy Main green for `790f7b9`.
 
-### Phase 8: Contract and checkpoint ❌
-- [ ] [ae-lp-factories.md](ae-lp-factories.md) gains this stage; after it runs: remove the move
-      (decision 5) from the lib, the `temp/stations` fallback from al-control and
-      control-room, and the `.orchestrator` rule from `common.prf`. Release all three.
+### Phase 8: Checkpoint, contract, D9 🔄
+- [ ] **Checkpoint (spine rule 5), check on 2026-12-06:** one completed run of every live line
+      on `.factory/`. First 25 minutes after the deploys (to 17:12): completed runs on actual
+      TA, TU; alex EM, JB; chisel BK-BF; srga DP-CT, DP-HV, MI-CT, MI-HV; tech TD, TF;
+      vrudhijain BK-EM, BK-LS; alex-mac VM (181). Failed, both known before stage 9: chisel
+      BK-LS0 (Zoho's 10-year range, its own issue) and alex-mac VM0 (Voice Memos needs Full
+      Disk Access, stage 6). Still to see: alex BK-SR, JR, SI, TC (TC0 and TC2 use the new
+      `run_registry`), alex-mac AR, CAR, M, Y, chisel BK-DI, vrudhijain BK-DI. The VMA runs
+      pending or timed out belong to the Ather laptop (not running), not to this stage.
+      Recount: `scratchpad`-style script, or `al-orc work-records list --line <L>` per line.
+- [x] control-room and al-control show the bins (al-control checked on tech and alex).
+- [ ] Contract, after [ae-lp-factories.md](ae-lp-factories.md) runs (it has the stage 9 step):
+      remove `moveOldRuntimeFolders` and its calls from the lib; the `temp/stations` and
+      `.orchestrator/factory.json` fallbacks from al-control's probe and control-room
+      (`stations_root()`, `strip_stations_prefix()`'s `temp/` branch, the saved-tab regex);
+      the `.orchestrator` fallback in `check-intake.js`, `migrate-intake-registry.js` and the
+      srga, chisel and vrudhijain tests; the `.orchestrator` rule in `common.prf` (and
+      `~/.unison/`) and each factory's `.gitignore`. Release lib-factory, al-control (then
+      control-room's pin).
 - [ ] Grep the workspace for `temp/stations`, `temp/work_records`, `'temp', 'stations'`,
       `.orchestrator/factory.json`, `temp/<CODE>.json`: empty outside decision records,
       CHANGELOGs, `cli/al-factory`, and `scripts/migrate-conveyor.js` and
-      `migrate-to-stations.js` (phase 3).
-- [ ] Checkpoint (spine rule 5): every session restarted on the new version, one run of every
-      live line end to end, control-room and al-control show the bins, the orchestrator's smoke
-      check green.
-- [ ] Decision record D9; delete this WIP.
+      `migrate-to-stations.js`.
+- [ ] Decision record D9 (`docs/decisions/0009-…`); delete this WIP; the spine's stage 9 row ✅.
+
+Issues opened by this stage (2026-12-05), not part of its work:
+- [factory-tech has no git remote](../../../../factories/factory-tech/docs/issues/factory-tech-no-git-remote.md)
+- srga, chisel, vrudhijain: a test reads the generated `factory.json`, so it fails off the host
+  (`docs/issues/<factory>-config-test-needs-the-host.md` in each).
+- alex-mac's whisper test fails for its own reason, already in
+  `factory-alex-mac/docs/issues/factory-alex-mac-whisper-test-out-of-date.md`.
 
 ## Related Files
 
