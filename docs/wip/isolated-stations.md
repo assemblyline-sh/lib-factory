@@ -112,4 +112,4 @@ The key need: stations don't block other stations.
 - `src/factory.js`: `executeTask`, `getSessionId`, the poll loop
 - `src/orchestrator.js`: `getBaseHeaders` reads the session id
 - [simplify/session-runtime-model.md](simplify/session-runtime-model.md): loops, blocking and the options considered
-- [simplify/8-session-owns-scheduling.md](simplify/8-session-owns-scheduling.md): the scheduling change this deliberately avoids
+- [decision D8](../decisions/0008-the-orchestrator-keeps-scheduling.md): the orchestrator keeps scheduling; the change of roles this avoids

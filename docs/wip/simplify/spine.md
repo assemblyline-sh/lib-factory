@@ -7,7 +7,7 @@
 The factory pattern grew from an era when a station (then a "process") had several shared
 steps, configs lived apart from code, and the orchestrator dispatched every step. Lines have
 now run in production long enough to show which parts earn their keep. This spine lists eight
-separate cleanups, the order to do them in, and the rules that keep everything working
+separate cleanups (seven done or open, one decided against), the order to do them in, and the rules that keep everything working
 between them. Each cleanup has its own WIP; this file only sequences and links them.
 
 ---
@@ -43,7 +43,7 @@ between them. Each cleanup has its own WIP; this file only sequences and links t
 | 5 | The lib runs the workpiece loop; attaching moves onto ctx ✅ (0.46.0) | [decision D5](../../decisions/0005-the-lib-runs-the-workpiece-loop.md) | After 4, so 57 files are rewritten once, in the station shape. |
 | 6 | The lib owns line-head intake | [6-lib-owns-intake.md](6-lib-owns-intake.md) | After 4 for the same reason (28 files). Independent of 5. |
 | 7 | The orchestrator owns station and line definitions; push and pull go ✅ (0.51.2) | [decision D7](../../decisions/0007-the-orchestrator-owns-definitions.md) | Needs 4: one handler per station, so a definition is only the orchestrator's row. Decided 2026-12-04: the orchestrator, not code, has the final say. |
-| 8 | The factory session schedules its own runs ⚠️ not agreed | [8-session-owns-scheduling.md](8-session-owns-scheduling.md) | Needs 4 and 7. Not agreed (Alex, 2026-12-02): runs must stay triggerable from the orchestrator by API and webhook. Stage 4 makes the work-record claim the long-term dispatch path; revisit 8 after 7. On hold (Alex, 2026-12-04): the orchestrator keeps scheduling; stations stop blocking each other through [isolated stations](../isolated-stations.md) instead. |
+| 8 | The factory session schedules its own runs ✖ decided against | [decision D8](../../decisions/0008-the-orchestrator-keeps-scheduling.md) | Needs 4 and 7. Not agreed (Alex, 2026-12-02): runs must stay triggerable from the orchestrator by API and webhook. Decided 2026-12-04: the orchestrator keeps scheduling and stays the system of record; stations stop blocking each other through [isolated stations](../isolated-stations.md) instead. |
 
 ```
 1 dead code ─┐
@@ -51,7 +51,7 @@ between them. Each cleanup has its own WIP; this file only sequences and links t
              ▼
 3 conveyor ──► 4 steps ──┬─► 5 eachWorkpiece ─┐
                          ├─► 6 seed()         ├─► (stop here and still be consistent)
-                         └─► 7 orchestrator owns definitions ──► 8 scheduling
+                         └─► 7 orchestrator owns definitions   (8 scheduling: decided against, D8)
 ```
 
 5, 6 and 7 can go in any order after 4. The order above does the ones that shorten station
@@ -67,7 +67,6 @@ code first.
 | 5 | `execute(config, ctx)` calls `ctx.eachWorkpiece(wp => ({ sub_bin }))`; attaching is `ctx.attachReport(…)`. |
 | 6 | Line-heads call `ctx.seed()`. |
 | 7 | Definitions live only in the orchestrator; the session reads them at start and writes a generated, uncommitted `.orchestrator/factory.json`. |
-| 8 | The orchestrator is the record and the remote control; the session runs cron and watch. |
 
 ## Everything each stage must reach
 
@@ -88,7 +87,7 @@ code first.
   `factory-tech`, `factory-vrudhijain`.
 - `factory-ather-warranty` and `factory-alex-ather` live on the Ather laptop, not in this
   workspace. The stages skip them; [ae-lp-factories.md](ae-lp-factories.md) migrates them
-  once, after stage 8.
+  once, after the last open stage.
 
 **Release mechanics, per stage:**
 1. Deploy the orchestrator first when it must accept a new field (the expand step).
@@ -107,7 +106,7 @@ code first.
   Finish or fold it into stage 2.
 - `../ai-sdk-adoption.md`: unrelated.
 - `../isolated-stations.md`: not a stage. A station's run in its own process, so stations
-  don't block each other; no change to who schedules. Analysis in
+  don't block each other; no change to who schedules ([D8](../../decisions/0008-the-orchestrator-keeps-scheduling.md)). Analysis in
   [session-runtime-model.md](session-runtime-model.md).
 
 ## Parked (seen, not in this round)

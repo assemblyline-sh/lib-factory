@@ -5,13 +5,13 @@
 ## Bet: assembly-line-public
 
 How a factory session decides when work starts, what waits on what, and what one heavy station
-does to the others. Written to think through [stage 8](8-session-owns-scheduling.md) (who
-schedules), a station that pulls work when it is free, and CPU isolation, which may be one
+does to the others. Written to think through stage 8 (who
+schedules; decided against, [D8](../../decisions/0008-the-orchestrator-keeps-scheduling.md)), a station that pulls work when it is free, and CPU isolation, which may be one
 design. Read from the code on 2026-12-04 (lib 0.48.0).
 
 **Decided (Alex, 2026-12-04):**
 - The orchestrator stays the system of record and keeps scheduling; the factory takes on no
-  scheduling. [Stage 8](8-session-owns-scheduling.md) is on hold.
+  scheduling. Stage 8 is decided against: [D8](../../decisions/0008-the-orchestrator-keeps-scheduling.md).
 - Stations stop blocking each other through opt-in process isolation, with no change to roles:
   [isolated-stations.md](../isolated-stations.md). Isolation by default may follow, with
   evidence.
@@ -126,12 +126,12 @@ as the unit of record. `ctx.seed` and `eachWorkpiece` already report per workpie
 
 If the slot loop runs in a worker or child process, it fixes isolation at the same time.
 
-### A hybrid for stage 8
+### A hybrid: conveyor stations pull, the orchestrator dispatches the rest
 
 - **Conveyor stations** (`conveyor.from`) pull when free, owned by the session. This is
   pure local flow; the orchestrator adds a round trip and nothing else.
 - **Line-heads, cron, API and webhook triggers** stay dispatched by the orchestrator. This keeps
-  runs triggerable from the orchestrator, the reason stage 8 is not agreed.
+  runs triggerable from the orchestrator, the reason stage 8 was decided against.
 
 The orchestrator stays the orchestrator for everything that starts from outside the session.
 
@@ -151,7 +151,7 @@ If any of these is in Assembly Line's future, the orchestrator must keep dispatc
 - [ ] Which stations in the 8 factories do CPU work in-process? Any that run for minutes?
 - [ ] Is a work record per batch, per workpiece or per shift the right unit for the record?
 - [ ] Does the hybrid cover every trigger the factories use today?
-- [ ] Is the slot loop the same change as stage 8 for conveyor stations, or a stage of its own?
+- [ ] Is the slot loop the same change as the hybrid for conveyor stations, or a stage of its own?
 
 ## Related Files
 
@@ -163,4 +163,4 @@ If any of these is in Assembly Line's future, the orchestrator must keep dispatc
 - orchestrator `src/utils/queue/startJobRunner.js`: the pg-boss schedules
 - orchestrator `src/jobs/`: `checkScheduledStations`, `executeStation`, `runScheduledStation`,
   `reapStuckStations`, `expireFactorySessions`
-- [8-session-owns-scheduling.md](8-session-owns-scheduling.md), [decision D7](../../decisions/0007-the-orchestrator-owns-definitions.md), [spine.md](spine.md)
+- [decision D8](../../decisions/0008-the-orchestrator-keeps-scheduling.md), [decision D7](../../decisions/0007-the-orchestrator-owns-definitions.md), [spine.md](spine.md)

@@ -1,13 +1,13 @@
 # Simplify: carry the changes to the ae-lp factories
 
 ## Status: NOT STARTED
-## Priority: P3: done once, after all eight stages land
+## Priority: P3: done once, after the last open stage lands
 ## Bet: assembly-line-public
 
 Two factories live only on the Ather laptop (`ae-lp-3643`): `factory-ather-warranty` and
 `factory-alex-ather`. They are not in this workspace, and a session here can't reliably reach
 them over SSH. The [simplification stages](spine.md) migrate only the factories they can
-reach. When all eight have landed, this WIP carries their changes to the laptop factories
+reach. When the last open one has landed (stage 8 was decided against, D8), this WIP carries their changes to the laptop factories
 in one pass, in a Claude Code session on the laptop, and commits there.
 
 ---
@@ -20,7 +20,7 @@ can't grep, migrate or restart it, so each stage would stall on it. The laptop a
 
 ## Proposed Solution
 
-Wait until stage 8 is done. Then, on the laptop, bump both factories from their current lib
+Wait until every open stage is done. Then, on the laptop, bump both factories from their current lib
 version to the final one, and make every stage's factory changes in order. Each stage's WIP
 (or its decision record, once the WIP is deleted) is the spec. Restart and run each line once.
 
@@ -31,7 +31,7 @@ version to the final one, and make every stage's factory changes in order. Each 
   templating in stage 1, scenarios in stage 2, and so on) can break a laptop factory still
   on the old lib. Accepted (Alex, 2026-12-02): these factories may stop working until this
   WIP runs. Each stage should note what it breaks for them, so this pass knows what to fix.
-- **One big jump.** Going through eight breaking versions at once is harder to debug than one
+- **One big jump.** Going through seven breaking versions at once is harder to debug than one
   at a time. Apply the stages in order, and run the factory between stages if it helps.
 
 ## Implementation Phases
