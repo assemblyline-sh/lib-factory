@@ -1,6 +1,6 @@
 # Simplify: the docs describe what runs
 
-## Status: IN PROGRESS (~10%): audit done (2026-12-05); fixes not started
+## Status: IN PROGRESS (~10%): audit done, placement rule set (2026-12-05); fixes not started
 ## Priority: P2: the public site, API docs and READMEs still describe forms the spine removed; a reader following them hits errors
 ## Bet: assembly-line-public
 
@@ -29,16 +29,42 @@ reference pages and READMEs:
   definitions come from (D7) in al-control, control-room and the orchestrator's own docs;
   `isolate` on the site.
 
+## Where each kind of doc lives (Alex, 2026-12-05)
+
+| Reader | Needs | Lives in |
+|---|---|---|
+| **End user**: builds business logic with lines and stations | the method, how-to guides, and the reference for everything they call or run: `defineStation`, `ctx`, `wp`, env vars, the `factory` command, al-orc, al-control | the public docs, assemblyline.sh/docs (the Orchestrator's HTTP API stays in its own public docs, `content/docs/`, linked from the site) |
+| **Anyone arriving at a repo** | what it is, install, one example, where the docs are | a thin `README.md`: H1 → one sentence → install → one real example → links to the docs and `llms.txt` |
+| **Internal developer**: builds and maintains the repo | how it works inside, one mechanism per note | `docs/architecture/` (or a similar topic folder) in that repo |
+| **The repo's agent** | repo rules for working in it | `CLAUDE.md` |
+
+A README holds no reference: a long README changes for every feature and every internal
+change, more than one change driver. Its reference moves to the site; its internals move to
+`docs/architecture/`.
+
+**Standards every note follows** (engineering-standards `principles/documentation/`):
+- `structure/one-change-driver.md`, `single-idea-per-note.md`, `mece.md`: one mechanism or
+  task per note; no content in two places (the site and a README, a README and a note).
+- `structure/knowledge-notes-carry-no-history.md`: knowledge notes (site pages, architecture
+  notes, READMEs) cite no decision record, WIP, date, version or "was X"; a `## Why` states
+  the timeless reason. Logs link to notes, never the reverse.
+- `structure/hub-spoke-doc-placement.md`: a doc lives where its reader reaches for it.
+- `linking/cross-linking-notes.md` (root-relative links, a `## Related Notes` of 3–5 links at
+  the end), `linking/cross-repo-links.md` (GitHub URLs across repos).
+- `voice/brevity.md`, `meaningful-titles.md`, `actual-patterns-not-aspirational.md`.
+- marketing-standards `discoverability/github-repo-metadata.md`, `npm-package-metadata.md`:
+  the README's first screen.
+
 ## Scope
 
-**In:** `README.md`, `CLAUDE.md`, `docs/` (not `decisions/` or `wip/`), user-facing `--help`
-text, and public docs content, in: lib-factory, orchestrator.assemblyline.sh (`docs/`,
-`content/docs/`), assemblyline.sh (`content/docs/`, `docs/positioning`, `llms.txt`), skills,
-al-orc, al-control, control-room, factory-template, the workspace CLAUDE.md, al-factory's
-banner.
+**In:** every `README.md`, `CLAUDE.md`, `docs/` (not `decisions/` or `wip/`), user-facing
+`--help` text and public docs content, in: lib-factory, orchestrator.assemblyline.sh
+(`docs/`, `content/docs/`), assemblyline.sh (`content/docs/`, `docs/positioning`,
+`llms.txt`), skills, al-orc, al-control, control-room, factory-template, the workspace
+CLAUDE.md, al-factory's banner.
 
 **Out:**
-- Decision records: immutable.
+- Decision records: logs, immutable.
 - The site's home page (`src/app/(site)/page.jsx` shows `defineStep`): tracked in
   assemblyline.sh `docs/issues/assemblyline-sh-home-page-shows-steps.md`, and a landing-page
   change, which goes to `landing-page-designer`.
@@ -53,11 +79,19 @@ README changes; `--help` text changes ride the next release.
 - [x] **`enabled: false` on `defineStation`: removed** (Alex, 2026-12-05; in `fa905ae`,
       Unreleased). Discovery skipped the station but the Orchestrator kept queuing its runs,
       which failed as `Unknown station`; no factory set it. `defineStation` now throws on
-      `enabled`, naming `is_enabled`. The site's row goes in phase 4 once it's released.
-- [ ] **Architecture notes for the lib's newer parts** (conveyor and watchers, definitions at
-      start, `eachWorkpiece`, `seed`/`cursor`, `isolate`). The lib README covers them well.
-      Add notes only if `docs/architecture/` is meant to be complete; otherwise link the
-      README from `package-overview.md`. Recommended: link, don't duplicate.
+      `enabled`, naming `is_enabled`. The site's row goes in phase 2 once it's released.
+- [x] **Architecture notes for the lib's newer parts:** written, as internal notes (Alex,
+      2026-12-05, the table above). Phase 4.
+- [ ] **The site's reference section.** The site has the method and guides but no reference:
+      no page lists `defineStation`'s fields, every `ctx` and `wp` member, the lib's env vars,
+      or the `factory`, al-orc and al-control commands. Today those live only in READMEs.
+      Recommended: a `reference/` section (`station-definition`, `station-context`,
+      `workpiece`, `environment-variables`, `factory-command`, `al-orc`, `al-control`), one
+      page each, linked from the guides; `llms.txt` lists them.
+- [ ] **No note in engineering-standards says "READMEs are thin".** The rule follows from
+      one change driver, MECE and the marketing README rule, but isn't written down. Propose
+      `principles/documentation/structure/thin-readme.md` there (Alex decides; not this WIP's
+      work).
 
 **Paths: stage 9 moved the runtime to `.factory/`** (lib 0.52, [9-runtime-folder.md](9-runtime-folder.md)):
 `.factory/factory.json` (was `.orchestrator/factory.json`), `.factory/stations/` (was
@@ -69,22 +103,72 @@ the paths themselves; whichever reaches a file first does both, and ticks it in 
 ### Phase 1: Audit ✅
 - [x] Four passes (2026-12-05): lib-factory; orchestrator; assemblyline.sh and skills; CLIs,
       control-room, factory-template and the workspace CLAUDE.md. Findings below.
+- [x] History cited in knowledge notes (decision records, WIPs, dates): al-control
+      `docs/architecture` 6 of 8 notes, control-room 3 of 3, orchestrator 4 of 15; lib-factory,
+      the site and the Orchestrator's API docs none.
 
-### Phase 2: lib-factory ❌
-- [ ] `docs/architecture/task-structure.md:23,28-30`: drop `ctx.attachWorkpieces`; list
-      `eachWorkpiece`, `seed`, `cursor`; cut the `{{ }}` line to "sent as stored".
-- [ ] `docs/architecture/temp-file-storage.md:12`: `workpieces.json` ← `eachWorkpiece` /
-      `seed`; list `.factory/stations/<CODE>/intake-registry.jsonl` and `cursor.json`.
-- [ ] `docs/architecture/polling-loop.md:25-27`: "unless the station sets `isolate: true`".
-- [ ] `docs/architecture/package-overview.md:9-14`: add `eachWorkpiece`, `seed`/`cursor`,
-      `isolate`, definitions read at start (`factory.json`).
-- [ ] `docs/architecture/start-factory.md`: definitions are loaded by `startBinWatcher`.
-- [ ] `docs/architecture/local-station-runner.md`: a local run is in-process even with
-      `isolate: true`.
-- [ ] `README.md:14`: the install pin (`#v0.46.0`) → current or `#vX.Y.Z`.
-- [ ] `README.md:61-63`: a watcher asks the Orchestrator for a run (D8); it skips disabled and
-      archived stations. Add a short "three switches" section (`is_enabled`,
-      `schedule_enabled`, `auto_drain_enabled`).
+### Phase 2: The public docs (assemblyline.sh) ❌
+
+**New: the reference, from the READMEs** (after the decision above):
+- [ ] lib-factory README → `reference/`: Exports (the factory session entry point, the
+      conveyor and triggers, the station context, working through workpieces, creating
+      workpieces, template rendering, paths, workpiece helpers), Env Vars, Isolated stations,
+      Run a station locally. Merge with what the guides already say; no page repeats another.
+- [ ] al-orc and al-control READMEs → `reference/al-orc`, `reference/al-control`, each matching
+      `--help` (al-orc's README has no full command list today).
+- [ ] factory-template's README walkthrough: check it against `quickstart` and
+      `guides/factory-repo`; what the site lacks moves there.
+- [ ] `isolate` documented (`write-a-station`'s definition table, `run-a-factory-session:75`).
+- [ ] `llms.txt` (`src/app/llms.txt/route.js`): the reference pages; `:13` al-orc doesn't push.
+
+**Fixes to existing pages:**
+- [ ] `guides/test-a-station.mdx:60-61`: `seen_count`, not `skipped_count`.
+- [ ] `guides/run-a-factory-session.mdx`: "what happens at start" reads definitions from the
+      Orchestrator and writes `.factory/factory.json`; drop the "`enabled: false` → Skipped"
+      row (`:65`) once the lib release without `enabled` is out.
+- [ ] `guides/trigger-stations.mdx:9-16`: API and webhook rows (`POST /api/v1/stations/:id/run`).
+- [ ] `guides/debug-a-run.mdx`: "changed the station, nothing changed → restart the session".
+- [ ] `guides/process-workpieces.mdx:129,132`: `max_seed_per_run` must be in `configSchema`; a
+      line head using `ctx.cursor` must give a `dedup_key`.
+- [ ] `guides/environment-and-secrets.mdx:75`: "the config the run got".
+- [ ] `CLAUDE.md:11`: lib-worker → lib-factory.
+- [ ] `docs/positioning/` (`frame`, `landing-page`, `manufacturing-analogy`, `claims` claim 19,
+      `no-human-in-the-loop`): "step" → station, word swaps only; claim 19 rechecked with
+      `stations run` or deleted.
+
+### Phase 3: Thin READMEs ❌
+Each: H1 → one sentence → install → one real example → links to the site's docs and
+`llms.txt`. Reference goes to phase 2, internals to the repo's `docs/architecture/`.
+- [ ] lib-factory (286 lines today). Also: the install pin `#v0.46.0` goes with the rest.
+- [ ] al-orc (144), al-control (104): the `factory.json` explanation goes to the site's
+      reference and al-control's architecture notes; the `⚠` vs `!` mismatch is fixed where
+      the conventions land.
+- [ ] control-room (144), factory-template (134; `:45` "`stations run` needs no account" is
+      wrong, `:130-132` bins live in `.factory/stations/`), skills (76), orchestrator (36).
+- [ ] al-factory `README.md:5-7`: the deprecation banner points at `npx factory stations
+      list|run <CODE>`.
+
+### Phase 4: Internal notes ❌
+
+**lib-factory `docs/architecture/`:**
+- [ ] New notes, one mechanism each: `conveyor-and-watchers.md` (2 s and 10 s loops, the settle
+      guard, one workpiece at a time, `conveyed`/`convey_failed`, the in-flight check, closed
+      stations skipped, the watcher asks the Orchestrator for a run), `definitions.md` (read
+      at start with retries, `.factory/factory.json`, no live reload), `workpiece-loop.md`
+      (the doing-bin contract, batch and pool, `StopError`, orphan clean-up, one report at the
+      end), `intake.md` (the dot-folder build, one seed at a time, the order of registry
+      writes, the cursor saved only on a clean run), `isolated-runs.md` (a fork per run, a
+      crash fails retryable, the session id in the child, local runs in-process).
+- [ ] `task-structure.md:23,28-30`: drop `ctx.attachWorkpieces`; list `eachWorkpiece`, `seed`,
+      `cursor`; cut the `{{ }}` line to "sent as stored".
+- [ ] `temp-file-storage.md:12`: `workpieces.json` ← `eachWorkpiece` / `seed`; the registry and
+      `cursor.json` under `.factory/stations/<CODE>/` (stage 9 may already have replaced
+      this note with `runtime-folder.md`).
+- [ ] `polling-loop.md:25-27`: "unless the station sets `isolate: true`".
+- [ ] `package-overview.md:9-14`: every mechanism, linking its note.
+- [ ] `start-factory.md`: definitions are loaded by `startBinWatcher`.
+- [ ] `local-station-runner.md`: in-process even with `isolate: true`.
+- [ ] Links: root-relative, a `## Related Notes` section on each note.
 - [ ] `src/orchestrator.js:245-246` JSDoc: "`ctx.seed` reports what it created".
 - [ ] `CLAUDE.md` package structure: add `utils/markdown.js`, `orchestrator-url.js`, `pooled.js`.
 - [ ] `docs/issues/lib-factory-migration-scripts-outlive-their-note.md`: the refusal now comes
@@ -93,7 +177,15 @@ the paths themselves; whichever reaches a file first does both, and ticks it in 
 - [ ] `docs/issues/method-waiting-work-sits-in-input.md`: "never bin-watched" →
       "`auto_drain_enabled` off".
 
-### Phase 3: orchestrator.assemblyline.sh ❌
+**al-control, control-room `docs/architecture/`:**
+- [ ] Strip history (decision records, WIPs, dates) from al-control's 6 notes and
+      control-room's 3; a `## Why` keeps the timeless reason.
+- [ ] al-control `probe-does-io-client-does-logic.md`: lines and stations come from
+      `.factory/factory.json`, written at session start; none until the session has started
+      once. control-room `CLAUDE.md:15,58`: the same, and the watcher asks the Orchestrator for
+      a run for `auto_drain_enabled` stations.
+
+### Phase 5: orchestrator.assemblyline.sh ❌
 
 **Public API docs (`content/docs/`):**
 - [ ] Lines API reference: `endpoints/lines/` (list with `?location=` and `?include_archived`,
@@ -112,6 +204,7 @@ the paths themselves; whichever reaches a file first does both, and ticks it in 
       factory-sessions.
 
 **Internal docs (`docs/`):**
+- [ ] Strip history from the 4 architecture notes that cite it.
 - [ ] D7 and D8 in `CLAUDE.md`, `README.md`, `architecture/factory-architecture.md` (the
       Orchestrator holds the only definition; the session reads `GET /api/v1/lines?location=`
       at start; restart warnings and the banner; the Orchestrator schedules every run, factory
@@ -143,25 +236,7 @@ the paths themselves; whichever reaches a file first does both, and ticks it in 
 `security/multi-tenancy.md` Items and a dead link; `security/README.md` NextAuth → BetterAuth;
 `operations/README.md` dead link; the `.claude/agents/parser-*` agents inherited from FinOpsBricks.
 
-### Phase 4: assemblyline.sh ❌
-- [ ] `content/docs/guides/test-a-station.mdx:60-61`: `seen_count`, not `skipped_count`.
-- [ ] `guides/run-a-factory-session.mdx:75`: `isolate: true`; "what happens at start": reads
-      definitions from the Orchestrator, writes `.factory/factory.json`.
-- [ ] `guides/write-a-station.mdx`: `isolate` in the definition table.
-- [ ] `guides/run-a-factory-session.mdx:65`: drop the "`enabled: false` → Skipped" row, once the
-      lib release without `enabled` is out.
-- [ ] `guides/trigger-stations.mdx:9-16`: API and webhook rows (`POST /api/v1/stations/:id/run`).
-- [ ] `guides/debug-a-run.mdx`: "changed the station, nothing changed → restart the session".
-- [ ] `guides/process-workpieces.mdx:129,132`: `max_seed_per_run` must be in `configSchema`; a
-      line head using `ctx.cursor` must give a `dedup_key`.
-- [ ] `guides/environment-and-secrets.mdx:75`: "the config the run got".
-- [ ] `src/app/llms.txt/route.js:13`: al-orc doesn't push.
-- [ ] `CLAUDE.md:11`: lib-worker → lib-factory.
-- [ ] `docs/positioning/` (`frame`, `landing-page`, `manufacturing-analogy`, `claims` claim 19,
-      `no-human-in-the-loop`): "step" → station, word swaps only; claim 19 rechecked with
-      `stations run` or deleted.
-
-### Phase 5: skills ❌
+### Phase 6: skills ❌
 - [ ] `SKILL.md:181-182`, `cutover.md:76`: items already captured show as `seen`, not skipped.
 - [ ] `name-map.md:12`: `v0.51.2`. `:31`: add the removed APIs to `scan-worker.sh` and
       `apply-renames.sh`'s greps, or reword. `:102`: `<old key field>` placeholder in the jq.
@@ -169,29 +244,21 @@ the paths themselves; whichever reaches a file first does both, and ticks it in 
 - [ ] `scan-worker.sh:90`: also list `*-registry.jsonl` and `watermark.json`.
 - [ ] `CHANGELOG.md:32-34`: the stale `v0.2.0` / `steps list` bullet.
 
-### Phase 6: CLIs, control-room, factory-template, workspace ❌
-- [ ] factory-template `README.md:45`: `stations list` needs no account; `stations run` reads
-      the Orchestrator (`--empty` runs without it). `:130-132`: bins live in `.factory/stations/`.
-      Step 7: point at EX0 (`ctx.seed`), EX1 (`eachWorkpiece`), `conveyor.from`.
+### Phase 7: CLI help, UI text, CLAUDE.md files ❌
 - [ ] factory-template `CLAUDE.md`: `ctx.cursor`, `isolate`, `--empty`, a local run conveys first.
-- [ ] al-orc `README.md`: a command table matching `--help`; warnings print `⚠`, not `!`
-      (`:47` vs `:132`). `--help` (`src/cli/index.js:57`): `stations` creates, edits, runs and
-      queries. Comment `:9`: "running a station locally".
-- [ ] al-control `README.md`, `docs/architecture/probe-does-io-client-does-logic.md`: lines and
-      stations come from `.factory/factory.json`, written at session start; no lines until
-      the session has started once. `--help` (`src/cli/index.js:139`): "conveyor order".
-      Comment `workpieces/show.js:64`: "station".
-- [ ] control-room `README.md`, `CLAUDE.md:15,58`: definitions come from `factory.json`; the
-      watcher asks the Orchestrator for a run for `auto_drain_enabled` stations. Tooltip
-      `src/views/workpiece/ViewWorkpiece.jsx:162`: "Start the factory session to link work
-      records" (UI text: a one-line change, not a layout change).
-- [ ] al-factory `README.md:5-7`: the banner points at `npx factory stations list|run <CODE>`.
+- [ ] al-orc `--help` (`src/cli/index.js:57`): `stations` creates, edits, runs and queries.
+      Comment `:9`: "running a station locally".
+- [ ] al-control `--help` (`src/cli/index.js:139`): "conveyor order". Comment
+      `workpieces/show.js:64`: "station".
+- [ ] control-room tooltip `src/views/workpiece/ViewWorkpiece.jsx:162`: "Start the factory
+      session to link work records" (UI text: a one-line change, not a layout change).
 - [ ] Workspace `CLAUDE.md:39,47-48`: a factory repo holds handlers, not definitions; the
-      Orchestrator holds every definition (D7) and schedules every run (D8).
+      Orchestrator holds every definition and schedules every run.
 
-### Phase 7: Ship and check ❌
+### Phase 8: Ship and check ❌
 - [ ] Commit per repo; `ship` the orchestrator and assemblyline.sh and check the pages live.
 - [ ] Re-run the old-form grep in every repo in scope; it comes back empty or only history.
+- [ ] No knowledge note cites a decision record, WIP or date; no README holds reference.
 - [ ] Delete this WIP; mark the docs stage done in the spine.
 
 ## Related Files
