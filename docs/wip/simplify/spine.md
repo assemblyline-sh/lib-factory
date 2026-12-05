@@ -100,6 +100,8 @@ code first.
 
 - **Stage 6:** its week-long checkpoint ends 2026-12-11; then D6 and its WIP closes.
 - **The Ather laptop factories:** [ae-lp-factories.md](ae-lp-factories.md), after stage 6.
+- **The docs catch up** with every stage (rule 4): [docs-audit.md](docs-audit.md), audited
+  2026-12-05.
 - Then this spine is done: delete it.
 
 No new change to the core architecture is planned (Alex, 2026-12-05). The ideas below stay
