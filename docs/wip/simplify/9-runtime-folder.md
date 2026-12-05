@@ -1,6 +1,6 @@
 # Simplify 9: The runtime gets a folder, `.factory/`
 
-## Status: IN PROGRESS (~15%): phase 2 code done, waiting on the al-control 0.9.0 publish
+## Status: IN PROGRESS (~35%): phases 2 and 3 committed; al-control 0.9.0 and lib-factory 0.52.0 wait to be published
 ## Priority: P3: `temp/` mixes the runtime's state with scratch files, and nothing says which is which
 ## Bet: assembly-line-public
 
@@ -56,9 +56,11 @@ of them is shared with everything else:
    stay on the factory floor, the host where the session runs; Unison skips `.factory/` as it
    skips `.orchestrator/` today. al-control and control-room already read a host's bins over
    SSH, not from a synced copy.
-5. **The lib moves the old folders itself.** At start (the factory session and the `factory`
-   command), if `.factory/stations` doesn't exist and `temp/stations` does, the lib renames it
-   into place; the same for `work_records`. A rename on one disk is instant and loses nothing,
+5. **The lib moves the old folders itself.** When the lib is first imported, if
+   `.factory/stations` doesn't exist and `temp/stations` does, the lib renames it into place;
+   the same for `work_records`. Import time, not `startFactory` (2026-12-05): every factory calls
+   `startBinWatcher()` first, and its conveyor's `bin()` would create `.factory/stations/`
+   before a later move, which would then be skipped and the bins would look empty. A rename on one disk is instant and loses nothing,
    so each host migrates the first time it restarts on the new version. The move is our change's
    own risk (a host restarted without it would see empty bins), so it is built, not noted. It
    goes in the contract phase, once the Ather laptop factories have moved.
@@ -108,21 +110,24 @@ into the lib (spine, parked: `factory start`).
 - [ ] **Alex:** publish al-control 0.9.0 (`npm publish` in `cli/al-control`), then in
       control-room `npm install` (lock), `npm run check:probe`, release 0.6.0 and push both.
 
-### Phase 3: The lib ❌
-- [ ] `src/factoryPaths.js`: one root, `.factory/`; `bin()`, `workRecordDir()` under it.
-- [ ] `src/utils/workpiece-station.js`, `src/orchestrator.js`, `src/seed.js` (registry,
-      cursor), `src/definitions.js` (`.factory/factory.json`), `src/local-run.js`
-      (`.factory/runs/<CODE>.json`), `src/cli/index.js` (help text): through `factoryPaths`,
-      no path built anywhere else.
-- [ ] The move (decision 5), called by `startFactory` and the `factory` command before
-      anything reads a bin. Logs one line per folder moved.
-- [ ] `scripts/check-intake.js`, `scripts/migrate-intake-registry.js`: the new paths.
-      `migrate-conveyor.js` and `migrate-to-stations.js` read the old committed
-      `.orchestrator/stations/` of factories not yet on stage 3/4 (the Ather laptop ones):
-      unchanged.
-- [ ] Tests: `test/definitions`, `local-run`, `seed`, `workpiece-station`, `cli`; the move
-      (both folders, one, none, `.factory/` already there).
-- [ ] This repo's `.gitignore`: `.factory/`. Release (`/release`), publish, `/bump-dependents`.
+### Phase 3: The lib ✅ (0.52.0, `a41ab0f`)
+- [x] `src/factoryPaths.js`: `FACTORY_DIR`, `bin()`, `stationsDir()`, `workRecordDir()` under
+      `.factory/`, and `moveOldRuntimeFolders()`, run at import (decision 5). Both folders
+      present: it warns and moves nothing.
+- [x] `workpiece-station.js`, `orchestrator.js`, `seed.js`, `definitions.js`
+      (`.factory/factory.json`), `local-run.js` (`.factory/runs/<CODE>.json`), `cli/index.js`
+      (help): through `factoryPaths`.
+- [x] `scripts/check-intake.js` (`.factory/`; its header warns that importing the lib moves
+      the folders), `scripts/migrate-intake-registry.js` (`.factory/stations`, else
+      `temp/stations`). `migrate-conveyor.js` and `migrate-to-stations.js` unchanged.
+- [x] Tests: the move (both, one, none, already moved, both present) and the `factory` command
+      moving an old `temp/stations`; 142 pass. Checked on a copy of factory-template: its
+      `temp/stations` and `temp/work_records` moved, `temp/EX*.json` stayed.
+- [x] `.gitignore`: `.factory/`. README, CLAUDE.md, `docs/architecture/` (`runtime-folder.md`
+      replaces `temp-file-storage.md`).
+- [ ] **Alex:** tag `v0.52.0`, push, `npm publish`. **No `/bump-dependents`:** each factory
+      moves to 0.52 in phase 5 together with its own paths (a station that reads
+      `temp/stations/…` by hand would lose its files).
 
 ### Phase 4: Sync rules ❌
 - [ ] `~/ec2code/alex/device-setup/unison/common.prf`: ignore
