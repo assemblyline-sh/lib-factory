@@ -196,56 +196,60 @@ Each: H1 → one sentence → install → one real example → links to the site
   host, the query cache exists) and were rewritten; five issue files in lib-factory
   `docs/issues/` for the code behaviour found on the way (below).
 
-### Phase 5: orchestrator.assemblyline.sh ❌
+### Phase 5: orchestrator.assemblyline.sh ✅ (`78433169`, `61ad1548`)
 
 **Public API docs (`content/docs/`):**
-- [ ] Lines API reference: `endpoints/lines/` (list with `?location=` and `?include_archived`,
+- [x] Lines API reference: `endpoints/lines/` (list with `?location=` and `?include_archived`,
       create, get, update with `warnings`, archive, unarchive, tags), a Line object, `_meta.json`.
-- [ ] `stations/create.mdx`, `update.mdx`: the full body (`short_code`, `line`, schedule
+- [x] `stations/create.mdx`, `update.mdx`: the full body (`short_code`, `line`, schedule
       fields), `warnings` in the response, the `watch_enabled`, `dependencies` and `location`
       refusals.
-- [ ] `stations/get.mdx` example: `conveyor`, `auto_drain_enabled`, schedule fields.
-- [ ] `stations/archive.mdx`, `unarchive.mdx`: the restart `warnings`; `process_watchers` →
+- [x] `stations/get.mdx` example: `conveyor`, `auto_drain_enabled`, schedule fields.
+- [x] `stations/archive.mdx`, `unarchive.mdx`: the restart `warnings`; `process_watchers` →
       `station_watchers` (also `delete.mdx:56`); drop the garbled alias note (`index.mdx:17`,
       `archive.mdx:15`).
-- [ ] `stations/run.mdx`: factory watchers call this endpoint (D8); drop the fan-out use case.
-- [ ] `work-records/list.mdx:21-22`: the duplicated `station` row.
-- [ ] `authentication.mdx:49-53`: `factory_sessions` (read-only); lines use the `stations` scope.
-- [ ] `_meta.json`: tags, stations archive/unarchive/tags, factory attach-file and disconnect,
+- [x] `stations/run.mdx`: factory watchers call this endpoint (D8); drop the fan-out use case.
+- [x] `work-records/list.mdx:21-22`: the duplicated `station` row.
+- [x] `authentication.mdx:49-53`: `factory_sessions` (read-only); lines use the `stations` scope.
+- [x] `_meta.json`: tags, stations archive/unarchive/tags, factory attach-file and disconnect,
       factory-sessions.
 
 **Internal docs (`docs/`):**
-- [ ] Strip history from the 4 architecture notes that cite it.
-- [ ] D7 and D8 in `CLAUDE.md`, `README.md`, `architecture/factory-architecture.md` (the
+- [x] Strip history from the 4 architecture notes that cite it.
+- [x] D7 and D8 in `CLAUDE.md`, `README.md`, `architecture/factory-architecture.md` (the
       Orchestrator holds the only definition; the session reads `GET /api/v1/lines?location=`
       at start; restart warnings and the banner; the Orchestrator schedules every run, factory
       watchers call `/run`).
-- [ ] `architecture/trigger-types.md`: rewrite around D8 (cron, run now, `POST
+- [x] `architecture/trigger-types.md`: rewrite around D8 (cron, run now, `POST
       /api/v1/stations/:id/run` for API and webhook, factory watchers).
-- [ ] `architecture/station-scope.md`: delete (item scope doesn't exist) and its links.
-- [ ] `architecture/glossary.md:20`: order from `conveyor.from`; repoint or drop the
+- [x] `architecture/station-scope.md`: delete (item scope doesn't exist) and its links.
+- [x] `architecture/glossary.md:20`: order from `conveyor.from`; repoint or drop the
       FinOpsBricks handbook "canonical" links; the dead `../wip/station-to-station.md` link.
-- [ ] `architecture/how-things-work/station-run-cli.md:150,291-292,332-333`: "push" and
+- [x] `architecture/how-things-work/station-run-cli.md:150,291-292,332-333`: "push" and
       `step_queue_id`.
-- [ ] `architecture/how-things-work/station-run-ui.md:157,169,187`: "step" → "task".
-- [ ] `architecture/scheduled-station-execution.md`: `isStationDue`, the `proc_` id,
+- [x] `architecture/how-things-work/station-run-ui.md:157,169,187`: "step" → "task".
+- [x] `architecture/scheduled-station-execution.md`: `isStationDue`, the `proc_` id,
       `startJobRunner.js`, the `is_enabled` and `archived_at` filters.
-- [ ] `architecture/factory-sessions.md`: `user_agent`, `factory_package`/`factory_version`,
+- [x] `architecture/factory-sessions.md`: `user_agent`, `factory_package`/`factory_version`,
       "process" where it means the OS process, `startJobRunner.js`.
-- [ ] `architecture/workpiece-bundle-locality.md:3,14,41`: "factory session station".
-- [ ] `data-models/README.md:10,12`: `conveyor` and the three switches; drop the `step_queue` row.
-- [ ] `operations/` (`deployment`, `environment-setup`, `monitoring`, `troubleshooting`): "job
+- [x] `architecture/workpiece-bundle-locality.md:3,14,41`: "factory session station".
+- [x] `data-models/README.md:10,12`: `conveyor` and the three switches; drop the `step_queue` row.
+- [x] `operations/` (`deployment`, `environment-setup`, `monitoring`, `troubleshooting`): "job
       runner", not "factory session"; MODE values `server`/`jobs`/`both`; `factoryAuth.js`.
       `troubleshooting`: "a change didn't take effect → restart the session".
-- [ ] `operations/import-finopsbricks.md`: steps, `step_queue`, `stations push`; extend its
+- [x] `operations/import-finopsbricks.md`: steps, `step_queue`, `stations push`; extend its
       open issue (the script also writes `dependencies` and `watch_enabled`).
-- [ ] `security/authorization.md`: `factoryAuth.js`; the real scopes, not items.
-- [ ] `.claude/commands/spar.md`, `review/test-coverage.md`: MODE `jobs`, `startJobRunner.js`.
+- [x] `security/authorization.md`: `factoryAuth.js`; the real scopes, not items.
+- [x] `.claude/commands/spar.md`, `review/test-coverage.md`: MODE `jobs`, `startJobRunner.js`.
 
 **Not from the spine, found on the way** (fix if cheap, else add to the leftovers issue):
 `guides/README.md` dead link and Items examples in `testing-patterns.md`;
 `security/multi-tenancy.md` Items and a dead link; `security/README.md` NextAuth → BetterAuth;
 `operations/README.md` dead link; the `.claude/agents/parser-*` agents inherited from FinOpsBricks.
+- Also: Factory Sessions, factory attach-file and disconnect pages written; `stations/list`
+  (`?is_enabled=`, `?line=`), the Station object and archive fixed against the routes; the
+  4 inherited `.claude/agents/parser-*` deleted. Code leftovers added to the orchestrator's
+  `docs/issues/orchestrator-small-leftovers-in-docs-and-code.md`.
 
 ### Phase 6: skills ✅ (skills `feb678f`)
 - [x] `SKILL.md:181-182`, `cutover.md:76`: items already captured show as `seen`, not skipped.
