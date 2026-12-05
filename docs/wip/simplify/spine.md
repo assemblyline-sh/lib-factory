@@ -42,7 +42,7 @@ between them. Each cleanup has its own WIP; this file only sequences and links t
 | 4 | Remove steps ✅ (0.43.0) | [decision D4](../../decisions/0004-a-station-is-one-handler.md) | Needs 3. A station has one handler and one config; the work record replaces the step queue. |
 | 5 | The lib runs the workpiece loop; attaching moves onto ctx ✅ (0.46.0) | [decision D5](../../decisions/0005-the-lib-runs-the-workpiece-loop.md) | After 4, so 57 files are rewritten once, in the station shape. |
 | 6 | The lib owns line-head intake | [6-lib-owns-intake.md](6-lib-owns-intake.md) | After 4 for the same reason (28 files). Independent of 5. |
-| 7 | The orchestrator owns station and line definitions; push and pull go | [7-orchestrator-owns-definitions.md](7-orchestrator-owns-definitions.md) | Needs 4: one handler per station, so a definition is only the orchestrator's row. Decided 2026-12-04: the orchestrator, not code, has the final say. |
+| 7 | The orchestrator owns station and line definitions; push and pull go ✅ (0.51.2) | [decision D7](../../decisions/0007-the-orchestrator-owns-definitions.md) | Needs 4: one handler per station, so a definition is only the orchestrator's row. Decided 2026-12-04: the orchestrator, not code, has the final say. |
 | 8 | The factory session schedules its own runs ⚠️ not agreed | [8-session-owns-scheduling.md](8-session-owns-scheduling.md) | Needs 4 and 7. Not agreed (Alex, 2026-12-02): runs must stay triggerable from the orchestrator by API and webhook. Stage 4 makes the work-record claim the long-term dispatch path; revisit 8 after 7. On hold (Alex, 2026-12-04): the orchestrator keeps scheduling; stations stop blocking each other through [isolated stations](../isolated-stations.md) instead. |
 
 ```
@@ -118,6 +118,8 @@ code first.
   and DP steps and utils (23 differing util files between chisel and vrudhijain).
 - **The orchestrator and control-room overlap** on line and station views. Revisit after 7,
   when both read the same definitions.
+- **`factory start`:** one lib command instead of the 4 `src/index.js` variants across the
+  factories, with the temp pruner moved into the lib. Left open by stage 7.
 
 ## Evidence
 
