@@ -1,6 +1,6 @@
 # Simplify: the docs describe what runs
 
-## Status: IN PROGRESS (~95%): phases 1–7 done (2026-12-05); shipping; the `enabled` row waits for the lib release
+## Status: IN PROGRESS (~98%): shipped (2026-12-05); left: the site's `enabled` row after the lib release, al-factory's banner, the thin-README proposal
 ## Priority: P2: the public site, API docs and READMEs still describe forms the spine removed; a reader following them hits errors
 ## Bet: assembly-line-public
 
@@ -288,7 +288,11 @@ Each: H1 → one sentence → install → one real example → links to the site
   calls `startFactory` never writes it.
 
 ### Phase 8: Ship and check ❌
-- [ ] Commit per repo; `ship` the orchestrator and assemblyline.sh and check the pages live.
+- [x] Commit per repo; `ship` the orchestrator and assemblyline.sh and check the pages live
+      (2026-12-05: assemblyline.sh `9909341`, orchestrator `790f7b95`; CI and deploy green;
+      smoke OK on mobile WebKit and desktop Chromium, public pages only). Every other repo
+      pushed, except al-factory: its GitHub repo is archived, so its banner commit `e3feedd`
+      stays local until Alex unarchives it or drops it.
 - [x] Re-run the old-form grep in every repo in scope; it comes back empty or only history.
 - [x] No knowledge note cites a decision record, WIP or date; no README holds reference.
 - [ ] Delete this WIP; mark the docs stage done in the spine.
