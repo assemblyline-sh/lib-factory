@@ -82,6 +82,8 @@ code first.
 - `skills/`: the public plugin (`migrate-worker-to-factory` references steps, `move_files`,
   scenarios, `watch_enabled`).
 - The workspace `CLAUDE.md` (vocabulary) and each repo's `CLAUDE.md` and README.
+- Outside the workspace: the VS Code extension (`finopsbricks/vscode/vscode-helper`),
+  `finopsbricks/lib/factory-scene`, and Claude Code commands that scaffold repos.
 
 **Factories**, each migrated and restarted on its own host:
 - `factory-template`: the starter, and the docs' examples come from it.
@@ -112,6 +114,14 @@ code first.
   assemblyline.sh/docs, thin READMEs, internal notes in each repo's `docs/architecture/`
   (engineering-standards `principles/documentation/structure/thin-readme.md`). The WIP,
   `docs-audit.md`, is in git history; the code behaviour it found is in `docs/issues/`.
+- **Repos the list above missed** (found 2026-12-05), each still on the old forms:
+  - [vscode-extension.md](vscode-extension.md): the VS Code extension, still
+    `finopsbricks/vscode-helper`, reads `temp/`, `.orchestrator/` and `src/steps`; it moves to
+    the workspace.
+  - [factory-scene.md](factory-scene.md): the explainer's 3D scene builds a line from
+    `.orchestrator/` and `move_files` steps.
+  - [stale-scaffolds.md](stale-scaffolds.md): the `worker-repo` commands that scaffold a
+    lib-worker repo, and an engineering-standards example on `temp/stations/`.
 - Then this spine is done: delete it.
 
 Apart from stage 9, no new change to the core architecture is planned (Alex, 2026-12-05). The ideas below stay
