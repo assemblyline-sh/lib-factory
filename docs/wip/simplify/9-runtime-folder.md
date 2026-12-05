@@ -150,6 +150,15 @@ For each factory, in its repo, then on its host:
       - **tech:** `lib/tracker.js`, `TD0`; tests `TD0`, `TD2`.
       - **actual:** `utils/watermark.js`. **srga:** `scripts/backfill-vendor-ids.js`; test
         `post-to-tally`. **template:** none in code.
+- [ ] Tests that build `tmp/temp/stations/…` or read `.orchestrator/factory.json` move to
+      `.factory/` in the same commit as the bump to 0.52 (they follow the installed lib).
+- [ ] Station configs in the orchestrator that point into the station folders (2026-12-05):
+      alex TC0 and TC2 `run_registry`, vrudhijain BK-EM0 and BK-EM1 `intake_registry`
+      (`temp/stations/…` → `.factory/stations/…`), changed with `al-orc` at that factory's
+      deploy, and their `configSchema` defaults. `inbox_dir`, `watch_path` (`temp/inbox`) and
+      actual's `data_dir` (`temp/actual-data`) are the factory's scratch: unchanged.
+- [ ] Scripts that read `.orchestrator/factory.json` or `temp/stations`: chisel
+      `scripts/bkdi4-redo/lib.js`, srga `scripts/backfill-vendor-ids.js`.
 - [ ] `.gitignore`: `.factory/` replaces `.orchestrator/`; `temp/` stays.
       `jsconfig.json`: exclude `.factory`. `.env.example` comments (alex, alex-mac).
 - [ ] Deploy (alex-linux-pc: commit, `sync.sh`, `pm2 restart`; the Mac for alex-mac). Check
