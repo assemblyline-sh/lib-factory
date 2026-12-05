@@ -140,6 +140,9 @@ into the lib (spine, parked: `factory start`).
       `.orchestrator` rule (that one stays until phase 8).
 - [x] `unison/what-to-sync.md`: the `.factory/` row, and factory-alex's paragraph in "running
       on both machines".
+- [x] Installed on the Mac: `cp unison/common.prf ~/.unison/` (Unison reads the installed copy;
+      the first sync after the repo change still copied three empty `.factory/stations/` trees
+      to Linux, now removed). A sync afterwards left `.factory/` alone.
 - Sync both factory folders on both machines right before each deploy in phase 5.
 
 ### Phase 5: Migrate every factory 🔄
@@ -150,6 +153,18 @@ srga, tech and vrudhijain: the Mac's synced copies of factories that run on alex
 deleted those folders on the host. No sync ran; they were renamed back and checked against
 the host with `rsync -n` (no file differs on the Mac, nothing added). Fixed in 0.52.1. Until
 0.52.1 is installed on the Mac, don't run a factory's tests or `factory` command there.
+
+**Code committed in all 8 factories (2026-12-05):** template `40a2b88`, tech `5ad7482`, actual
+`35a964c`, srga `cc980a7`, vrudhijain `253e5f9`, chisel `fe75378`, alex `01b590b`, alex-mac
+`8032e55`; synced to Linux. Each has `^0.52.0` in `package.json`; the Mac's `node_modules` holds
+a local 0.52.1 (`npm install --no-save` of its tarball). Tests on 0.52.1: all pass but four that
+failed before too: srga `post-to-tally`, vrudhijain and chisel `bk-di5-post` (no `factory.json`
+on the Mac for factories that run on Linux) and alex-mac `openrouter-whisper`. `.orchestrator/`
+stays in each `.gitignore` until phase 8. Linux still runs 0.51 (its `node_modules`); the new
+code reaches its files through `bin()`, so it works on either version until the deploy.
+
+Before deploying: publish 0.52.1, `npm install @assemblyline/lib-factory@^0.52.1` in each
+factory and commit (0.52.0 moves on import).
 
 For each factory, in its repo, then on its host:
 - [ ] Code: every `'temp', 'stations'` and `'temp', 'work_records'` path through `bin()`
