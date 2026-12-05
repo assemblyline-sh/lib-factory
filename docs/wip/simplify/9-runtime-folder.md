@@ -221,7 +221,11 @@ factory-template runs nowhere; its `temp/stations` moves on its next start.
       `run_registry`), alex-mac AR, CAR, M, Y, chisel BK-DI, vrudhijain BK-DI. The VMA runs
       pending or timed out belong to the Ather laptop (not running), not to this stage.
       Recount: `scratchpad`-style script, or `al-orc work-records list --line <L>` per line.
-- [x] control-room and al-control show the bins (al-control checked on tech and alex).
+- [x] al-control shows the bins (checked on tech and alex).
+- [x] control-room shows the bins: the Mac ran 0.5.0 (every factory `0/0/0/0`); 0.6.0 built
+      and installed in `/Applications` (2026-12-05) shows them (factory-alex 196 in input,
+      232 failed, as al-control). 0.6.0 isn't released yet: control-room's
+      `docs/wip/nextjs-security-upgrade.md`.
 - [ ] Contract, after [ae-lp-factories.md](ae-lp-factories.md) runs (it has the stage 9 step):
       remove `moveOldRuntimeFolders` and its calls from the lib; the `temp/stations` and
       `.orchestrator/factory.json` fallbacks from al-control's probe and control-room
