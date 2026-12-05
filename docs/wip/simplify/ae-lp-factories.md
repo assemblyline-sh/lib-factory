@@ -69,6 +69,14 @@ factories from their current lib version to the final one, and make every stage'
 - [ ] Stage 7 ([D7](../../decisions/0007-the-orchestrator-owns-definitions.md), lib 0.51):
       once the Orchestrator holds every station's final form, delete `.orchestrator/`,
       gitignore it, and restart; the session reads its definitions from the Orchestrator.
+- [ ] Stage 9 ([9-runtime-folder.md](9-runtime-folder.md), lib 0.52.1): station code reaches its
+      own files through `bin(<CODE>)`, never `'temp', 'stations'`; tests and docs use
+      `.factory/`; `.gitignore` gets `.factory/`, `jsconfig.json` excludes it. A station config
+      that holds a path into the station folders changes to `.factory/stations/…` with
+      `al-orc --profile ather stations edit`, with the session stopped. The first start on 0.52.1
+      moves `temp/stations` and `temp/work_records` into `.factory/` (check the log for
+      `Moved`); then delete `.orchestrator/`. Run the stage 6 scripts before this bump: they
+      read either layout.
 - Stage 8 was decided against ([D8](../../decisions/0008-the-orchestrator-keeps-scheduling.md)):
   nothing to do.
 

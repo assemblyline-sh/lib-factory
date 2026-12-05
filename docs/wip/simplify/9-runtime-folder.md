@@ -1,6 +1,6 @@
 # Simplify 9: The runtime gets a folder, `.factory/`
 
-## Status: IN PROGRESS (~35%): phases 2 and 3 committed; al-control 0.9.0 and lib-factory 0.52.0 wait to be published
+## Status: IN PROGRESS (~85%): every factory runs on `.factory/` (0.52.1, 2026-12-05); pushes, the site ship and the contract remain
 ## Priority: P3: `temp/` mixes the runtime's state with scratch files, and nothing says which is which
 ## Bet: assembly-line-public
 
@@ -132,8 +132,9 @@ into the lib (spine, parked: `factory start`).
       would lose its files).
 - [x] **0.52.1** (`67f74a4`): the move runs at the entry points, not on import, and merges
       into empty station folders; `check-intake.js` reads either layout and moves nothing.
-- [ ] **Alex:** publish 0.52.1; push lib-factory and al-control with tags `v0.52.0`, `v0.52.1`,
-      `v0.9.0` (pushing was blocked for Claude).
+- [x] 0.52.1 published (Alex).
+- [ ] **Alex:** push lib-factory and al-control with tags `v0.52.0` (`a41ab0f`), `v0.52.1`
+      (`67f74a4`), `v0.9.0` (pushing was blocked for Claude).
 
 ### Phase 4: Sync rules ✅ (device-setup `fd85ab3`)
 - [x] `unison/common.prf`: ignore `assemblyline/factories/[^/]+/\.factory` next to the
@@ -145,7 +146,7 @@ into the lib (spine, parked: `factory start`).
       to Linux, now removed). A sync afterwards left `.factory/` alone.
 - Sync both factory folders on both machines right before each deploy in phase 5.
 
-### Phase 5: Migrate every factory 🔄
+### Phase 5: Migrate every factory ✅
 **Incident (2026-12-05, no loss):** running the factory test suites on the Mac with 0.52.0
 installed moved `temp/stations` and `temp/work_records` into `.factory/` in actual, alex, chisel,
 srga, tech and vrudhijain: the Mac's synced copies of factories that run on alex-linux-pc
@@ -163,78 +164,50 @@ on the Mac for factories that run on Linux) and alex-mac `openrouter-whisper`. `
 stays in each `.gitignore` until phase 8. Linux still runs 0.51 (its `node_modules`); the new
 code reaches its files through `bin()`, so it works on either version until the deploy.
 
-Before deploying: publish 0.52.1, `npm install @assemblyline/lib-factory@^0.52.1` in each
-factory and commit (0.52.0 moves on import).
+**Deployed (2026-12-05, 16:45–16:58):** every factory on 0.52.1 (`chore: lib-factory 0.52.1`
+in each), synced, `npm install` and `pm2 restart` on its host, in the order tech, actual, srga,
+vrudhijain, chisel, alex (alex-linux-pc), alex-mac (the Mac). Each start log shows the move:
+whole folders, or merged station by station where station modules had made empty folders on
+load (tech 5, vrudhijain 11, chisel 12, alex 33); no `Both temp…` warning anywhere, no
+`temp/stations` or `temp/work_records` left or recreated. Station files checked in place:
+chisel `gl-snapshot.json`, `fed.jsonl`; alex TC0 `run-registry.jsonl`, JB3 `task-registry.jsonl`;
+vrudhijain BK-DI0 registry; srga 16 stations and 3,495 workpieces. al-control reads tech and
+alex as before (tech 18 + 11 finished). Errors in the logs predate the restarts (vrudhijain and
+chisel's Zoho 10-year range, known) or are the factory's usual ones (alex JB0c LinkedIn 429).
+The configs were changed with the session stopped: alex TC0, TC2 `run_registry`; vrudhijain
+BK-EM0, BK-EM1 `intake_registry` → `.factory/stations/…`. Every host's `.orchestrator/` deleted.
+The sync then removed the other machine's copies of each factory's `temp/stations`.
+factory-template runs nowhere; its `temp/stations` moves on its next start.
 
-For each factory, in its repo, then on its host:
-- [ ] Code: every `'temp', 'stations'` and `'temp', 'work_records'` path through `bin()`
-      (decision 6). From the 2026-12-05 grep:
-      - **alex:** `JB3`, `JR2`, `SI0`, `SV3`, `TC0`, `TC2` stations, `BK-SR1/report.md`,
-        `utils/temp-pruner.js`; tests `em3`, `jb1`, `jb5`, `si-line`, `email-client`.
-      - **alex-mac:** `utils/temp-pruner.js`; test `url-line-heads`.
-      - **chisel:** `BK-DI0`–`DI2`, `BK-LS0`; `utils/bank/{fed-registry,read-books,run-files}`,
-        `utils/ops-dashboard/{read-books,run-files}`; `scripts/bkdi4-redo/*`; test `bk-di5-post`.
-      - **vrudhijain:** `BK-DI0`–`DI2`, `BK-EM1`, `BK-LS0`; `utils/bkdi-trace.js`,
-        `utils/ops-dashboard/*`; tests `bk-di5-post`, `bk-em0-seed`.
-      - **tech:** `lib/tracker.js`, `TD0`; tests `TD0`, `TD2`.
-      - **actual:** `utils/watermark.js`. **srga:** `scripts/backfill-vendor-ids.js`; test
-        `post-to-tally`. **template:** none in code.
-- [ ] Tests that build `tmp/temp/stations/…` or read `.orchestrator/factory.json` move to
-      `.factory/` in the same commit as the bump to 0.52 (they follow the installed lib).
-- [ ] Station configs in the orchestrator that point into the station folders (2026-12-05):
-      alex TC0 and TC2 `run_registry`, vrudhijain BK-EM0 and BK-EM1 `intake_registry`
-      (`temp/stations/…` → `.factory/stations/…`), changed with `al-orc` at that factory's
-      deploy, and their `configSchema` defaults. `inbox_dir`, `watch_path` (`temp/inbox`) and
-      actual's `data_dir` (`temp/actual-data`) are the factory's scratch: unchanged.
-- [ ] Scripts that read `.orchestrator/factory.json` or `temp/stations`: chisel
-      `scripts/bkdi4-redo/lib.js`, srga `scripts/backfill-vendor-ids.js`.
-- [ ] `.gitignore`: `.factory/` replaces `.orchestrator/`; `temp/` stays.
-      `jsconfig.json`: exclude `.factory`. `.env.example` comments (alex, alex-mac).
-- [ ] Deploy (alex-linux-pc: commit, `sync.sh`, `pm2 restart`; the Mac for alex-mac). Check
-      the start log shows the move, delete the host's `.orchestrator/`, run each live line once.
-- [ ] Order: template, tech, actual, srga, vrudhijain, chisel, alex-mac, alex (busiest last).
+- [x] Code, tests, configs, scripts, `.gitignore`, `jsconfig.json`, `.env.example`: all 8.
+- [x] Deploy and check, in order.
+- [ ] One run of every live line end to end on the new layout (phase 8 checkpoint).
 
-### Phase 6: Internal docs ❌
-Every doc that a builder or operator reads describes `.factory/`:
-- [ ] **lib-factory:** `README.md` (paths, the `.gitignore` advice, intake registry, cursor,
-      local runs), `CLAUDE.md` (overview, structure), `docs/architecture/attach-report.md`,
-      `attach-document.md`, `local-station-runner.md`; `temp-file-storage.md` becomes
-      `runtime-folder.md` (the layout of decision 2, what stays in `temp/`, who prunes) and the
-      links to it follow.
-- [ ] **orchestrator:** `docs/architecture/glossary.md`, `workpiece-bundle-locality.md`; the
-      comment in `src/utils/api/lines.js`; the paths in the `Lines` and `StationHeader` stories.
-- [ ] **al-control:** `docs/architecture/clearing-workpieces-safely.md`,
-      `probe-does-io-client-does-logic.md`, README if it names a path.
-- [ ] **control-room:** `CLAUDE.md`, `docs/architecture/clearing-and-triage-parity.md`,
-      `remote-data-vs-vscode.md`.
-- [ ] **Each factory:** `CLAUDE.md`, `README.md` (template, actual), `docs/lines/*.md` (alex JB,
-      chisel BK-DI/LS/OD, vrudhijain BK-DI/EM/LS/OD), open WIPs and issues that name a live
-      path (mechanical replace).
-- [ ] **skills plugin** (public, fictional examples only): `migrate-worker-to-factory`
-      `SKILL.md`, `cutover.md`, `name-map.md`, `run-plan.md`, `troubleshooting.md`, and the
-      scripts `apply-renames.sh`, `build-definitions.sh`, `scan-worker.sh` (a migrated worker's
-      `temp/stations` lands in `.factory/stations`).
-- [ ] **Workspace:** `../../CLAUDE.md` vocabulary: add `.factory/` (the runtime folder).
-      `engineering-standards/cli/command-grammar.md` uses `temp/stations/` only as an example
-      of help-text alignment: unchanged.
-- [ ] [docs-audit.md](docs-audit.md) is fixing the same files for earlier stages: tell it this
-      stage's paths, so a file isn't fixed twice against different forms.
+### Phase 6: Internal docs ✅
+- [x] lib-factory: README, CLAUDE.md, `docs/architecture/` (`runtime-folder.md`), the stage 6
+      WIP and `ae-lp-factories.md` (stage 9 added).
+- [x] orchestrator (`6c590bfb`): glossary, `workpiece-bundle-locality.md`, `lines.js`
+      comment, `StationHeader` story. (The `Lines` story had no path.)
+- [x] al-control: `docs/architecture/` (README names no path). control-room: `CLAUDE.md`,
+      `docs/architecture/`, `docs/wip/fork-and-reshape.md` (`15b00f3`).
+- [x] Each factory: `CLAUDE.md`, `README.md`, `docs/lines/`, open WIPs and issues
+      (mechanical), in its stage 9 commit.
+- [x] skills (`0db2df2`): `migrate-worker-to-factory` copies a worker's `temp/stations` into the
+      factory's `.factory/stations`, lands on `v0.52.1`; CHANGELOG.
+- [x] Workspace `CLAUDE.md`: **Runtime folder** in the vocabulary.
+- [x] docs-audit (the lib-factory-d8 session) told the stage 9 files are committed.
 
-### Phase 7: Public docs (assemblyline.sh) ❌
-What a customer reads must show `.factory/` from the day the lib ships it:
-- [ ] `content/docs/concepts.mdx`: a factory repo's files, committed vs runtime.
-- [ ] `content/docs/method/bins.mdx`, `method/line-head-registry.mdx`: the bin and registry
-      paths.
-- [ ] `content/docs/guides/factory-repo.mdx`: the repo layout, `.gitignore` (`.factory/`,
-      `temp/`), what `.factory/` holds and that it isn't committed or synced.
-- [ ] `guides/keep-station-data.mdx`: a station's own files live in `.factory/stations/<CODE>/`
-      through `bin()`.
-- [ ] `guides/redo-work.mdx`, `report-a-run.mdx`, `test-a-station.mdx` (`.factory/runs/`),
-      `work-with-pdfs.mdx`, `quickstart.mdx`, `ai-agents.mdx`.
-- [ ] Landing: `src/landing/v2/Page.jsx` and `landing-kit/example-line.js` show paths; change
-      the strings only (a copy change through `landing-page-designer` if the layout must move).
-- [ ] `docs/positioning/claims.md` and the open WIPs there that name the path (mechanical).
-- [ ] Ship the site (`ship`) and check the changed pages in production.
+### Phase 7: Public docs (assemblyline.sh) 🔄
+- [x] `content/docs` (`fa80a3a`): concepts, quickstart, ai-agents, method/bins,
+      method/line-head-registry, guides factory-repo (the `.factory/` tree, not committed or
+      synced), keep-station-data, redo-work, report-a-run, test-a-station, work-with-pdfs.
+- [ ] Landing: `src/landing/v2/Page.jsx` and `landing-kit/example-line.js` still show
+      `temp/work_records/…` and an old `temp/EX1_01_count_words.json`. Left for
+      `landing-page-designer`: the repo has landing work in progress (uncommitted).
+- [ ] `docs/positioning/claims.md` and the site's open WIPs that name the path (marketer /
+      docs-audit).
+- [ ] Ship the site (`ship`). The site's `npm test` fails (2) and `next build` fails on
+      `docAsMarkdown` not exported, with or without these edits (2026-12-05): fix that first.
 
 ### Phase 8: Contract and checkpoint ❌
 - [ ] [ae-lp-factories.md](ae-lp-factories.md) gains this stage; after it runs: remove the move

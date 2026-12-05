@@ -1,6 +1,6 @@
 # Simplify the factory pattern: the spine
 
-## Status: IN PROGRESS (~85%): stages 1–5 and 7 done, 8 decided against; 6 at its checkpoint until 2026-12-11; 9 decided, not started; then the ae-lp factories
+## Status: IN PROGRESS (~85%): stages 1–5 and 7 done, 8 decided against; 6 at its checkpoint until 2026-12-11; 9 live on every factory (0.52.1), its contract after the ae-lp factories
 ## Priority: P2: clearing tech debt that makes every new station harder to write than it needs to be
 ## Bet: assembly-line-public
 
@@ -44,7 +44,7 @@ in, and the rules that keep everything working between them. Each cleanup has it
 | 6 | The lib owns line-head intake | [6-lib-owns-intake.md](6-lib-owns-intake.md) | After 4 for the same reason (28 files). Independent of 5. |
 | 7 | The orchestrator owns station and line definitions; push and pull go ✅ (0.51.2) | [decision D7](../../decisions/0007-the-orchestrator-owns-definitions.md) | Needs 4: one handler per station, so a definition is only the orchestrator's row. Decided 2026-12-04: the orchestrator, not code, has the final say. |
 | 8 | The factory session schedules its own runs ✖ decided against | [decision D8](../../decisions/0008-the-orchestrator-keeps-scheduling.md) | Needs 4 and 7. Not agreed (Alex, 2026-12-02): runs must stay triggerable from the orchestrator by API and webhook. Decided 2026-12-04: the orchestrator keeps scheduling and stays the system of record; stations stop blocking each other through `isolate: true` (0.49.0) instead. |
-| 9 | The runtime gets a folder, `.factory/` | [9-runtime-folder.md](9-runtime-folder.md) | Needs 7 (`factory.json`). Decided 2026-12-05: everything the session writes (definitions, bins, work records, local run output) in one gitignored, unsynced folder; `temp/` is scratch again. |
+| 9 | The runtime gets a folder, `.factory/` (0.52.1, live 2026-12-05) | [9-runtime-folder.md](9-runtime-folder.md) | Needs 7 (`factory.json`). Decided 2026-12-05: everything the session writes (definitions, bins, work records, local run output) in one gitignored, unsynced folder; `temp/` is scratch again. |
 
 ```
 1 dead code ─┐
@@ -101,8 +101,10 @@ code first.
 ## What is left (2026-12-05)
 
 - **Stage 6:** its week-long checkpoint ends 2026-12-11; then D6 and its WIP closes.
-- **Stage 9:** [9-runtime-folder.md](9-runtime-folder.md), decided 2026-12-05; starts once stage 6
-  closes (rule 1).
+- **Stage 9:** [9-runtime-folder.md](9-runtime-folder.md): every factory runs on `.factory/`
+  (lib-factory 0.52.1, 2026-12-05). Left: the pushes, the landing strings and the site ship,
+  then its contract (remove the move and the readers' `temp/` fallback) after the ae-lp
+  factories, and D9.
 - **The Ather laptop factories:** [ae-lp-factories.md](ae-lp-factories.md), after stages 6 and 9.
 - **The docs catch up** with every stage (rule 4): [docs-audit.md](docs-audit.md), audited
   2026-12-05.
