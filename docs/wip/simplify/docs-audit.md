@@ -250,14 +250,14 @@ Each: H1 → one sentence → install → one real example → links to the site
 ### Phase 7: CLI help, UI text, CLAUDE.md files ❌
 - [ ] al-orc `--help` and README examples name an internal host (`alex-linux-pc`) and an org
       (`chisel`): use fictional ones (`my-laptop`, `acme`).
-- [ ] factory-template `CLAUDE.md`: `ctx.cursor`, `isolate`, `--empty`, a local run conveys first.
+- [x] factory-template `CLAUDE.md`: `ctx.cursor`, `isolate`, `--empty`, a local run conveys first.
 - [ ] al-orc `--help` (`src/cli/index.js:57`): `stations` creates, edits, runs and queries.
       Comment `:9`: "running a station locally".
 - [ ] al-control `--help` (`src/cli/index.js:139`): "conveyor order". Comment
       `workpieces/show.js:64`: "station".
-- [ ] control-room tooltip `src/views/workpiece/ViewWorkpiece.jsx:162`: "Start the factory
+- [x] control-room tooltip `src/views/workpiece/ViewWorkpiece.jsx:162`: "Start the factory
       session to link work records" (UI text: a one-line change, not a layout change).
-- [ ] Workspace `CLAUDE.md:39,47-48`: a factory repo holds handlers, not definitions; the
+- [x] Workspace `CLAUDE.md:39,47-48`: a factory repo holds handlers, not definitions; the
       Orchestrator holds every definition and schedules every run.
 
 ### Found on the way (code, not docs: issue files, no fix now)
