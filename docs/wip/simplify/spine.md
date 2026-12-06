@@ -129,8 +129,9 @@ parked until a failure shows they're needed.
 
 ## Parked (seen, not in this round)
 
-- **How a line is shown** (graph view, `dependencies`, sub-bins and end bins): the
-  orchestrator's `docs/wip/line-visualisation.md`, after stages 4 and 7.
+- **How a line is shown:** shipped 2026-12-05, the orchestrator's D5 (each line drawn from
+  `conveyor.from`, with splits and merges). End bins and bin counts wait on declared station
+  outputs: the orchestrator's issue `orchestrator-pages-cannot-see-bins.md`.
 - **Copied code across factories.** chisel, vrudhijain and srga each carry copies of the BK
   and DP steps and utils (23 differing util files between chisel and vrudhijain).
 - **The orchestrator and control-room overlap** on line and station views. Revisit after 7,
