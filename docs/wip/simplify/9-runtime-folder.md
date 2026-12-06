@@ -212,15 +212,28 @@ factory-template runs nowhere; its `temp/stations` moves on its next start.
 - The orchestrator's doc commit shipped too: CI and Deploy Main green for `790f7b9`.
 
 ### Phase 8: Checkpoint, contract, D9 🔄
-- [ ] **Checkpoint (spine rule 5), check on 2026-12-06:** one completed run of every live line
-      on `.factory/`. First 25 minutes after the deploys (to 17:12): completed runs on actual
-      TA, TU; alex EM, JB; chisel BK-BF; srga DP-CT, DP-HV, MI-CT, MI-HV; tech TD, TF;
-      vrudhijain BK-EM, BK-LS; alex-mac VM (181). Failed, both known before stage 9: chisel
-      BK-LS0 (Zoho's 10-year range, its own issue) and alex-mac VM0 (Voice Memos needs Full
-      Disk Access, stage 6). Still to see: alex BK-SR, JR, SI, TC (TC0 and TC2 use the new
-      `run_registry`), alex-mac AR, CAR, M, Y, chisel BK-DI, vrudhijain BK-DI. The VMA runs
-      pending or timed out belong to the Ather laptop (not running), not to this stage.
-      Recount: `scratchpad`-style script, or `al-orc work-records list --line <L>` per line.
+- [ ] **Checkpoint (spine rule 5):** one completed run of every live line on `.factory/`.
+      Recounted 2026-12-06 10:30 IST, runs since the deploys (11:15Z): completed runs on actual
+      TA, TU; alex EM, JB, JR, SI, TC (TC0's `run_registry` has 2026-12-06's line); chisel
+      BK-BF, BK-DI; srga DP-CT, DP-HV, MI-CT, MI-HV; tech TD, TF; vrudhijain BK-DI, BK-EM,
+      BK-LS; alex-mac VM, Y. No failure is caused by the move, and no factory recreated
+      `temp/stations` or `temp/work_records` (factory-template's are from 2026-12-02: it runs
+      nowhere). al-control 0.9.0 reads factory-alex's bins (the `al-control` on the Mac's PATH
+      is 0.4.1: use the workspace's or update it). Failures, all from before stage 9 or
+      outside it:
+      - chisel BK-LS0, BK-OD0 and vrudhijain BK-OD0 (`0QycG1WjPpyt`, `0eUlwpxcOlxV`): Zoho's
+        10-year range.
+      - alex JB0c: LinkedIn's `http_429`. alex-mac VM0: Full Disk Access.
+      - srga MI-CT1 `fa7GhxX7l0Cg` timed out: a network outage at 18:16Z (`fetch failed` on
+        upload, report and poll); one workpiece waits in `MI-CT1/failed/`.
+      - alex-mac AR0 `Z2E20WuzU1GD` timed out, CAR0 and M0 timed out pending (00:00Z cron): the
+        Mac was in maintenance sleep; the claim arrived as it went back to sleep (05:35 IST).
+
+      Still to see: alex-mac AR, CAR, M (next cron 00:00Z with the Mac awake, or run by hand;
+      AR0 archives to B2), and alex BK-SR, whose head is run by hand only (cron off). The VMA
+      lines belong to [ae-lp-factories.md](ae-lp-factories.md). Recount:
+      `al-orc work-records list --line <L>` per line (the alex org's last 500 records cover
+      only a few hours: the VMA crons run every minute).
 - [x] al-control shows the bins (checked on tech and alex).
 - [x] control-room shows the bins: the Mac ran 0.5.0 (every factory `0/0/0/0`); 0.6.0 built
       and installed in `/Applications` (2026-12-05) shows them (factory-alex 196 in input,
