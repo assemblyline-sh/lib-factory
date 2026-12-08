@@ -8,9 +8,9 @@ runs `fn` on each workpiece under the doing-bin contract (`processWorkpiece` in
 
 - `config.batch_size` and `config.concurrency` must be positive integers, or the call throws
   before touching a bin.
-- The batch is the first `batch_size` of `listWorkpieces(input/)`: non-dot folders with a
-  `pointer.json`, in name order. A workpiece the conveyor adds during the run waits for the
-  next one.
+- The batch is `listWorkpieceBatch(input/, batch_size)`: non-dot folders with a
+  `pointer.json`, in name order, and it stops once it has `batch_size` of them. A workpiece
+  the conveyor adds during the run waits for the next one.
 - `pooled` (`src/utils/pooled.js`) starts `concurrency` drains; each takes the next workpiece
   when its last one ends. Results keep batch order.
 

@@ -41,7 +41,7 @@ Each watcher tick checks its stations one by one; an error on one is logged and 
 
 | Watcher | Work waiting when |
 |---|---|
-| Bin | `input/` holds at least one workpiece (the same `listWorkpieces` test) |
+| Bin | `input/` holds at least one workpiece (`hasWorkpiece`: the same per-folder test as `listWorkpieces`, stopping at the first hit) |
 | Intake | `watch_path` (relative to the factory root) is a file over 0 bytes, or a folder with a non-dot entry; a missing path holds none |
 
 With work waiting, `src/utils/bin-watch-trigger.js` runs:
