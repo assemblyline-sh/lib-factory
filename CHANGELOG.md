@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `bin.json` marks a sub-bin. `bin()` writes it whenever it makes one, which is only
+  `bin(station, 'output', sub_bin)`. A bin level holds workpieces or sub-bins and never
+  both, as the method already says. A workpiece carries `pointer.json`; a sub-bin now
+  carries `bin.json`. A reader can then tell what a whole level holds from one folder.
+  The marker matters most for an empty sub-bin, which holds no other evidence of what it
+  is. It is written only when missing, so repeat calls leave the folder's mtime alone.
+- `listWorkpieceBatch(bin_dir, limit)`: the first `limit` workpieces in name order. It
+  gives the same answer as `listWorkpieces(bin_dir).slice(0, limit)` and stops once it has
+  them.
+- `isSubBinDir(dir)`: true when a folder carries `bin.json`.
+- `scripts/backfill-bin-json.mjs` marks sub-bins made before `bin.json` existed. It names
+  what it would do and changes nothing until `--write`. A folder holding loose files is a
+  stray, not a sub-bin, so it is left alone.
+
+### Fixed
+- A station run no longer lists every workpiece in its input bin to take a batch.
+  `ctx.eachWorkpiece` used `listWorkpieces(...).slice(0, batch_size)`, which stats every
+  folder in the bin. On a bin holding 177,323 workpieces that cost 9,688 ms before the run
+  did any work. The same batch now takes 264 ms.
+
 ## [0.54.0] - 2026-12-09
 
 ### Added

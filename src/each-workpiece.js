@@ -14,7 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { bin } from './factoryPaths.js';
-import { listWorkpieces } from './files.js';
+import { listWorkpieceBatch } from './files.js';
 import { pooled } from './utils/pooled.js';
 import { processWorkpiece, StopError } from './utils/workpiece-station.js';
 import { logEvent } from './utils/workpiece-log.js';
@@ -102,7 +102,7 @@ export function createEachWorkpiece({ code, work_record_id, config, attachWorkpi
   return async function eachWorkpiece(fn) {
     const batch_size = positiveInt(code, config, 'batch_size');
     const concurrency = positiveInt(code, config, 'concurrency');
-    const batch = listWorkpieces(bin(code, 'input')).slice(0, batch_size);
+    const batch = listWorkpieceBatch(bin(code, 'input'), batch_size);
 
     /** @type {StopError | null} */
     let stopped = null;

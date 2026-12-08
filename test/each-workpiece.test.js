@@ -32,7 +32,7 @@ function seed(...ids) {
 }
 
 /** @param {...string} segments */
-const list = (...segments) => fs.readdirSync(bin('TST', ...segments)).filter((n) => !n.startsWith('.')).sort();
+const list = (...segments) => fs.readdirSync(bin('TST', ...segments)).filter((n) => !n.startsWith('.') && n !== 'bin.json').sort();
 
 /** @param {Record<string, any>} config */
 function make(config = { batch_size: 10, concurrency: 1 }) {
@@ -77,6 +77,14 @@ describe('ctx.eachWorkpiece', () => {
     ]);
     assert.deepEqual(counts, { done: 3, failed: 0, waiting: 0, sub_bins: { transaction: 1, ignore: 1 } });
     assert.deepEqual(attached, [{ a: 'done', b: 'done', c: 'done' }]);
+
+    // Each sub-bin is marked, so a reader can tell one from a stray folder.
+    for (const sub of ['transaction', 'ignore']) {
+      const marker = path.join(bin('TST', 'output', sub), 'bin.json');
+      assert.deepEqual(JSON.parse(fs.readFileSync(marker, 'utf8')).sub_bin, sub);
+    }
+    // The bin itself is not a sub-bin, so it carries no marker.
+    assert.equal(fs.existsSync(path.join(bin('TST', 'output'), 'bin.json')), false);
   });
 
   it('fails a workpiece that throws and carries on with the rest', async () => {

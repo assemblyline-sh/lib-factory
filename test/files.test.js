@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { moveWorkpiece, listWorkpieces, hasWorkpiece, isWorkpieceDir } from '../src/files.js';
+import { moveWorkpiece, listWorkpieces, listWorkpieceBatch, hasWorkpiece, isWorkpieceDir, isSubBinDir } from '../src/files.js';
 
 let tmp_dir;
 
@@ -114,6 +114,61 @@ describe('hasWorkpiece', () => {
     mkfile('bin/sub-bin/wp-3/pointer.json', '{}');
     const bin_dir = path.join(tmp_dir, 'bin');
     assert.equal(hasWorkpiece(bin_dir), listWorkpieces(bin_dir).length > 0);
+  });
+});
+
+describe('isSubBinDir', () => {
+  it('is true for a folder with a bin.json', () => {
+    mkfile('bin/extract/bin.json', '{"sub_bin":"extract"}');
+    assert.equal(isSubBinDir(path.join(tmp_dir, 'bin', 'extract')), true);
+  });
+
+  it('is true for an empty sub-bin, which nothing else can identify', () => {
+    fs.mkdirSync(path.join(tmp_dir, 'bin', 'parked'), { recursive: true });
+    assert.equal(isSubBinDir(path.join(tmp_dir, 'bin', 'parked')), false);
+    mkfile('bin/parked/bin.json', '{"sub_bin":"parked"}');
+    assert.equal(isSubBinDir(path.join(tmp_dir, 'bin', 'parked')), true);
+  });
+
+  it('is false for a workpiece', () => {
+    mkworkpiece('bin/wp-1');
+    assert.equal(isSubBinDir(path.join(tmp_dir, 'bin', 'wp-1')), false);
+  });
+});
+
+describe('listWorkpieceBatch', () => {
+  const batch = (rel, n) => listWorkpieceBatch(path.join(tmp_dir, rel), n);
+
+  it('returns the first n workpieces in name order', () => {
+    for (const id of ['wp-3', 'wp-1', 'wp-4', 'wp-2']) mkworkpiece(`bin/${id}`);
+    assert.deepEqual(batch('bin', 2), ['wp-1', 'wp-2']);
+  });
+
+  it('agrees with listWorkpieces().slice() for every limit', () => {
+    for (const id of ['wp-3', 'wp-1', 'wp-4', 'wp-2']) mkworkpiece(`bin/${id}`);
+    mkfile('bin/stray.pdf');
+    mkfile('bin/sub-bin/bin.json', '{}');
+    mkworkpiece('bin/.hidden');
+    const bin_dir = path.join(tmp_dir, 'bin');
+    const all = listWorkpieces(bin_dir);
+    for (const n of [1, 2, 3, 4, 5, 99]) {
+      assert.deepEqual(listWorkpieceBatch(bin_dir, n), all.slice(0, n));
+    }
+  });
+
+  it('skips sub-bins and strays that sort before the workpieces', () => {
+    mkfile('bin/aaa-sub/bin.json', '{}');
+    mkfile('bin/bbb-stray/notes.txt', 'x');
+    mkworkpiece('bin/zzz-wp');
+    assert.deepEqual(batch('bin', 2), ['zzz-wp']);
+  });
+
+  it('returns [] for a limit of zero, an empty bin and a missing bin', () => {
+    mkworkpiece('bin/wp-1');
+    assert.deepEqual(batch('bin', 0), []);
+    fs.mkdirSync(path.join(tmp_dir, 'empty'), { recursive: true });
+    assert.deepEqual(batch('empty', 5), []);
+    assert.deepEqual(batch('nope', 5), []);
   });
 });
 

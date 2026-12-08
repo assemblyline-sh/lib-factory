@@ -1,11 +1,19 @@
 /**
  * Workpiece movement between station bins.
  *
- * A workpiece is a non-dot directory carrying a `pointer.json`. Bins move
- * whole workpieces, never loose files. The conveyor picks what it moves with
- * listWorkpieces(). The bin-watcher only asks whether a bin holds work, so it
- * uses hasWorkpiece(). Both apply the same test to a folder, so the watcher
- * still triggers on exactly what the conveyor moves.
+ * A bin level holds workpieces or sub-bins, never both. A workpiece is a
+ * non-dot directory carrying a `pointer.json`. A sub-bin carries a `bin.json`
+ * (factoryPaths.js writes it). Bins move whole workpieces, never loose files.
+ *
+ * Every reader here stays exact, because this module decides what MOVES. It
+ * reaches the answer by looking at as few folders as it can, not by trusting
+ * the rule above:
+ *   - hasWorkpiece()      stops at the first workpiece
+ *   - listWorkpieceBatch() sorts the names, then stops once it has `limit`
+ *   - listWorkpieces()    looks at every folder, for callers that need all
+ *
+ * al-control's probe does trust the rule, because a wrong answer there is a
+ * wrong number on a screen. A wrong answer here would move a sub-bin.
  */
 
 import fs from 'node:fs';
@@ -23,6 +31,37 @@ export function isWorkpieceDir(dir) {
 }
 
 /**
+ * True when dir is a sub-bin: a directory holding a `bin.json`.
+ *
+ * An empty sub-bin holds no evidence of what it is, so the marker is the only
+ * way to tell it from a folder left behind by accident.
+ *
+ * @param {string} dir
+ * @returns {boolean}
+ */
+export function isSubBinDir(dir) {
+  return fs.existsSync(path.join(dir, 'bin.json'));
+}
+
+/**
+ * The candidate folder names directly inside bin_dir, unsorted. Dot folders
+ * and loose files are left out. Empty when the bin doesn't exist.
+ *
+ * @param {string} bin_dir
+ * @returns {string[]}
+ */
+function childDirNames(bin_dir) {
+  try {
+    return fs
+      .readdirSync(bin_dir, { withFileTypes: true })
+      .filter(d => d.isDirectory() && !d.name.startsWith('.'))
+      .map(d => d.name);
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Names of the workpieces directly inside bin_dir, sorted. Empty when the bin
  * doesn't exist.
  *
@@ -30,12 +69,32 @@ export function isWorkpieceDir(dir) {
  * @returns {string[]}
  */
 export function listWorkpieces(bin_dir) {
-  if (!fs.existsSync(bin_dir)) return [];
-  return fs
-    .readdirSync(bin_dir, { withFileTypes: true })
-    .filter(d => d.isDirectory() && !d.name.startsWith('.') && isWorkpieceDir(path.join(bin_dir, d.name)))
-    .map(d => d.name)
+  return childDirNames(bin_dir)
+    .filter(name => isWorkpieceDir(path.join(bin_dir, name)))
     .sort();
+}
+
+/**
+ * The first `limit` workpieces in bin_dir, in name order.
+ *
+ * Same answer as `listWorkpieces(bin_dir).slice(0, limit)`, at a fraction of
+ * the cost. Sorting names is CPU only. Testing a folder costs a stat, so it
+ * stops as soon as it has `limit` of them. A station taking a batch of 1,000
+ * from a bin of 177,323 makes about 1,000 stats, not 177,323.
+ *
+ * @param {string} bin_dir
+ * @param {number} limit
+ * @returns {string[]}
+ */
+export function listWorkpieceBatch(bin_dir, limit) {
+  if (limit <= 0) return [];
+  const names = childDirNames(bin_dir).sort();
+  const found = [];
+  for (const name of names) {
+    if (isWorkpieceDir(path.join(bin_dir, name))) found.push(name);
+    if (found.length === limit) break;
+  }
+  return found;
 }
 
 /**
@@ -50,10 +109,8 @@ export function listWorkpieces(bin_dir) {
  * @returns {boolean}
  */
 export function hasWorkpiece(bin_dir) {
-  if (!fs.existsSync(bin_dir)) return false;
-  for (const d of fs.readdirSync(bin_dir, { withFileTypes: true })) {
-    if (!d.isDirectory() || d.name.startsWith('.')) continue;
-    if (isWorkpieceDir(path.join(bin_dir, d.name))) return true;
+  for (const name of childDirNames(bin_dir)) {
+    if (isWorkpieceDir(path.join(bin_dir, name))) return true;
   }
   return false;
 }

@@ -80,15 +80,43 @@ export function moveOldRuntimeFolders(root = process.cwd()) {
 }
 
 /**
+ * Mark a sub-bin folder with `bin.json`.
+ *
+ * A bin level holds workpieces or sub-bins, never both. A workpiece carries
+ * `pointer.json`. A sub-bin carries this. A reader can then tell what a whole
+ * level holds from one folder, instead of one stat per folder.
+ *
+ * The marker matters most for an empty sub-bin. An empty folder holds no
+ * evidence of what it is, so nothing else separates it from a folder left
+ * behind by accident.
+ *
+ * It writes only when the file is missing, so repeat calls leave the folder's
+ * mtime alone. The conveyor's settle check reads workpiece folders, not bins,
+ * so this cannot delay a move.
+ *
+ * @param {string} dir - the sub-bin folder
+ * @param {string} name - its own name, e.g. 'invoices'
+ */
+function markSubBin(dir, name) {
+  const marker = path.join(dir, 'bin.json');
+  if (fs.existsSync(marker)) return;
+  fs.writeFileSync(marker, `${JSON.stringify({ sub_bin: name, created_at: new Date().toISOString() }, null, 2)}\n`);
+}
+
+/**
  * Resolve an assembly-line station bin path.
  *
+ * One segment is the bin itself (`output`). More than one means the last is a
+ * sub-bin (`output`, `invoices`), and it gets a `bin.json`.
+ *
  * @param {string} station - Process short code (e.g. 'HI1', 'CP1', 'ZP1')
- * @param {string} type - Lifecycle phase ('input', 'doing', 'output', 'done', 'failed')
+ * @param {...string} segments - Lifecycle phase ('input', 'doing', 'output', 'done', 'failed'), then an optional sub-bin
  * @returns {string} Absolute path to the bin directory (auto-created)
  */
 export function bin(station, ...segments) {
   const dir = path.join(STATIONS, station, ...segments);
   fs.mkdirSync(dir, { recursive: true });
+  if (segments.length > 1) markSubBin(dir, segments[segments.length - 1]);
   return dir;
 }
 
