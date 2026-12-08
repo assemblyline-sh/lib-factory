@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.54.0] - 2026-12-09
+
 ### Added
 - `hasWorkpiece(bin_dir)`: true when a bin holds at least one workpiece. It stops at the
   first one, so its cost does not grow with the bin.
