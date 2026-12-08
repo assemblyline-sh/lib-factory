@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.55.0] - 2026-12-09
+
 ### Added
 - `bin.json` marks a sub-bin. `bin()` writes it whenever it makes one, which is only
   `bin(station, 'output', sub_bin)`. A bin level holds workpieces or sub-bins and never
