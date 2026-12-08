@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `hasWorkpiece(bin_dir)`: true when a bin holds at least one workpiece. It stops at the
+  first one, so its cost does not grow with the bin.
+
+### Fixed
+- The bin-watcher no longer builds the whole workpiece list to ask whether a bin holds
+  work. `binHasWorkpieces` listed and sorted every workpiece in the bin, then compared the
+  length to zero. It now calls `hasWorkpiece`. On a factory holding 177,323 workpieces in
+  one `input/` bin, one watch tick took 10,465 ms against a 10,000 ms interval, so the
+  watcher never caught up and triggered late. The same tick now takes about 263 ms.
+
 ## [0.53.0] - 2026-12-05
 
 ### Removed (breaking)

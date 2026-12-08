@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { moveWorkpiece, listWorkpieces, isWorkpieceDir } from '../src/files.js';
+import { moveWorkpiece, listWorkpieces, hasWorkpiece, isWorkpieceDir } from '../src/files.js';
 
 let tmp_dir;
 
@@ -67,6 +67,53 @@ describe('listWorkpieces', () => {
 
   it('returns [] for a missing bin', () => {
     assert.deepEqual(listWorkpieces(path.join(tmp_dir, 'nope')), []);
+  });
+});
+
+describe('hasWorkpiece', () => {
+  const has = rel => hasWorkpiece(path.join(tmp_dir, rel));
+
+  it('is true when the first folder is a workpiece', () => {
+    mkworkpiece('bin/wp-1');
+    mkworkpiece('bin/wp-2');
+    assert.equal(has('bin'), true);
+  });
+
+  it('is true when the only workpiece is not the first folder', () => {
+    mkfile('bin/aaa-sub-bin/wp-1/pointer.json', '{}');
+    mkfile('bin/bbb-sub-bin/wp-2/pointer.json', '{}');
+    mkworkpiece('bin/zzz-wp');
+    assert.equal(has('bin'), true);
+  });
+
+  it('is false for a bin holding sub-bins only', () => {
+    mkfile('bin/extract/wp-1/pointer.json', '{}');
+    mkfile('bin/split/wp-2/pointer.json', '{}');
+    assert.equal(has('bin'), false);
+  });
+
+  it('is false for an empty bin', () => {
+    fs.mkdirSync(path.join(tmp_dir, 'bin'), { recursive: true });
+    assert.equal(has('bin'), false);
+  });
+
+  it('is false for a missing bin', () => {
+    assert.equal(has('nope'), false);
+  });
+
+  it('ignores loose files and dot-folders', () => {
+    mkfile('bin/stray.pdf');
+    mkworkpiece('bin/.hidden');
+    assert.equal(has('bin'), false);
+  });
+
+  it('agrees with listWorkpieces on the same bin', () => {
+    mkworkpiece('bin/wp-2');
+    mkworkpiece('bin/wp-1');
+    mkfile('bin/stray.pdf');
+    mkfile('bin/sub-bin/wp-3/pointer.json', '{}');
+    const bin_dir = path.join(tmp_dir, 'bin');
+    assert.equal(hasWorkpiece(bin_dir), listWorkpieces(bin_dir).length > 0);
   });
 });
 

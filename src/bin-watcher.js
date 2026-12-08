@@ -10,7 +10,7 @@
  */
 
 import { bin, moveOldRuntimeFolders } from './factoryPaths.js';
-import { listWorkpieces } from './files.js';
+import { hasWorkpiece } from './files.js';
 import { resolveWatchedStations, resolveConveyorStations, findUntriggeredStations } from './utils/watched-stations.js';
 import { startIntakeWatcher } from './intake-watcher.js';
 import { startConveyor } from './conveyor.js';
@@ -20,16 +20,17 @@ import { loadDefinitions, stationsWithoutHandler } from './definitions.js';
 const DEFAULT_INTERVAL_MS = 10_000;
 
 /**
- * True when the given station's bin has at least one workpiece in it — the
- * same test the conveyor uses to pick what it moves (files.js's
- * listWorkpieces).
+ * True when the given station's bin has at least one workpiece in it. It
+ * applies the same per-folder test the conveyor uses to pick what it moves
+ * (files.js), but stops at the first hit: the watcher asks only whether there
+ * is work, and a big input bin makes the full list expensive.
  *
  * @param {string} station
  * @param {string} binName
  * @returns {Promise<boolean>}
  */
 export async function binHasWorkpieces(station, binName) {
-  return listWorkpieces(bin(station, binName)).length > 0;
+  return hasWorkpiece(bin(station, binName));
 }
 
 /**

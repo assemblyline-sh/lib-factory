@@ -40,7 +40,7 @@ export { renderLocal } from './renderLocal.js';
 export { bin, workRecordFile } from './factoryPaths.js';
 
 // File utilities
-export { listWorkpieces } from './files.js';
+export { listWorkpieces, hasWorkpiece } from './files.js';
 
 // Workpieces: ctx.eachWorkpiece runs the doing-bin contract; StopError stops a batch
 export { StopError } from './utils/workpiece-station.js';

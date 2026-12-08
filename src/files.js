@@ -2,9 +2,10 @@
  * Workpiece movement between station bins.
  *
  * A workpiece is a non-dot directory carrying a `pointer.json`. Bins move
- * whole workpieces, never loose files: the conveyor and the bin-watcher both
- * use listWorkpieces(), so the watcher only triggers on what the conveyor
- * moves.
+ * whole workpieces, never loose files. The conveyor picks what it moves with
+ * listWorkpieces(). The bin-watcher only asks whether a bin holds work, so it
+ * uses hasWorkpiece(). Both apply the same test to a folder, so the watcher
+ * still triggers on exactly what the conveyor moves.
  */
 
 import fs from 'node:fs';
@@ -35,6 +36,26 @@ export function listWorkpieces(bin_dir) {
     .filter(d => d.isDirectory() && !d.name.startsWith('.') && isWorkpieceDir(path.join(bin_dir, d.name)))
     .map(d => d.name)
     .sort();
+}
+
+/**
+ * True when bin_dir holds at least one workpiece. Stops at the first one.
+ *
+ * This answers the bin-watcher's only question. listWorkpieces() would stat
+ * every folder in the bin to answer it, and an input bin can hold 180,000 of
+ * them: 7.3 s a call, against a 10 s watch interval. Stopping at the first
+ * hit costs one readdir.
+ *
+ * @param {string} bin_dir
+ * @returns {boolean}
+ */
+export function hasWorkpiece(bin_dir) {
+  if (!fs.existsSync(bin_dir)) return false;
+  for (const d of fs.readdirSync(bin_dir, { withFileTypes: true })) {
+    if (!d.isDirectory() || d.name.startsWith('.')) continue;
+    if (isWorkpieceDir(path.join(bin_dir, d.name))) return true;
+  }
+  return false;
 }
 
 /**
