@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.56.0] - 2026-12-12
+
 ### Added
 - `runClaude(call)`: one structured call to the Claude Code CLI (`claude -p`) on the host's
   own login, for a station's model call. The user turn goes on stdin, `--json-schema` forces
