@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `runClaude(call)`: one structured call to the Claude Code CLI (`claude -p`) on the host's
+  own login, for a station's model call. The user turn goes on stdin, `--json-schema` forces
+  structured output, and the answer is validated again with the call's zod schema. Every call
+  runs with `--setting-sources project`, `--strict-mcp-config`, `--no-session-persistence` and
+  `--max-budget-usd`. By default it has no tools and runs from the temp folder. `tools`,
+  `allowed_tools`, `add_dirs`, `permission_mode` and `cwd` give a call files to read or a repo
+  clone to act in. The envelope is read even on a non-zero exit, and a failure is a
+  `claude_failed:` error prefixed by `context_label`. It returns
+  `{ data, cost_usd, usage, model, num_turns, permission_denials }`. The binary is
+  `~/.local/bin/claude` unless `claude_bin` says otherwise. It replaces the four copies of
+  this wrapper in factory-tech, factory-alex, factory-alex-mac and factory-srga.
+- `userTurnWithImages(text, image_paths)`: a user turn that lists page images for the model to
+  open with its Read tool, in page order.
+
 ## [0.55.0] - 2026-12-09
 
 ### Added

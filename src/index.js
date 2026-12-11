@@ -24,6 +24,7 @@
  * @typedef {import('./seed.js').SeedOptions} SeedOptions
  * @typedef {import('./seed.js').SeedResult} SeedResult
  * @typedef {import('./seed.js').Cursor} Cursor
+ * @typedef {import('./claude.js').ClaudeCall} ClaudeCall
  */
 
 // Factory session
@@ -49,6 +50,9 @@ export { logEvent } from './utils/workpiece-log.js';
 // General station-authoring helpers
 export { pooled } from './utils/pooled.js';
 export { stripFrontmatter, countWords } from './utils/markdown.js';
+
+// A structured call to the Claude Code CLI (`claude -p`) on the host's login
+export { runClaude, userTurnWithImages } from './claude.js';
 
 // Auto-drain stations (event-driven alternative/addition to cron — see
 // Stations.auto_drain_enabled): bin-watch for conveyors, intake watch for
