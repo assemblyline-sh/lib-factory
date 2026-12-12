@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { makeFixtureFactory, removeFixtureFactory } from './helpers/fixture-factory.js';
 import { discoverStations } from '../src/discover-stations.js';
+import { resetDefinitions } from '../src/definitions.js';
 
 /**
  * startFactory against a fake orchestrator over real HTTP. The fake claims like the
@@ -37,8 +38,9 @@ const until = async (/** @type {() => boolean} */ check, ms = 2000) => {
 
 /**
  * @param {Array<{ id: string, code: string, config?: object }>} runs - pending runs, oldest first
+ * @param {any[]} [stations] - The stations `/api/v1/stations` returns, on one line `L` at the location
  */
-function startFakeOrchestrator(runs) {
+function startFakeOrchestrator(runs, stations = []) {
   const queue = runs.map((r) => ({ ...r, status: 'pending' }));
   /** @type {Array<{ path: string, exclude_stations: string|null, session: string|null, body?: any }>} */
   const requests = [];
@@ -81,6 +83,11 @@ function startFakeOrchestrator(runs) {
         return send({ success: true });
       }
       if (req.url === '/api/factory/disconnect') return send({ success: true });
+      if (req.url === '/api/v1/me') return send({ data: { org: 'org_a' } });
+      if (req.url?.startsWith('/api/v1/lines')) {
+        return send({ data: stations.length ? [{ code: 'L', location: 'laptop1' }] : [], page_context: { has_more: false } });
+      }
+      if (req.url?.startsWith('/api/v1/stations')) return send({ data: stations, page_context: { has_more: false } });
       if (req.url?.startsWith('/api/factory/attach-')) return send({ success: true });
       res.writeHead(404); res.end();
     });
@@ -145,6 +152,7 @@ let signal_listeners;
 let fake;
 
 beforeEach(() => {
+  resetDefinitions();
   saved_env = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
   signal_listeners = { SIGINT: process.listeners('SIGINT'), SIGTERM: process.listeners('SIGTERM') };
   mock.method(console, 'log', () => {});
@@ -456,5 +464,32 @@ describe('startFactory — isolate: true runs the station in its own process', (
 
     fake.closeSession();
     await assert.rejects(session, (e) => e instanceof Exit && e.code === 0);
+  });
+});
+
+describe('startFactory — the pre-start check of outputs', () => {
+  it('exits 1 before the first poll when a conveyor bin has no reader', async () => {
+    fake = await startFakeOrchestrator([{ id: 'wr_1', code: 'A' }], [
+      { short_code: 'A', line: 'L', conveyor: null, outputs: [{ bin: 'output/x', type: 'conveyor', description: 'x' }] },
+    ]);
+    setEnv(fake.url);
+    const errors = /** @type {any} */ (console.error).mock;
+    const { startFactory } = await importFactory();
+    await assert.rejects(startFactory({ stations: {} }), (err) => err instanceof Exit && err.code === 1);
+    assert.equal(fake.polls().length, 0);
+    assert.ok(errors.calls.some((c) => /A\/output\/x is a conveyor bin, but no station takes from it/.test(c.arguments[0])));
+  });
+
+  it('starts when the outputs agree with the conveyors', async () => {
+    fake = await startFakeOrchestrator([], [
+      { short_code: 'A', line: 'L', conveyor: null, outputs: [{ bin: 'output/x', type: 'conveyor', description: 'x' }, { bin: 'output/y', type: 'end', description: 'y' }] },
+      { short_code: 'B', line: 'L', conveyor: { from: 'A/output/x' }, outputs: null },
+    ]);
+    setEnv(fake.url);
+    const { startFactory } = await importFactory();
+    const session = startFactory({ stations: {} });
+    await until(() => fake.polls().length > 0);
+    fake.closeSession();
+    await assert.rejects(session, (err) => err instanceof Exit && err.code === 0);
   });
 });

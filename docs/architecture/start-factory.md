@@ -15,8 +15,9 @@ startFactory({
 Factory repos build `stations` with `discoverStations()`; see
 [handler-resolution.md](/docs/architecture/handler-resolution.md). Station discovery and
 `startBinWatcher()` are not part of `startFactory`: the factory's `src/index.js` calls them.
-`startFactory` doesn't read the lines and stations either: `startBinWatcher()` loads them
-([definitions.md](/docs/architecture/definitions.md)), and each task carries its own config.
+`startFactory` reads the definitions only for the pre-start check below; `startBinWatcher()`
+shares the same read ([definitions.md](/docs/architecture/definitions.md)), and each task carries
+its own config.
 
 ## Startup Sequence
 
@@ -26,10 +27,13 @@ Factory repos build `stations` with `discoverStations()`; see
    ([runtime-folder.md](/docs/architecture/runtime-folder.md))
 3. `buildUserAgent({ callerUrl })`: builds the `X-Factory-User-Agent` string once
 4. Prints the start banner (orchestrator URL, location, poll interval, user agent)
-5. `cleanupOrphanedDoing()`: empties every station's `doing/` bin, left by a crashed run, and
+5. The pre-start check: `checkOutputs()` on the location's stations
+   ([D9](/docs/decisions/0009-stations-declare-their-outputs.md)). On any problem it prints each
+   one and exits with code 1, before the first poll, so no run is claimed.
+6. `cleanupOrphanedDoing()`: empties every station's `doing/` bin, left by a crashed run, and
    logs each workpiece it discarded. The originals are still in `input/`.
-6. Registers `SIGTERM` / `SIGINT` handlers: [graceful-shutdown.md](/docs/architecture/graceful-shutdown.md)
-7. Enters the [polling loop](/docs/architecture/polling-loop.md)
+7. Registers `SIGTERM` / `SIGINT` handlers: [graceful-shutdown.md](/docs/architecture/graceful-shutdown.md)
+8. Enters the [polling loop](/docs/architecture/polling-loop.md)
 
 ## Session
 

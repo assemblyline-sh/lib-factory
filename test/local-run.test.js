@@ -48,7 +48,7 @@ describe('runStationLocally', () => {
     assert.equal(output.greeting, 'Hello, world');
     assert.equal(output.org_id, 'local');
     assert.ok(output.work_record_id.startsWith('local-'));
-    assert.deepEqual(task.station, { code: 'A1', config: { name: 'world' } });
+    assert.deepEqual(task.station, { code: 'A1', config: { name: 'world' }, outputs: null });
     assert.equal(output_path, path.join(root, '.factory', 'runs', 'A1.json'));
     assert.deepEqual(JSON.parse(read('.factory/runs/A1.json')), output);
 

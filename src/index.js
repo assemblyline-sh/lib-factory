@@ -10,7 +10,7 @@
  * work record's id.
  *
  * @typedef {object} Task
- * @property {{ code: string, config: object }} station - The station to run and its config
+ * @property {{ code: string, config: object, outputs?: import('./check-outputs.js').Output[] | null }} station - The station to run, its config and its declared outputs
  * @property {{ id: string }} work_record - The run's work record
  * @property {string} org_id - Organization ID
  */
@@ -25,6 +25,7 @@
  * @typedef {import('./seed.js').SeedResult} SeedResult
  * @typedef {import('./seed.js').Cursor} Cursor
  * @typedef {import('./claude.js').ClaudeCall} ClaudeCall
+ * @typedef {import('./check-outputs.js').Output} Output
  */
 
 // Factory session
@@ -45,6 +46,7 @@ export { listWorkpieces, listWorkpieceBatch, hasWorkpiece, isSubBinDir } from '.
 
 // Workpieces: ctx.eachWorkpiece runs the doing-bin contract; StopError stops a batch
 export { StopError } from './utils/workpiece-station.js';
+export { checkOutputs, outputsShapeProblems } from './check-outputs.js';
 export { logEvent } from './utils/workpiece-log.js';
 
 // General station-authoring helpers

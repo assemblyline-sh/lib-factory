@@ -54,9 +54,10 @@ import { createSeed } from './seed.js';
  * @param {string} args.code
  * @param {Record<string, any>} args.config - The run's validated config
  * @param {boolean} [args.local] - A local run (`factory stations run`): attachments stay on disk
+ * @param {import('./check-outputs.js').Output[] | null} [args.outputs] - The station's declared outputs
  * @returns {{ ctx: StationContext, finish: (args: { threw: boolean }) => Promise<void> }}
  */
-export function createStationContext({ work_record, org_id, code, config, local = false }) {
+export function createStationContext({ work_record, org_id, code, config, local = false, outputs = null }) {
   const id = work_record.id;
   /** @param {Record<string, 'done' | 'failed'>} workpieces */
   const attachRunWorkpieces = (workpieces) => attachWorkpieces(id, workpieces, local);
@@ -68,7 +69,7 @@ export function createStationContext({ work_record, org_id, code, config, local 
     attachReport: (content) => attachReport(id, content, local),
     attachDocument: (title, content) => attachDocument(id, title, content, local),
     attachFile: (title, filepath) => attachFile(id, title, filepath, local),
-    eachWorkpiece: createEachWorkpiece({ code, work_record_id: id, config, attachWorkpieces: attachRunWorkpieces }),
+    eachWorkpiece: createEachWorkpiece({ code, work_record_id: id, config, attachWorkpieces: attachRunWorkpieces, outputs }),
     seed,
     cursor,
   };
@@ -137,7 +138,7 @@ export function createStationHandler(definition, { local = false } = {}) {
       config = result.data;
     }
 
-    const { ctx, finish } = createStationContext({ work_record, org_id, code, config, local });
+    const { ctx, finish } = createStationContext({ work_record, org_id, code, config, local, outputs: task.station?.outputs ?? null });
     let threw = false;
     try {
       return await execute(config, ctx);

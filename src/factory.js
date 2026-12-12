@@ -11,6 +11,8 @@ import { cleanupOrphanedDoing } from './utils/workpiece-station.js';
 import { orchestratorUrl } from './utils/orchestrator-url.js';
 import { createStationHandler } from './define-station.js';
 import { runIsolated } from './isolated-run.js';
+import { loadDefinitions } from './definitions.js';
+import { checkOutputs } from './check-outputs.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -274,6 +276,15 @@ export async function startFactory({ stations, callerUrl }) {
   console.log('[Factory] Poll interval:', poll_interval, 'ms');
   console.log('[Factory] User-Agent:', factory_user_agent);
   console.log('================================================');
+
+  // The pre-start check: the stations' declared outputs must agree with what the conveyors
+  // take from. Exit non-zero before the first poll, so no run is claimed and then dropped.
+  const problems = checkOutputs((await loadDefinitions()).stations);
+  if (problems.length > 0) {
+    console.error(`[Factory] Not starting: ${problems.length} problem(s) with the stations' outputs at '${process.env.FACTORY_LOCATION}'. Fix them in the Orchestrator, then restart:`);
+    for (const p of problems) console.error(`[Factory]   - ${p.message}`);
+    process.exit(1);
+  }
 
   // Recover from any crash that left a workpiece stranded in a doing/ bin.
   // Safe to call unconditionally — no-op if no stations or no doing/ bins exist.

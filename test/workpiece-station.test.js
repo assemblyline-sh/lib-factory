@@ -237,3 +237,34 @@ describe('processWorkpiece - log.jsonl', () => {
     );
   });
 });
+
+describe('processWorkpiece - declared outputs', () => {
+  const outputs = [{ bin: 'output/ok', type: /** @type {const} */ ('end'), description: 'ok' }];
+
+  it('moves a workpiece to a declared sub-bin', async () => {
+    seedInput('OUT', 'wp1');
+    const run = await processWorkpiece({ station: 'OUT', workpiece_id: 'wp1', work_record_id: 'wr', outputs, body: async () => ({ sub_bin: 'ok' }) });
+    assert.equal(run.status, 'ok');
+    assert.ok(fs.existsSync(path.join(bin('OUT', 'output', 'ok'), 'wp1')));
+  });
+
+  it('fails a workpiece sent to a bin the station does not declare', async () => {
+    seedInput('OUT', 'wp2');
+    const run = await processWorkpiece({ station: 'OUT', workpiece_id: 'wp2', work_record_id: 'wr', outputs, body: async () => ({ sub_bin: 'other' }) });
+    assert.equal(run.status, 'failed');
+    assert.match(/** @type {any} */ (run).error.message, /OUT\/output\/other is not declared/);
+    assert.ok(fs.existsSync(path.join(bin('OUT', 'failed'), 'wp2')));
+  });
+
+  it('fails bare output when only sub-bins are declared', async () => {
+    seedInput('OUT', 'wp3');
+    const run = await processWorkpiece({ station: 'OUT', workpiece_id: 'wp3', work_record_id: 'wr', outputs, body: async () => ({}) });
+    assert.equal(run.status, 'failed');
+  });
+
+  it('allows any bin when outputs are not declared', async () => {
+    seedInput('OUT', 'wp4');
+    const run = await processWorkpiece({ station: 'OUT', workpiece_id: 'wp4', work_record_id: 'wr', body: async () => ({ sub_bin: 'whatever' }) });
+    assert.equal(run.status, 'ok');
+  });
+});

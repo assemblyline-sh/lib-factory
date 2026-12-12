@@ -46,11 +46,12 @@ export async function discoverFactoryStations(root) {
  * @param {string} args.code - Station code
  * @param {object} [args.config] - Raw config (the station's, from the Orchestrator, with any `--set` keys, or `{}`)
  * @param {string | string[]} [args.conveyor_from] - The station's `conveyor.from`
+ * @param {import('./check-outputs.js').Output[] | null} [args.outputs] - The station's declared outputs
  * @param {string} [args.root] - Factory repo root; defaults to the current directory
  * @param {Record<string, any>} [args.stations] - Discovered stations; discovered from `<root>/src/stations` when omitted
  * @returns {Promise<LocalStationRunResult>}
  */
-export async function runStationLocally({ code, config = {}, conveyor_from, root = process.cwd(), stations }) {
+export async function runStationLocally({ code, config = {}, conveyor_from, outputs = null, root = process.cwd(), stations }) {
   const registry = stations ?? (await discoverFactoryStations(root));
   const station = registry[code];
   if (!station) throw new Error(`Unknown station: ${code}`);
@@ -64,7 +65,7 @@ export async function runStationLocally({ code, config = {}, conveyor_from, root
   const now = Date.now();
   /** @type {import('./index.js').Task} */
   const task = {
-    station: { code, config },
+    station: { code, config, outputs },
     work_record: { id: `${LOCAL_PREFIX}wr-${now}` },
     org_id: 'local',
   };

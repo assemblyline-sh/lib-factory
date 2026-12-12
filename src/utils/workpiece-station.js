@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { bin, stationsDir } from '../factoryPaths.js';
 import { logEvent } from './workpiece-log.js';
+import { SUB_BIN } from '../check-outputs.js';
 
 /**
  * Thrown by a station when the station itself is broken (expired credentials, a service
@@ -16,8 +17,6 @@ export class StopError extends Error {
     this.name = 'StopError';
   }
 }
-
-const SUB_BIN = /^[A-Za-z0-9_-]+$/;
 
 /**
  * @template T
@@ -48,9 +47,10 @@ const SUB_BIN = /^[A-Za-z0-9_-]+$/;
  * @param {string} args.workpiece_id    - Workpiece directory name
  * @param {string} args.work_record_id  - WR id; tagged on every auto-emitted log event
  * @param {(wp_doing: string) => Promise<T>} args.body
+ * @param {import('../check-outputs.js').Output[] | null} [args.outputs] - The station's declared outputs; when set, a bin not in them fails the workpiece
  * @returns {Promise<RunResult<T>>}
  */
-export async function processWorkpiece({ station, workpiece_id, work_record_id, body }) {
+export async function processWorkpiece({ station, workpiece_id, work_record_id, body, outputs = null }) {
   const wp_input  = path.join(bin(station, 'input'),  workpiece_id);
   const wp_doing  = path.join(bin(station, 'doing'),  workpiece_id);
   const wp_done   = path.join(bin(station, 'done'),   workpiece_id);
@@ -73,6 +73,10 @@ export async function processWorkpiece({ station, workpiece_id, work_record_id, 
     const sub_bin = value && typeof value === 'object' ? /** @type {any} */ (value).sub_bin : undefined;
     if (sub_bin !== undefined && (typeof sub_bin !== 'string' || !SUB_BIN.test(sub_bin))) {
       throw new Error(`Invalid sub_bin ${JSON.stringify(sub_bin)}: use letters, digits, _ and -`);
+    }
+    const out_bin = sub_bin ? `output/${sub_bin}` : 'output';
+    if (outputs && !outputs.some((o) => o.bin === out_bin)) {
+      throw new Error(`${station}/${out_bin} is not declared in the station's outputs (${outputs.map((o) => o.bin).join(', ')}): declare it in the Orchestrator`);
     }
     logEvent(wp_doing, station, work_record_id, 'station_complete', sub_bin ? { sub_bin } : {});
 

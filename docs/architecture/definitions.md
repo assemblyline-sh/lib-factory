@@ -6,9 +6,10 @@ it restarts.
 
 ## Who calls it
 
-`startBinWatcher()` and `startIntakeWatcher()`. The first call fetches; every later call in the
-process gets the same promise, so the two watchers share one read. `startFactory()` doesn't
-read definitions: the polling loop gets each run's config with its task.
+`startFactory()` (for the pre-start check of outputs), `startBinWatcher()` and
+`startIntakeWatcher()`. The first call fetches; every later call in the process gets the same
+promise, so they share one read. The polling loop gets each run's config and outputs with its
+task.
 
 ## What it reads
 
@@ -55,6 +56,7 @@ Each successful read is written whole, replacing the file:
 | `is_enabled`, archiving | At once for runs: the Orchestrator queues none for a disabled or archived station. The conveyor and watcher lists keep the state read at start until the next start |
 | `conveyor.from`, `auto_drain_enabled`, a line-head's `watch_path` | Next start |
 | A line's location, a new station | Next start |
+| A station's `outputs` | At once for the run-time refusal (each task carries them); the pre-start check sees them at the next start |
 
 ## Related Notes
 

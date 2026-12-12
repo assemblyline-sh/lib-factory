@@ -33,7 +33,10 @@ For one workpiece:
 | Throws `StopError` | Removed | Stays | none |
 
 A workpiece already at the destination (`output/`, `done/`, `failed/`) is replaced. An invalid
-`sub_bin` (outside `[A-Za-z0-9_-]`) or an empty or non-text `wait` counts as a throw. A failed
+`sub_bin` (outside `[A-Za-z0-9_-]`) or an empty or non-text `wait` counts as a throw. So does a
+bin the station's declared `outputs` don't list (`output/<sub_bin>`, or `output` when there's
+no `sub_bin`), when the station has `outputs` (task.station.outputs, from the Orchestrator;
+[D9](/docs/decisions/0009-stations-declare-their-outputs.md)). A failed
 workpiece lands in `failed/` as it came in: what `fn` wrote to the copy is gone, except its log.
 `error.json` holds the error's name, message, stack and own properties; `error.txt` is the same,
 readable, with `body` cut at 500 characters.

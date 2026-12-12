@@ -56,6 +56,7 @@ export async function runStation(root, code, flags) {
     code,
     config,
     conveyor_from: station?.conveyor?.from,
+    outputs: station?.outputs ?? null,
     root,
     stations,
   });

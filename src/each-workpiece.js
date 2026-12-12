@@ -96,9 +96,10 @@ function positiveInt(code, config, key) {
  * @param {string} args.work_record_id - The run's work record
  * @param {Record<string, any>} args.config - The run's validated config; holds `batch_size` and `concurrency`
  * @param {(workpieces: Record<string, 'done' | 'failed'>) => Promise<boolean>} args.attachWorkpieces - Bound to the run
+ * @param {import('./check-outputs.js').Output[] | null} [args.outputs] - The station's declared outputs, from the Orchestrator
  * @returns {EachWorkpiece}
  */
-export function createEachWorkpiece({ code, work_record_id, config, attachWorkpieces }) {
+export function createEachWorkpiece({ code, work_record_id, config, attachWorkpieces, outputs = null }) {
   return async function eachWorkpiece(fn) {
     const batch_size = positiveInt(code, config, 'batch_size');
     const concurrency = positiveInt(code, config, 'concurrency');
@@ -115,6 +116,7 @@ export function createEachWorkpiece({ code, work_record_id, config, attachWorkpi
           station: code,
           workpiece_id,
           work_record_id,
+          outputs,
           body: async (dir) => (await fn(makeWorkpiece({ code, work_record_id, dir }))) ?? {},
         });
         if (run.status === 'failed') {
