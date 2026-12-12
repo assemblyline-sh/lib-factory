@@ -1,11 +1,12 @@
 {
   "name": "@assemblyline/lib-factory",
-  "version": "0.56.0",
+  "version": "0.57.0",
   "description": "The runtime for Assembly Line factories: factory sessions, stations, bins, workpieces and watchers",
   "type": "module",
   "main": "src/index.js",
   "exports": {
     ".": "./src/index.js",
+    "./check-outputs": "./src/check-outputs.js",
     "./package.json": "./package.json"
   },
   "bin": {

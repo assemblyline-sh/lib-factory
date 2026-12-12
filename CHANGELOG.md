@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-12-12
+
+### Added
+- Stations declare their outputs ([D9](docs/decisions/0009-stations-declare-their-outputs.md)):
+  `task.station.outputs`, from the Orchestrator, lists each bin a station writes as
+  `{ bin, type: 'conveyor' | 'end', description }`.
+- The pre-start check: `startFactory` reads the location's definitions and exits 1, before its
+  first poll, when the declared outputs disagree with the conveyors (a conveyor bin nobody takes
+  from, an end bin someone takes from, a read of an undeclared bin, a malformed list). Stations
+  with no `outputs` are skipped.
+- `checkOutputs` and `outputsShapeProblems`, exported from the package and from
+  `@assemblyline/lib-factory/check-outputs` (no runtime imports), for the Orchestrator's check
+  on save.
+
+### Changed
+- A workpiece sent to a bin its station's `outputs` don't list fails into `failed/` with the
+  reason. Stations without `outputs` are unchanged.
+
 ## [0.56.0] - 2026-12-12
 
 ### Added
