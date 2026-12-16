@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `ctx.eachWorkpiece` type-checks in a factory: a waiting row now carries the `wait` reason that
+  `processWorkpiece` validated, so it matches `WorkpieceResult`. A factory's `tsc` failed on
+  `each-workpiece.js` before. The rows at run time are unchanged.
+
 ## [0.57.0] - 2026-12-12
 
 ### Added

@@ -20,7 +20,7 @@ export class StopError extends Error {
 
 /**
  * @template T
- * @typedef {{ status: 'ok', value: T } | { status: 'waiting', value: T } | { status: 'failed', error: Error }} RunResult
+ * @typedef {{ status: 'ok', value: T } | { status: 'waiting', value: T, wait: string } | { status: 'failed', error: Error }} RunResult
  */
 
 /**
@@ -68,7 +68,7 @@ export async function processWorkpiece({ station, workpiece_id, work_record_id, 
     if (wait !== undefined) {
       if (typeof wait !== 'string' || !wait) throw new Error(`Invalid wait ${JSON.stringify(wait)}: give the reason as text`);
       fs.rmSync(wp_doing, { recursive: true, force: true });
-      return { status: 'waiting', value };
+      return { status: 'waiting', value, wait };
     }
     const sub_bin = value && typeof value === 'object' ? /** @type {any} */ (value).sub_bin : undefined;
     if (sub_bin !== undefined && (typeof sub_bin !== 'string' || !SUB_BIN.test(sub_bin))) {

@@ -123,7 +123,7 @@ export function createEachWorkpiece({ code, work_record_id, config, attachWorkpi
           console.error(`[${code}] ${workpiece_id} failed: ${run.error.message}`);
           return { workpiece_id, status: 'failed', error: run.error.message };
         }
-        if (run.status === 'waiting') return { ...run.value, workpiece_id, status: 'waiting' };
+        if (run.status === 'waiting') return { ...run.value, workpiece_id, status: 'waiting', wait: run.wait };
         return { ...run.value, workpiece_id, status: 'done' };
       } catch (err) {
         if (!(err instanceof StopError)) throw err;
