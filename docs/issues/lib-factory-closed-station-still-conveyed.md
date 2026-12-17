@@ -2,7 +2,7 @@
 
 ## Status: OPEN
 ## Priority: P3: turning a station off doesn't stop work piling into it until the session restarts
-## Bet: assembly-line-public
+## Project: assembly-line
 ## App: lib-factory (`src/utils/watched-stations.js`, `src/bin-watcher.js`)
 
 ## Summary

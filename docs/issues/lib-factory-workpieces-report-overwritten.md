@@ -2,7 +2,7 @@
 
 ## Status: OPEN
 ## Priority: P4: no station today reports twice in one run
-## Bet: assembly-line-public
+## Project: assembly-line
 ## App: lib-factory (`src/each-workpiece.js`, `src/seed.js`, `src/orchestrator.js`)
 
 ## Summary

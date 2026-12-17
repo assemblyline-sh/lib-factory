@@ -2,7 +2,7 @@
 
 ## Status: OPEN
 ## Priority: P4: needs a crash in a window of one synchronous file append
-## Bet: assembly-line-public
+## Project: assembly-line
 ## App: lib-factory (`src/seed.js`)
 
 ## Summary

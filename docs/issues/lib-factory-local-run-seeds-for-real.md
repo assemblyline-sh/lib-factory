@@ -2,7 +2,7 @@
 
 ## Status: OPEN
 ## Priority: P3: a test run of a line head puts real workpieces on the line with no work record
-## Bet: assembly-line-public
+## Project: assembly-line
 ## App: lib-factory (`src/define-station.js`, `src/seed.js`)
 
 ## Summary

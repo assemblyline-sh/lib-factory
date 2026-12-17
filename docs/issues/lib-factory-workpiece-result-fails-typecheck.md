@@ -2,7 +2,7 @@
 
 ## Status: OPEN
 ## Priority: P3: `npm run typecheck` fails in every factory on 0.53, so it can't catch a real type error
-## Bet: assembly-line-public
+## Project: assembly-line
 ## App: lib-factory (`src/each-workpiece.js`)
 
 ## Summary

@@ -2,7 +2,7 @@
 
 ## Status: OPEN
 ## Priority: P3: a config that can never fit costs three extra runs and a delay before the run fails
-## Bet: assembly-line-public
+## Project: assembly-line
 ## App: lib-factory (`src/define-station.js`, `src/factory.js`)
 
 ## Summary

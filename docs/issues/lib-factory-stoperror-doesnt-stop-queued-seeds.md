@@ -2,7 +2,7 @@
 
 ## Status: OPEN
 ## Priority: P4: no station seeds concurrently today
-## Bet: assembly-line-public
+## Project: assembly-line
 ## App: lib-factory (`src/seed.js`)
 
 ## Summary

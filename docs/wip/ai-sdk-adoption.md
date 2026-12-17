@@ -2,7 +2,7 @@
 
 ## Status: IN PROGRESS (~80%): the AI SDK layer exists and five factories use it; two copies of a Claude CLI helper remain (2026-12-05)
 ## Priority: P4: every LLM call works today; this removes a duplicated helper
-## Bet: assembly-line-public
+## Project: assembly-line
 
 Stations call LLMs through one library, `@fob/lib-worker-ai` (the Vercel AI SDK against
 OpenRouter, output validated with Zod). It lives outside lib-factory, like the other station

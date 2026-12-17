@@ -2,7 +2,7 @@
 
 ## Status: NOT STARTED
 ## Priority: P3: it's broken on every factory since stages 4, 7 and 9; only Alex uses it
-## Bet: assembly-line-public
+## Project: assembly-line
 
 `vscode-helper` (FinOpsBricks VS Code Helper, 0.5.1) is still in
 `~/ec2code/finopsbricks/vscode/vscode-helper` (remote `finopsbricks/vscode-helper`). It was

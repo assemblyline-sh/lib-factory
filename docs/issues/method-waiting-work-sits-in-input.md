@@ -2,7 +2,7 @@
 
 ## Status: OPEN
 ## Priority: P2: a modelling question in the method; `eachWorkpiece`'s `wait` return is built on today's answer and may have to change with it
-## Bet: assembly-line-public
+## Project: assembly-line
 ## App: the method (`apps/assemblyline.sh/content/docs/method/waiting.mdx`, `bins.mdx`) and lib-factory (`src/each-workpiece.js`)
 
 ## Summary

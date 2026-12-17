@@ -2,7 +2,7 @@
 
 ## Status: IN PROGRESS (~85%): stages 1–5 and 7 done, 8 decided against; 6 at its checkpoint until 2026-12-11; 9 live on every factory (0.52.1, the ae-lp factories 0.53.0), its contract after their checkpoint
 ## Priority: P2: clearing tech debt that makes every new station harder to write than it needs to be
-## Bet: assembly-line-public
+## Project: assembly-line
 
 The factory pattern grew from an era when a station (then a "process") had several shared
 steps, configs lived apart from code, and the orchestrator dispatched every step. Lines have

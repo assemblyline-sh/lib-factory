@@ -2,7 +2,7 @@
 
 ## Status: IN PROGRESS (2026-12-04): phases 1–6 done; phase 7 (a week clean, until 2026-12-11) next
 ## Priority: P3: 22 line heads each reimplement a dedup registry; a bug in one re-seeds old work
-## Bet: assembly-line-public
+## Project: assembly-line
 
 Every line head creates its workpieces with `ctx.seed`. The lib keeps the intake registry: it
 skips keys already seen, picks or numbers the workpiece id, builds the folder out of sight,

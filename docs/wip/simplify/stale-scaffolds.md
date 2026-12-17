@@ -2,7 +2,7 @@
 
 ## Status: NOT STARTED
 ## Priority: P3: a new repo made with the old command starts on lib-worker
-## Bet: assembly-line-public
+## Project: assembly-line
 
 Small leftovers of the old forms in places the spine's repo list doesn't cover: Claude Code
 commands that scaffold a lib-worker repo, and one engineering-standards example. Each is under

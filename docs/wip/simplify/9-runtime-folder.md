@@ -2,7 +2,7 @@
 
 ## Status: IN PROGRESS (~90%): live and pushed everywhere (2026-12-05); left: a day of runs (checkpoint), then the contract after the ae-lp factories, and D9
 ## Priority: P3: `temp/` mixes the runtime's state with scratch files, and nothing says which is which
-## Bet: assembly-line-public
+## Project: assembly-line
 
 Everything the factory session and its stations write at runtime moves into one gitignored
 folder at the factory root, `.factory/`: the definitions (`factory.json`, today in

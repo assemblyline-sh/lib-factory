@@ -2,7 +2,7 @@
 
 ## Status: IN PROGRESS (~80%): both factories on lib-factory 0.53.0 and restarted (2026-12-05); the checkpoint waits on two fixes at the laptop
 ## Priority: P3: done once, after the last open stage lands
-## Bet: assembly-line-public
+## Project: assembly-line
 
 Two factories live only on the Ather laptop (`ae-lp-3643`): `factory-ather-warranty` and
 `factory-alex-ather`. They are not in this workspace. The [simplification stages](spine.md)

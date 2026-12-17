@@ -2,7 +2,7 @@
 
 ## Status: NOT STARTED
 ## Priority: P4: the rendered explainer is unaffected; only rendering a new line from a factory is broken
-## Bet: assembly-line-public
+## Project: assembly-line
 
 `factory-scene` (`~/ec2code/finopsbricks/lib/factory-scene`, `@fob/factory-scene`) draws an
 assemblyline.sh line in 3D and renders the explainer video on the assemblyline.sh landing page.

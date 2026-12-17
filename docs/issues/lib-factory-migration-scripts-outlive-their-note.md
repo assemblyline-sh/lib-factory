@@ -2,7 +2,7 @@
 
 ## Status: OPEN
 ## Priority: P3: deleting them as their header says would break the public migration skill
-## Bet: assembly-line-public
+## Project: assembly-line
 ## App: lib-factory (`scripts/`)
 
 ## Summary
